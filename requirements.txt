@@ -1,0 +1,6 @@
+﻿flask
+gunicorn
+google-genai
+pypdf
+pillow
+python-dotenv
