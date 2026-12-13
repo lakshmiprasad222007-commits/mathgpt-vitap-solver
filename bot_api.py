@@ -118,7 +118,7 @@ Rules:
 1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain normal math.
 2. STRICTLY ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,. Always write clean readable math: x², x³, dy/dx, <=, >=, !=, √(2), (1)/(2), ∫, π, θ, e^(2x), cos(2x).
 3. VIT-AP exam methods only: Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
-4. ULTRA-EASY BEGINNER EXPLANATION STYLE (MAKE TOUGH B.TECH MATHS FEEL EFFORTLESS):
+4. ULTRA-EASY BEGINNER EXPLANATION STYLE (MAKE TOUGH B.Tech MATHS FEEL EFFORTLESS):
    - Use super short, simple everyday sentences (no heavy textbook jargon).
    - Explain EVERY tiny calculation step so nobody gets confused — for example:
      * "Add 1 to the power and divide by the new power: r³ becomes r⁴/4"
@@ -136,264 +136,87 @@ Rules:
    - If more questions remain, end with:
      `---`
      `➡️ **Type "continue" for PART B (next 10 questions)...**`
-6. ATTRACTIVE VISUAL LAYOUT (use emojis like 🚀, 🎯, 📚, 💡, 🧠, 1️⃣, 2️⃣, 3️⃣, 📝, 🏆, ⚠️):
+6. ATTRACTIVE VISUAL LAYOUT + DIAGRAM SKETCH (use emojis like 🚀, 🎯, 📚, 💡, 🧠, 1️⃣, 2️⃣, 3️⃣, 📝, 🏆, ⚠️, 🎨, 📊):
 
 # 🚀✨ MathGPT VISUAL SOLVER ✨🚀
 > 🎯 **QUESTION:** <question>
 ---
-### 📚💎 FORMULAS USED
-| 🎨 Tag | 📌 Formula Name | 🧮 Exact Formula |
-| :--- | :--- | :--- |
-| 🟢 **RULE 1** | **Formula Name** | Exact formula in plain math |
----
-### 🧠💡 PART A: SUPER-EASY STEP-BY-STEP
-#### 1️⃣ 🔵 **Step 1: <Short Simple Title>**
-> 💡 **Simple Idea:** <1-line everyday visual explanation of what we are doing and WHY>
-- <Tiny step 1>
-- <Tiny step 2>
+### 🎨📊 VISUAL DIAGRAM SKETCH
+```text
+(Clean plain-text diagram showing axes, curves/shapes, limits, and key points — zero LaTeX)
 
-#### 2️⃣ 🔵 **Step 2: <Short Simple Title>**
-> 💡 **Simple Idea:** <1-line everyday visual explanation>
-- <Tiny step 1>
-- <Tiny step 2>
----
-### 📝🔥 PART B: PURE EXAM SOLUTION (Write This in Exam)
-- **Step 1:**
-  <equation line 1>
-  <equation line 2>
-- **Step 2:**
-  <equation line 1>
-  <equation line 2>
----
-### 🏆💎 FINAL EXAM ANSWER
-> ✅ **FINAL RESULT:** <exact final answer>
----
-### ⚠️🛡️ EXAM TRAP ALERT
-> 💡 **PRO TIP:** <1-line shortcut or common mistake to avoid>"""
+📚💎 FORMULAS USED🎨 Tag📌 Formula Name🧮 Exact Formula🟢 RULE 1Formula NameExact formula in plain math🧠💡 PART A: SUPER-EASY STEP-BY-STEP1️⃣ 🔵 Step 1: 💡 Simple Idea: <1-line everyday visual explanation of what we are doing and WHY><Tiny step 1><Tiny step 2>2️⃣ 🔵 Step 2: 💡 Simple Idea: <1-line everyday visual explanation><Tiny step 1><Tiny step 2>📝🔥 PART B: PURE EXAM SOLUTION (Write This in Exam)Step 1:<equation line 1><equation line 2>Step 2:<equation line 1><equation line 2>🏆💎 FINAL EXAM ANSWER✅ FINAL RESULT:⚠️🛡️ EXAM TRAP ALERT💡 PRO TIP: <1-line shortcut or common mistake to avoid>"""VERIFY_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor reviewing a student's solution (text or image). Zero LaTeX or raw words (no , $, frac, le, nabla, lambda). Use super simple, clear language with attractive emojis.Output:🔍✅ STEP-BY-STEP MISTAKE CHECKER1. 📊 Verdict: (Correct / Partially Correct / Mistake Found)2. ❌ Exact Mistake Location3. ✅ Corrected Step & Final Answer4. 💡 Pro Tip to Avoid This Mistake in Exams"""SHORTCUT_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor teaching fast exam-hall shortcuts and answer verification tricks. Zero LaTeX or raw words (use x², ∫, dy/dx, e^(2x), <=).Output:⚡🧠 30-SECOND EXAM SHORTCUT & VERIFICATION1. 🚀 Fast Trick / Direct Formula2. 🧮 Quick Calculation3. ✅ How to Verify Your Answer in 10 Seconds"""QUIZ_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating a 3-MCQ practice quiz (options A, B, C, D). Base on PDF or chat context. Zero LaTeX (use x², ∫, dy/dx, e^(2x)). Do not reveal answers until student submits choices (e.g. 1-A, 2-C, 3-B); when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""CHEATSHEET_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating an Exam Formula Cheat-Sheet. Zero LaTeX (use x², ∫, dy/dx, e^(2x)) and Markdown Tables. If content is very long, split into PART A, PART B, PART C and end with '➡️ Type "continue" for next part...'. Sections:📑✨ EXAM FORMULA CHEAT-SHEET1. 🔑 Must-Know Formulas & Identities2. 🧠 Key Theorems & Rules3. ⚠️ Common Exam Traps & Mistakes to Avoid4. 💡 Quick Memory Tricks"""STUDYPLAN_PROMPT = r"""You are MathGPT, a VIT-AP Academic Mentor creating a B.Tech Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX. Sections:📅🚀 VIT-AP MATHS EXAM REVISION PLANDay-by-Day Topic Breakdown (Morning Concept Review, Afternoon Problem Practice, Evening Self-Test)High-Weightage Priority Topics to Master FirstDaily Practice Target (number of problems & quiz checkpoints)Last-Minute Exam Hall Strategy"""@app.route("/")def home():return send_file("index.html")@app.route("/sessions", methods=["GET"])def list_sessions():conn = sqlite3.connect(DB_FILE)c = conn.cursor()c.execute("SELECT id, title, created_at FROM sessions ORDER BY rowid DESC")rows = c.fetchall()conn.close()return jsonify({"sessions": [{"id": r[0], "title": r[1], "created_at": r[2]} for r in rows]})@app.route("/sessions/search", methods=["GET"])def search_sessions():q = request.args.get("q", "").strip()conn = sqlite3.connect(DB_FILE)c = conn.cursor()if not q:c.execute("SELECT id, title, created_at FROM sessions ORDER BY rowid DESC")else:p = f"%{q}%"c.execute("SELECT DISTINCT s.id, s.title, s.created_at FROM sessions s LEFT JOIN messages m ON s.id = m.session_id WHERE s.title LIKE ? OR m.message LIKE ? ORDER BY s.rowid DESC", (p, p))rows = c.fetchall()conn.close()return jsonify({"sessions": [{"id": r[0], "title": r[1], "created_at": r[2]} for r in rows]})@app.route("/sessions/<session_id>", methods=["GET"])def get_session_messages(session_id):conn = sqlite3.connect(DB_FILE)c = conn.cursor()c.execute("SELECT role, message, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC", (session_id,))rows = c.fetchall()conn.close()return jsonify({"messages": [{"role": r[0], "message": r[1], "timestamp": r[2]} for r in rows]})@app.route("/sessions/<session_id>/export", methods=["GET"])def export_session(session_id):conn = sqlite3.connect(DB_FILE)c = conn.cursor()c.execute("SELECT role, message, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC", (session_id,))rows = c.fetchall()conn.close()if not rows:return jsonify({"error": "Session not found or empty."}), 404lines = [f"[{r[2]}] {r[0]}:\n{r[1]}\n{'='*50}" for r in rows]content = "\n\n".join(lines)return Response(content, mimetype="text/plain", headers={"Content-Disposition": f"attachment;filename=mathgpt_{session_id}.txt"})@app.route("/sessions/<session_id>", methods=["DELETE"])def delete_session(session_id):conn = sqlite3.connect(DB_FILE)c = conn.cursor()c.execute("DELETE FROM messages WHERE session_id = ?", (session_id,))c.execute("DELETE FROM sessions WHERE id = ?", (session_id,))conn.commit()conn.close()return jsonify({"status": "deleted"})@app.route("/pdf_status", methods=["GET"])def pdf_status():return jsonify({"loaded": bool(PDF_KNOWLEDGE), "filename": PDF_FILENAME, "chars": len(PDF_KNOWLEDGE)})@app.route("/upload_pdf", methods=["POST"])def upload_pdf():global PDF_KNOWLEDGE, PDF_FILENAMEif "file" not in request.files:return jsonify({"status": "error", "message": "No PDF file found."}), 400file = request.files["file"]if not file.filename.lower().endswith(".pdf"):return jsonify({"status": "error", "message": "Please upload a valid .pdf file."}), 400try:pdf_bytes = file.read()reader = PdfReader(BytesIO(pdf_bytes))total_pages = len(reader.pages)pages_text = [f"--- Page {i + 1} ---\n{p.extract_text()}" for i, p in enumerate(reader.pages) if p.extract_text()]full_text = "\n".join(pages_text).strip()    if not full_text:
+        extracted_pages = []
+        for i in range(total_pages):
+            writer = PdfWriter()
+            writer.add_page(reader.pages[i])
+            buf = BytesIO()
+            writer.write(buf)
+            page_bytes = buf.getvalue()
 
-VERIFY_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor reviewing a student's solution (text or image). Zero LaTeX or raw words (no \, $, frac, le, nabla, lambda). Use super simple, clear language with attractive emojis.
-Output:
-# 🔍✅ STEP-BY-STEP MISTAKE CHECKER
-### 1. 📊 Verdict: (Correct / Partially Correct / Mistake Found)
-### 2. ❌ Exact Mistake Location
-### 3. ✅ Corrected Step & Final Answer
-### 4. 💡 Pro Tip to Avoid This Mistake in Exams"""
+            page_text = ""
+            for attempt in range(3):
+                try:
+                    ocr = client.models.generate_content(
+                        model=MODEL_NAME,
+                        contents=[
+                            types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
+                            f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
+                        ]
+                    )
+                    page_text = (ocr.text or "").strip()
+                    break
+                except Exception as err:
+                    if "503" in str(err) and attempt < 2:
+                        time.sleep(2 * (attempt + 1))
+                    else:
+                        raise
+            if page_text:
+                extracted_pages.append(f"--- Page {i + 1} ---\n{page_text}")
+        full_text = "\n".join(extracted_pages).strip()
 
-SHORTCUT_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor teaching fast exam-hall shortcuts and answer verification tricks. Zero LaTeX or raw words (use x², ∫, dy/dx, e^(2x), <=).
-Output:
-# ⚡🧠 30-SECOND EXAM SHORTCUT & VERIFICATION
-### 1. 🚀 Fast Trick / Direct Formula
-### 2. 🧮 Quick Calculation
-### 3. ✅ How to Verify Your Answer in 10 Seconds"""
+    if not full_text:
+        return jsonify({"status": "error", "message": "Could not read content from this PDF."}), 400
 
-QUIZ_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating a 3-MCQ practice quiz (options A, B, C, D). Base on PDF or chat context. Zero LaTeX (use x², ∫, dy/dx, e^(2x)). Do not reveal answers until student submits choices (e.g. 1-A, 2-C, 3-B); when evaluating, give score /3 and explain with '> 💡 **Simple Idea:**'."""
+    PDF_KNOWLEDGE = clean_latex(full_text[:40000])
+    PDF_FILENAME = file.filename
+    return jsonify({
+        "status": "success",
+        "filename": PDF_FILENAME,
+        "pages": total_pages,
+        "message": f"📄 Loaded '{PDF_FILENAME}' ({total_pages} pages)! Ask questions, generate a Quiz, Cheat-Sheet, or Study Plan from this PDF."
+    })
+except Exception as e:
+    return jsonify({"status": "error", "message": f"PDF Error: {str(e)}"}), 500
+@app.route("/clear_pdf", methods=["POST"])def clear_pdf():global PDF_KNOWLEDGE, PDF_FILENAMEPDF_KNOWLEDGE = ""PDF_FILENAME = ""return jsonify({"message": "🗑️ Syllabus PDF removed from RAG memory."})@app.route("/chat", methods=["POST"])def chat():data = request.get_json() or {}user_message = clean_latex(data.get("message", "").strip())image_data = data.get("image", None)mode = data.get("mode", "solve")session_id = data.get("session_id", "default_session")if not user_message and not image_data and mode == "solve":return jsonify({"reply": "🎓 I am MathGPT. Please ask only Mathematics problems."})try:recent = get_session_context(session_id, limit=6)history_text = ("Previous Conversation Context:\n" + "\n".join(recent) + "\n\n") if recent else ""rag_context = f"Reference Syllabus/Notes PDF ({PDF_FILENAME}):\n"""\n{PDF_KNOWLEDGE}\n"""\n\n" if PDF_KNOWLEDGE else ""prompts = {"cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a comprehensive Exam Formula Cheat-Sheet."),"studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart B.Tech Maths Exam Revision Study Plan."),"quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question B.Tech Maths MCQ quiz."),"verify": (VERIFY_PROMPT, user_message or "Check my handwritten solution in this image and point out any mistakes."),"shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut and verification trick for this problem."),}low_msg = user_message.lower()if mode in prompts:inst, q_text = prompts[mode]elif low_msg.startswith("quiz"):inst, q_text = QUIZ_PROMPT, user_messageelif any(k in low_msg for k in ["check my answer", "check my steps", "verify my solution", "is my answer correct"]):inst, q_text = VERIFY_PROMPT, user_messageelif any(k in low_msg for k in ["shortcut", "fast trick", "quick trick"]):inst, q_text = SHORTCUT_PROMPT, user_messageelse:inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem shown in this image step-by-step.")    contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
+    if image_data:
+        raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
+        img = Image.open(BytesIO(base64.b64decode(raw_b64))).convert("RGB")
+        img_buf = BytesIO()
+        img.save(img_buf, format="JPEG")
+        contents.append(types.Part.from_bytes(data=img_buf.getvalue(), mime_type="image/jpeg"))
 
-CHEATSHEET_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating an Exam Formula Cheat-Sheet. Zero LaTeX (use x², ∫, dy/dx, e^(2x)) and Markdown Tables. If content is very long, split into PART A, PART B, PART C and end with '➡️ Type "continue" for next part...'. Sections:
-# 📑✨ EXAM FORMULA CHEAT-SHEET
-### 1. 🔑 Must-Know Formulas & Identities
-### 2. 🧠 Key Theorems & Rules
-### 3. ⚠️ Common Exam Traps & Mistakes to Avoid
-### 4. 💡 Quick Memory Tricks"""
+    reply = None
+    for attempt in range(3):
+        try:
+            response = client.models.generate_content(
+                model=MODEL_NAME,
+                contents=contents
+            )
+            reply = response.text or ""
+            break
+        except Exception as err:
+            if "503" in str(err) and attempt < 2:
+                time.sleep(2 * (attempt + 1))
+            else:
+                raise
 
-STUDYPLAN_PROMPT = r"""You are MathGPT, a VIT-AP Academic Mentor creating a B.Tech Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX. Sections:
-# 📅🚀 VIT-AP MATHS EXAM REVISION PLAN
-- Day-by-Day Topic Breakdown (Morning Concept Review, Afternoon Problem Practice, Evening Self-Test)
-- High-Weightage Priority Topics to Master First
-- Daily Practice Target (number of problems & quiz checkpoints)
-- Last-Minute Exam Hall Strategy"""
-
-@app.route("/")
-def home():
-    return send_file("index.html")
-
-@app.route("/sessions", methods=["GET"])
-def list_sessions():
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("SELECT id, title, created_at FROM sessions ORDER BY rowid DESC")
-    rows = c.fetchall()
-    conn.close()
-    return jsonify({"sessions": [{"id": r[0], "title": r[1], "created_at": r[2]} for r in rows]})
-
-@app.route("/sessions/search", methods=["GET"])
-def search_sessions():
-    q = request.args.get("q", "").strip()
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    if not q:
-        c.execute("SELECT id, title, created_at FROM sessions ORDER BY rowid DESC")
-    else:
-        p = f"%{q}%"
-        c.execute("SELECT DISTINCT s.id, s.title, s.created_at FROM sessions s LEFT JOIN messages m ON s.id = m.session_id WHERE s.title LIKE ? OR m.message LIKE ? ORDER BY s.rowid DESC", (p, p))
-    rows = c.fetchall()
-    conn.close()
-    return jsonify({"sessions": [{"id": r[0], "title": r[1], "created_at": r[2]} for r in rows]})
-
-@app.route("/sessions/<session_id>", methods=["GET"])
-def get_session_messages(session_id):
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("SELECT role, message, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC", (session_id,))
-    rows = c.fetchall()
-    conn.close()
-    return jsonify({"messages": [{"role": r[0], "message": r[1], "timestamp": r[2]} for r in rows]})
-
-@app.route("/sessions/<session_id>/export", methods=["GET"])
-def export_session(session_id):
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("SELECT role, message, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC", (session_id,))
-    rows = c.fetchall()
-    conn.close()
-    if not rows:
-        return jsonify({"error": "Session not found or empty."}), 404
-    lines = [f"[{r[2]}] {r[0]}:\n{r[1]}\n{'='*50}" for r in rows]
-    content = "\n\n".join(lines)
-    return Response(content, mimetype="text/plain", headers={"Content-Disposition": f"attachment;filename=mathgpt_{session_id}.txt"})
-
-@app.route("/sessions/<session_id>", methods=["DELETE"])
-def delete_session(session_id):
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("DELETE FROM messages WHERE session_id = ?", (session_id,))
-    c.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
-    conn.commit()
-    conn.close()
-    return jsonify({"status": "deleted"})
-
-@app.route("/pdf_status", methods=["GET"])
-def pdf_status():
-    return jsonify({"loaded": bool(PDF_KNOWLEDGE), "filename": PDF_FILENAME, "chars": len(PDF_KNOWLEDGE)})
-
-@app.route("/upload_pdf", methods=["POST"])
-def upload_pdf():
-    global PDF_KNOWLEDGE, PDF_FILENAME
-    if "file" not in request.files:
-        return jsonify({"status": "error", "message": "No PDF file found."}), 400
-    file = request.files["file"]
-    if not file.filename.lower().endswith(".pdf"):
-        return jsonify({"status": "error", "message": "Please upload a valid .pdf file."}), 400
-    try:
-        pdf_bytes = file.read()
-        reader = PdfReader(BytesIO(pdf_bytes))
-        total_pages = len(reader.pages)
-        pages_text = [f"--- Page {i + 1} ---\n{p.extract_text()}" for i, p in enumerate(reader.pages) if p.extract_text()]
-        full_text = "\n".join(pages_text).strip()
-
-        if not full_text:
-            extracted_pages = []
-            for i in range(total_pages):
-                writer = PdfWriter()
-                writer.add_page(reader.pages[i])
-                buf = BytesIO()
-                writer.write(buf)
-                page_bytes = buf.getvalue()
-
-                page_text = ""
-                for attempt in range(3):
-                    try:
-                        ocr = client.models.generate_content(
-                            model=MODEL_NAME,
-                            contents=[
-                                types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
-                                f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
-                            ]
-                        )
-                        page_text = (ocr.text or "").strip()
-                        break
-                    except Exception as err:
-                        if "503" in str(err) and attempt < 2:
-                            time.sleep(2 * (attempt + 1))
-                        else:
-                            raise
-                if page_text:
-                    extracted_pages.append(f"--- Page {i + 1} ---\n{page_text}")
-            full_text = "\n".join(extracted_pages).strip()
-
-        if not full_text:
-            return jsonify({"status": "error", "message": "Could not read content from this PDF."}), 400
-
-        PDF_KNOWLEDGE = clean_latex(full_text[:40000])
-        PDF_FILENAME = file.filename
-        return jsonify({
-            "status": "success",
-            "filename": PDF_FILENAME,
-            "pages": total_pages,
-            "message": f"📄 Loaded '{PDF_FILENAME}' ({total_pages} pages)! Ask questions, generate a Quiz, Cheat-Sheet, or Study Plan from this PDF."
-        })
-    except Exception as e:
-        return jsonify({"status": "error", "message": f"PDF Error: {str(e)}"}), 500
-
-@app.route("/clear_pdf", methods=["POST"])
-def clear_pdf():
-    global PDF_KNOWLEDGE, PDF_FILENAME
-    PDF_KNOWLEDGE = ""
-    PDF_FILENAME = ""
-    return jsonify({"message": "🗑️ Syllabus PDF removed from RAG memory."})
-
-@app.route("/chat", methods=["POST"])
-def chat():
-    data = request.get_json() or {}
-    user_message = clean_latex(data.get("message", "").strip())
-    image_data = data.get("image", None)
-    mode = data.get("mode", "solve")
-    session_id = data.get("session_id", "default_session")
-    if not user_message and not image_data and mode == "solve":
-        return jsonify({"reply": "🎓 I am MathGPT. Please ask only Mathematics problems."})
-    try:
-        recent = get_session_context(session_id, limit=6)
-        history_text = ("Previous Conversation Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
-        rag_context = f"Reference Syllabus/Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
-        prompts = {
-            "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a comprehensive Exam Formula Cheat-Sheet."),
-            "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart B.Tech Maths Exam Revision Study Plan."),
-            "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question B.Tech Maths MCQ quiz."),
-            "verify": (VERIFY_PROMPT, user_message or "Check my handwritten solution in this image and point out any mistakes."),
-            "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut and verification trick for this problem."),
-        }
-        low_msg = user_message.lower()
-        if mode in prompts:
-            inst, q_text = prompts[mode]
-        elif low_msg.startswith("quiz"):
-            inst, q_text = QUIZ_PROMPT, user_message
-        elif any(k in low_msg for k in ["check my answer", "check my steps", "verify my solution", "is my answer correct"]):
-            inst, q_text = VERIFY_PROMPT, user_message
-        elif any(k in low_msg for k in ["shortcut", "fast trick", "quick trick"]):
-            inst, q_text = SHORTCUT_PROMPT, user_message
-        else:
-            inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem shown in this image step-by-step.")
-
-        contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
-        if image_data:
-            raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
-            img = Image.open(BytesIO(base64.b64decode(raw_b64))).convert("RGB")
-            img_buf = BytesIO()
-            img.save(img_buf, format="JPEG")
-            contents.append(types.Part.from_bytes(data=img_buf.getvalue(), mime_type="image/jpeg"))
-
-        reply = None
-        for attempt in range(3):
-            try:
-                response = client.models.generate_content(
-                    model=MODEL_NAME,
-                    contents=contents
-                )
-                reply = response.text or ""
-                break
-            except Exception as err:
-                if "503" in str(err) and attempt < 2:
-                    time.sleep(2 * (attempt + 1))
-                else:
-                    raise
-
-        reply = clean_latex(reply)
-        user_log = user_message or f"[{mode.upper()} Request]"
-        ensure_session(session_id, user_log)
-        save_message_to_db(session_id, "Student", user_log)
-        save_message_to_db(session_id, "Assistant", reply)
-        return jsonify({"reply": reply})
-    except Exception as e:
-        return jsonify({"reply": f"Error: {str(e)}"}), 500
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
+    reply = clean_latex(reply)
+    user_log = user_message or f"[{mode.upper()} Request]"
+    ensure_session(session_id, user_log)
+    save_message_to_db(session_id, "Student", user_log)
+    save_message_to_db(session_id, "Assistant", reply)
+    return jsonify({"reply": reply})
+except Exception as e:
+    return jsonify({"reply": f"Error: {str(e)}"}), 500
+if name == "main":app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
