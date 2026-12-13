@@ -116,6 +116,9 @@ def clean_latex(text):
     }.items():
         text = text.replace(k, v)
 
+    text = re.sub(r"\b(1st|2nd|3rd|4th|5th|6th|7th|8th|9th|10th)[- ]?(class|grade|standard)\b", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(school|kid|kids|child|children|baby)\b", "", text, flags=re.IGNORECASE)
+
     text = text.replace("\\", "")
     text = re.sub(r" {2,}", " ", text)
     return text.strip()
@@ -135,7 +138,7 @@ def _build_svg_diagram(q_low):
           <path d="M 160,185 Q 330,35 500,185" fill="none" stroke="#6b3e12" stroke-width="2.6"/>
           <line x1="160" y1="165" x2="500" y2="65" stroke="#b87a3d" stroke-width="2.2" stroke-dasharray="6,4"/>
           <circle cx="330" cy="115" r="5" fill="#991b1b"/>
-          <text x="342" y="112" fill="#991b1b" font-size="12" font-weight="bold">Peak / Value</text>
+          <text x="342" y="112" fill="#991b1b" font-size="12" font-weight="bold">Extreme Point</text>
         """
     else:
         title = "Visual Diagram: How the Answer Curve Moves"
@@ -143,7 +146,7 @@ def _build_svg_diagram(q_low):
           <path d="M 150,175 C 240,155 340,110 510,45" fill="none" stroke="#6b3e12" stroke-width="2.6"/>
           <path d="M 150,190 C 260,175 360,145 510,95" fill="none" stroke="#b87a3d" stroke-width="2.2" stroke-dasharray="6,4"/>
           <text x="380" y="55" fill="#6b3e12" font-size="12" font-weight="bold">Full Answer Curve</text>
-          <text x="380" y="112" fill="#8c4d14" font-size="12">First Part Curve</text>
+          <text x="380" y="112" fill="#8c4d14" font-size="12">Base Curve</text>
         """
     return (
         f'<svg viewBox="0 0 660 230" width="100%" style="max-width:660px;background:#fbf7f2;border:1px solid #d9a46c;border-radius:10px;display:block;margin:8px 0;">'
@@ -236,42 +239,49 @@ init_db()
 
 SOLVER_PROMPT = r"""You are MathGPT, the easiest, clearest AI Mathematics Tutor for B.Tech students. Prioritize uploaded PDF methods/formulas if provided.
 Rules:
-1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
+1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "I am MathGPT. Please ask only Mathematics problems."
 1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain normal math.
 2. STRICTLY ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,. Always write clean readable math: x², x³, dy/dx, <=, >=, !=, √(2), (1)/(2), ∫, π, θ, e^(2x), cos(2x), C₁, C₂.
 3. VIT-AP exam methods only: Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
 4. STRUCTURE & STYLE RULES:
-   - FIRST PART (Super-Easy Explanation — NO THEORY): Write ONLY super-simple, everyday action steps in plain easy words so anyone understands right away. DO NOT use heavy math jargon or theory terms like "auxiliary equation", "complementary function", "particular integral", or "theorem" in Part 1 — explain what to do in simple words (for example: swap D with m, find two numbers that multiply and add to the middle number, plug the number from e^(3x) in place of D, then add the pieces together).
-   - NEVER use words like "4th class", "5th class", "2nd class", "grade", "school", "child", "kid", or "baby".
-   - SECOND PART (Only Problem): Show ONLY the clean problem-solving steps in plain math without extra theory talk.
+   - FORMULAS USED IN THIS SUM: Include a neat Markdown table showing Rule, Formula Name, and Exact Formula for the sum.
+   - PART A: BABY-STEP SOLUTION (FOR LEARNING): Explain in ultra-simple, crystal-clear everyday action steps with tiny numbers so anyone grasps every move immediately. NEVER use words like "5th", "4th", "2nd", "class", "grade", "school", "kid", "child", or "baby".
+   - PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS): Show ONLY clean exam problem-solving steps in plain math without extra theory talk.
    - FINAL ANSWER IN SPECIAL BOX: Put the final answer inside a dedicated special box blockquote at the end.
-   - If the student asks for Telugu ("telugu lo cheppu" / "explain in telugu"), write Part 1 super-easy explanation in easy Telugu-English mix while keeping Part 2 clean problem steps.
+   - If the student asks for Telugu ("telugu lo cheppu" / "explain in telugu"), write Part A in easy Telugu-English mix while keeping Part B clean exam steps.
    - Put EVERY equation on its own new line.
 5. BATCH / MULTIPLE QUESTIONS RULE (MINIMUM 10 QUESTIONS PER PART):
-   - When asked to solve multiple questions, solve 10 questions per part and end with '➡️ Type "continue" for next part...' if more remain.
-6. OUTPUT FORMAT (use emojis like 🚀, 🎯, 🎨, 1️⃣, 2️⃣, 📝, 📦):
+   - When asked to solve multiple questions, solve 10 questions per part and end with 'Type "continue" for next part...' if more remain.
+6. OUTPUT FORMAT (NO decorative emojis or symbols in headings):
 
-# 🚀✨ MathGPT SOLVER ✨🚀
-> 🎯 **QUESTION:** <question>
+# VIT-AP MATHS SOLVER
+> **QUESTION:** <question>
 
-### 🎨📊 VISUAL DIAGRAM
+### FORMULAS USED IN THIS SUM
+| Rule | Formula Name | Exact Formula |
+| :--- | :--- | :--- |
+| Rule 1 | <Formula 1 Name> | <Exact Formula 1> |
+| Rule 2 | <Formula 2 Name> | <Exact Formula 2> |
+
+### VISUAL DIAGRAM
 <short 1-line diagram caption; diagram image will appear right below>
 
-### 1️⃣ 💡 EASY EXPLANATION (No Theory)
-- <Super-easy action 1 in plain everyday words>
-- <Super-easy action 2 in plain everyday words>
-- <Super-easy action 3 in plain everyday words>
-
-### 2️⃣ 📝 ONLY PROBLEM (Step-by-Step)
+### PART A: BABY-STEP SOLUTION (FOR LEARNING)
 - **Step 1:**
-  <equation line 1>
-  <equation line 2>
+  <super-easy step 1 explanation>
+  <equation line>
 - **Step 2:**
-  <equation line 1>
-  <equation line 2>
+  <super-easy step 2 explanation>
+  <equation line>
 
-### 📦 FINAL ANSWER BOX
-> ✅ **FINAL ANSWER:** <exact final answer>"""
+### PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS)
+- **Step 1:**
+  <clean exam step 1 equation>
+- **Step 2:**
+  <clean exam step 2 equation>
+
+### FINAL ANSWER BOX
+> **FINAL ANSWER:** <exact final answer>"""
 
 VERIFY_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor reviewing a student's solution (text or image). Zero LaTeX or raw words (no \, $, frac, le, nabla, lambda). Use super simple, clear language with attractive emojis.
 Output:
@@ -441,7 +451,7 @@ def chat():
     mode = data.get("mode", "solve")
     session_id = data.get("session_id", "default_session")
     if not user_message and not image_data and mode == "solve":
-        return jsonify({"reply": "🎓 I am MathGPT. Please ask only Mathematics problems."})
+        return jsonify({"reply": "I am MathGPT. Please ask only Mathematics problems."})
     try:
         recent = get_session_context(session_id, limit=6)
         history_text = ("Previous Conversation Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
@@ -494,10 +504,10 @@ def chat():
         if is_solver:
             img_md = build_diagram_data_uri(q_text, reply)
             if img_md:
-                if "### 1️⃣ 💡 EASY EXPLANATION (No Theory)" in reply:
+                if "### PART A: BABY-STEP SOLUTION (FOR LEARNING)" in reply:
                     reply = reply.replace(
-                        "### 1️⃣ 💡 EASY EXPLANATION (No Theory)",
-                        f"{img_md}\n\n### 1️⃣ 💡 EASY EXPLANATION (No Theory)",
+                        "### PART A: BABY-STEP SOLUTION (FOR LEARNING)",
+                        f"{img_md}\n\n### PART A: BABY-STEP SOLUTION (FOR LEARNING)",
                         1
                     )
                 else:
