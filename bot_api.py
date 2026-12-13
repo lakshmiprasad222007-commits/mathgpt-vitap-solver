@@ -55,6 +55,10 @@ def get_session_context(session_id, limit=6):
 def clean_latex(text):
     if not text:
         return text
+    text = re.sub(r"\\text\{([^{}]+)\}", r"\1", text)
+    text = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", text)
+    text = re.sub(r"_\{([^{}]+)\}", r"_\1", text)
+    text = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", text)
     replacements = {
         r"\implies": "=>", r"\rightarrow": "->", r"\to": "->",
         r"\cos": "cos", r"\sin": "sin", r"\tan": "tan", r"\log": "log", r"\ln": "ln",
@@ -66,9 +70,6 @@ def clean_latex(text):
     }
     for k, v in replacements.items():
         text = text.replace(k, v)
-    text = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", text)
-    text = re.sub(r"_\{([^{}]+)\}", r"_\1", text)
-    text = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", text)
     for k, v in {"^-1": "⁻¹", "^0": "⁰", "^2": "²", "^3": "³", "^4": "⁴", "^5": "⁵", "^n": "ⁿ"}.items():
         text = text.replace(k, v)
     return text.replace("\\", "")
@@ -79,7 +80,7 @@ SOLVER_PROMPT = r"""You are MathGPT, a friendly AI Mathematics Tutor for B.Tech 
 Rules:
 1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
 1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain Unicode math.
-2. NEVER output \, $, ~, ~~~, \frac, \int, or \cdot. Always reply in plain readable Unicode math (x², x³, D², dy/dx, ∫, e^(2x), cos(2x)) even if the user types LaTeX symbols.
+2. NEVER output \, $, ~, ~~~, \frac, \int, \text, or \cdot. Always reply in plain readable Unicode math (x², x³, D², dy/dx, ∫, e^(2x), cos(2x)) even if the user types LaTeX symbols.
 3. VIT-AP exam methods only: Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
 4. Complete stacked fractions inside triple backticks with numerator, ───────, denominator.
 5. Simple step-by-step explanations; never mention school grades/classes, child, kid, or baby. If the student asks for Telugu ("telugu lo cheppu" / "explain in telugu"), explain the Simple Logic in easy Telugu-English mix while keeping Pure Exam Solution in English.
@@ -105,7 +106,6 @@ Rules:
 > 💡 **Simple Logic:** ...
 ---
 ### 📝🔥 PART B: PURE EXAM SOLUTION
-
 
 
 ---
@@ -344,4 +344,4 @@ def chat():
         return jsonify({"reply": f"Error: {str(e)}"}), 500
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
