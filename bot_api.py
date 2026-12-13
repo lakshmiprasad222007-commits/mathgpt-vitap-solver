@@ -1,6 +1,4 @@
-import os
-import base64
-import sqlite3
+import os, base64, sqlite3
 from datetime import datetime
 from io import BytesIO
 from PIL import Image
@@ -12,10 +10,8 @@ from google import genai
 from google.genai import types
 
 load_dotenv()
-
 app = Flask(__name__)
 CORS(app)
-
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 DB_FILE = "maths_sessions.db"
@@ -24,107 +20,202 @@ PDF_FILENAME = ""
 
 def init_db():
     conn = sqlite3.connect(DB_FILE)
-    cursor = conn.cursor()
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS sessions (
-            id TEXT PRIMARY KEY,
-            title TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        )
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            session_id TEXT NOT NULL,
-            role TEXT NOT NULL,
-            message TEXT NOT NULL,
-            timestamp TEXT NOT NULL
-        )
-    """)
+    c = conn.cursor()
+    c.execute("CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, role TEXT NOT NULL, message TEXT NOT NULL, timestamp TEXT NOT NULL)")
     conn.commit()
     conn.close()
 
 def ensure_session(session_id, first_message):
     conn = sqlite3.connect(DB_FILE)
-    cursor = conn.cursor()
-    cursor.execute("SELECT id FROM sessions WHERE id = ?", (session_id,))
-    if not cursor.fetchone():
+    c = conn.cursor()
+    c.execute("SELECT id FROM sessions WHERE id = ?", (session_id,))
+    if not c.fetchone():
         title = (first_message[:34] + "...") if len(first_message) > 34 else first_message
-        if not title.strip():
-            title = "New Maths Session"
-        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        cursor.execute(
-            "INSERT INTO sessions (id, title, created_at) VALUES (?, ?, ?)",
-            (session_id, title, now)
-        )
+        c.execute("INSERT INTO sessions VALUES (?, ?, ?)", (session_id, title.strip() or "New Maths Session", datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
     conn.commit()
     conn.close()
 
 def save_message_to_db(session_id, role, message):
     conn = sqlite3.connect(DB_FILE)
-    cursor = conn.cursor()
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    cursor.execute(
-        "INSERT INTO messages (session_id, role, message, timestamp) VALUES (?, ?, ?, ?)",
-        (session_id, role, message, now)
-    )
+    c = conn.cursor()
+    c.execute("INSERT INTO messages (session_id, role, message, timestamp) VALUES (?, ?, ?, ?)", (session_id, role, message, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
     conn.commit()
     conn.close()
 
 def get_session_context(session_id, limit=6):
     conn = sqlite3.connect(DB_FILE)
-    cursor = conn.cursor()
-    cursor.execute(
-        "SELECT role, message FROM messages WHERE session_id = ? ORDER BY id DESC LIMIT ?",
-        (session_id, limit)
-    )
-    rows = cursor.fetchall()
+    c = conn.cursor()
+    c.execute("SELECT role, message FROM messages WHERE session_id = ? ORDER BY id DESC LIMIT ?", (session_id, limit))
+    rows = c.fetchall()
     conn.close()
     rows.reverse()
     return [f"{r[0]}: {r[1][:600]}" for r in rows]
 
 init_db()
 
-SOLVER_PROMPT = r"""
-You are MathGPT, a super-friendly, crystal-clear AI Mathematics Tutor for B.Tech students.
-If Reference Syllabus/Notes PDF content is provided below, prioritize the exact methods, definitions, and formulas from that PDF when answering!
-
-STRICT RULES:
-1. ONLY MATHS & UPLOADED PDF: Answer Mathematics problems AND any requests about the uploaded Reference Syllabus/Notes/Exam PDF (such as listing questions from the PDF, extracting questions without answers, explaining topics, or solving PDF questions). Only if a question has NOTHING to do with Mathematics or the uploaded PDF, reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
-1A. QUESTIONS-ONLY REQUESTS: If the student asks to "give questions only" or extract questions from the uploaded PDF without answers, list ONLY the clean numbered questions from the PDF in plain readable math text (zero LaTeX, zero solutions unless asked).
-2. ZERO LATEX & ZERO TILDE SYMBOLS: NEVER output \, $, ~, ~~~, \frac, \int, or \cdot. Always use triple backticks for math blocks and plain readable Unicode symbols (x², x³, D², dy/dx, ∫, e^(2x), cos(2x)).
-3. NO SHORTCUTS — STRICT VIT-AP EXAM METHODS ONLY:
-- For Linear DE like (1 + x²) dy/dx + 2xy = 4x²: ALWAYS divide every term by (1 + x²) first to get dy/dx + P·y = Q, identify P and Q, find IF = e^(∫ P dx), and substitute into y × IF = ∫ (Q × IF) dx + C.
-  - For (D² + bD + c)y = cos(ax) or sin(ax): ALWAYS use the direct D-operator shortcut: replace D² with -a², then multiply top and bottom by the conjugate.
-4. COMPLETE STACKED FRACTIONS: Inside every triple-backtick code block, ALWAYS write the complete numerator on top, horizontal bar ─────── in the middle, and complete denominator below. Never omit any numerator or denominator!
-5. SIMPLE STEP-BY-STEP EXPLANATIONS (CRITICAL):
-- Explain every single move in the simplest, clearest, friendliest everyday words so a complete beginner understands it effortlessly.
-  - NEVER mention any school grade, class number, "5th-class", "5th grade", "child", "kid", or "baby" anywhere in your response!
-6. MAXIMUM EMOJIS & VISUAL STRUCTURE: Use vibrant emojis on every section, table row, step bullet, and callout box.
-
-FOLLOW THIS EXACT OUTPUT FORMAT (MATCHING THIS EXACT EXAMPLE):
-
+SOLVER_PROMPT = r"""You are MathGPT, a friendly AI Mathematics Tutor for B.Tech students. Prioritize uploaded PDF methods/formulas if provided.
+Rules:
+1. Only answer Maths or uploaded PDF requests. Else reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
+1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain Unicode math.
+2. NEVER output \, $, ~, ~~~, \frac, \int, or \cdot. Use triple backticks for math blocks and Unicode (x², x³, D², dy/dx, ∫, e^(2x), cos(2x)).
+3. VIT-AP exam methods only: Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
+4. Complete stacked fractions inside triple backticks with numerator, ───────, denominator.
+5. Simple step-by-step explanations for beginners; never mention school grades/classes, child, kid, or baby.
+6. Use clear headings, emojis, and tables matching this layout:
 # 🚀✨ MathGPT VISUAL SOLVER ✨🚀
-
-👋 Hey there! Let's break this problem down into tiny, super-easy steps! 🌟
-
-> 🔵 🎯 **QUESTION:** (1 + x²) dy/dx + 2xy = 4x²
-
+👋 Let's solve this step-by-step! 🌟
+> 🔵 🎯 **QUESTION:** <question>
 ---
-
 ### 📚💎 FORMULAS USED IN THIS SUM
 | 🎨 Tag | 📌 Formula Name | 🧮 Exact Formula |
 | :--- | :--- | :--- |
 | 🟢 **RULE 1** | **Standard Form** | dy/dx + P·y = Q |
 | 🔵 **RULE 2** | **Integrating Factor** | IF = e^(∫ P dx) |
 | 🟣 **RULE 3** | **General Solution** | y × IF = ∫ (Q × IF) dx + C |
-| 🟠 **RULE 4** | **Power Rule** | ∫ xⁿ dx = x^(n+1) ÷ (n + 1) |
-| 🔴 **RULE 5** | **Exponential Rule** | e^(ln A) = A |
+---
+### 🟠⚡ PART A: STEP-BY-STEP SOLUTION
+#### 1️⃣ 🔵 **Step 1** ...
+> 💡 **Simple Logic:** ...
+---
+### 📝🔥 PART B: PURE EXAM SOLUTION
 
 ---
+### 🟢🏆 FINAL EXAM ANSWER 💎
+> 🎯 **FINAL RESULT:** ...
+---
+### 🔴🛡️ EXAM TRAP ALERT
+> ⚠️ **WATCH OUT:** ..."""
 
-### 🟠⚡ PART A: STEP-BY-STEP SOLUTION (SIMPLE STEP-BY-STEP LEARNING)
+QUIZ_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating a 3-MCQ practice quiz (options A, B, C, D). Base on PDF or chat context. Zero LaTeX (use x², ∫, dy/dx, e^(2x)). Do not reveal answers until student submits choices (e.g. 1-A, 2-C, 3-B); when evaluating, give score /3 and explain with '> 💡 **Simple Logic:**'."""
 
-#### 1️⃣ 🔵 **Step 1: Make dy/dx Sit All Alone (Standard Form)**
-- 🔹 **Start:** (1 + x²) dy/dx + 2xy = 4x²
-- 🪄 **Move Rule:** Divide every single term by the front bracket `(1 + x²)`.
+CHEATSHEET_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating an Exam Formula Cheat-Sheet. Zero LaTeX (use x², ∫, dy/dx, e^(2x)) and Markdown Tables. Sections:
+# 📑 EXAM FORMULA CHEAT-SHEET
+### 1. 🔑 Must-Know Formulas & Identities
+### 2. 🧠 Key Theorems & Rules
+### 3. ⚠️ Common Exam Traps & Mistakes to Avoid
+### 4. ⚡ Quick Memory Tricks"""
+
+STUDYPLAN_PROMPT = r"""You are MathGPT, a VIT-AP Academic Mentor creating a B.Tech Maths Exam Revision Plan (default 3-day sprint unless specified). Sections:
+# 📅 VIT-AP MATHS EXAM REVISION PLAN
+- Day-by-Day Topic Breakdown (Morning Concept Review, Afternoon Problem Practice, Evening Self-Test)
+- High-Weightage Priority Topics to Master First
+- Daily Practice Target (number of problems & quiz checkpoints)
+- Last-Minute Exam Hall Strategy"""
+
+@app.route("/")
+def home():
+    return send_file("index.html")
+
+@app.route("/sessions", methods=["GET"])
+def list_sessions():
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("SELECT id, title, created_at FROM sessions ORDER BY rowid DESC")
+    rows = c.fetchall()
+    conn.close()
+    return jsonify({"sessions": [{"id": r[0], "title": r[1], "created_at": r[2]} for r in rows]})
+
+@app.route("/sessions/search", methods=["GET"])
+def search_sessions():
+    q = request.args.get("q", "").strip()
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    if not q:
+        c.execute("SELECT id, title, created_at FROM sessions ORDER BY rowid DESC")
+    else:
+        p = f"%{q}%"
+        c.execute("SELECT DISTINCT s.id, s.title, s.created_at FROM sessions s LEFT JOIN messages m ON s.id = m.session_id WHERE s.title LIKE ? OR m.message LIKE ? ORDER BY s.rowid DESC", (p, p))
+    rows = c.fetchall()
+    conn.close()
+    return jsonify({"sessions": [{"id": r[0], "title": r[1], "created_at": r[2]} for r in rows]})
+
+@app.route("/sessions/<session_id>", methods=["GET"])
+def get_session_messages(session_id):
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("SELECT role, message, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC", (session_id,))
+    rows = c.fetchall()
+    conn.close()
+    return jsonify({"messages": [{"role": r[0], "message": r[1], "timestamp": r[2]} for r in rows]})
+
+@app.route("/sessions/<session_id>", methods=["DELETE"])
+def delete_session(session_id):
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("DELETE FROM messages WHERE session_id = ?", (session_id,))
+    c.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "deleted"})
+
+@app.route("/upload_pdf", methods=["POST"])
+def upload_pdf():
+    global PDF_KNOWLEDGE, PDF_FILENAME
+    if "file" not in request.files:
+        return jsonify({"status": "error", "message": "No PDF file found."}), 400
+    file = request.files["file"]
+    if not file.filename.lower().endswith(".pdf"):
+        return jsonify({"status": "error", "message": "Please upload a valid .pdf file."}), 400
+    try:
+        pdf_bytes = file.read()
+        reader = PdfReader(BytesIO(pdf_bytes))
+        pages_text = [f"--- Page {i + 1} ---\n{p.extract_text()}" for i, p in enumerate(reader.pages) if p.extract_text()]
+        full_text = "\n".join(pages_text).strip()
+        if not full_text:
+            ocr = client.models.generate_content(model="gemini-2.5-flash", contents=[types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"), "Extract all mathematics formulas, definitions, theorems, and questions from this scanned PDF clearly in plain text."])
+            full_text = (ocr.text or "").strip()
+        if not full_text:
+            return jsonify({"status": "error", "message": "Could not read content from this PDF."}), 400
+        PDF_KNOWLEDGE = full_text[:25000]
+        PDF_FILENAME = file.filename
+        return jsonify({"status": "success", "filename": PDF_FILENAME, "pages": len(reader.pages), "message": f"📄 Loaded '{PDF_FILENAME}' ({len(reader.pages)} pages)! Ask questions, generate a Quiz, Cheat-Sheet, or Study Plan from this PDF."})
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"PDF Error: {str(e)}"}), 500
+
+@app.route("/clear_pdf", methods=["POST"])
+def clear_pdf():
+    global PDF_KNOWLEDGE, PDF_FILENAME
+    PDF_KNOWLEDGE = ""
+    PDF_FILENAME = ""
+    return jsonify({"message": "🗑️ Syllabus PDF removed from RAG memory."})
+
+@app.route("/chat", methods=["POST"])
+def chat():
+    data = request.get_json() or {}
+    user_message = data.get("message", "").strip()
+    image_data = data.get("image", None)
+    mode = data.get("mode", "solve")
+    session_id = data.get("session_id", "default_session")
+    if not user_message and not image_data and mode == "solve":
+        return jsonify({"reply": "🎓 I am MathGPT. Please ask only Mathematics problems."})
+    try:
+        recent = get_session_context(session_id, limit=6)
+        history_text = ("Previous Conversation Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
+        rag_context = f"Reference Syllabus/Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
+        prompts = {
+            "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a comprehensive Exam Formula Cheat-Sheet."),
+            "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart B.Tech Maths Exam Revision Study Plan."),
+            "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question B.Tech Maths MCQ quiz."),
+        }
+        if mode in prompts:
+            inst, q_text = prompts[mode]
+        elif user_message.lower().startswith("quiz"):
+            inst, q_text = QUIZ_PROMPT, user_message
+        else:
+            inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem shown in this image step-by-step.")
+        contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
+        if image_data:
+            raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
+            contents.append(Image.open(BytesIO(base64.b64decode(raw_b64))))
+        reply = client.models.generate_content(model="gemini-2.5-flash", contents=contents).text
+        user_log = user_message or f"[{mode.upper()} Request]"
+        ensure_session(session_id, user_log)
+        save_message_to_db(session_id, "Student", user_log)
+        save_message_to_db(session_id, "Assistant", reply)
+        return jsonify({"reply": reply})
+    except Exception as e:
+        return jsonify({"reply": f"Error: {str(e)}"}), 500
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=False)
