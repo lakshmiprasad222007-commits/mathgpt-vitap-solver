@@ -1,4 +1,4 @@
-import os, base64, sqlite3, time, re, math
+import os, base64, sqlite3, time, re
 from datetime import datetime
 from io import BytesIO
 from PIL import Image
@@ -110,6 +110,7 @@ def clean_latex(text):
     text = re.sub(r"bar\{([^{}]+)\}", r"\1_bar", text)
 
     for k, v in {
+        "C_1": "C₁", "C_2": "C₂", "C_3": "C₃",
         "^-1": "⁻¹", "^0": "⁰", "^2": "²", "^3": "³", "^4": "⁴",
         "^5": "⁵", "^6": "⁶", "^7": "⁷", "^8": "⁸", "^9": "⁹", "^n": "ⁿ"
     }.items():
@@ -134,15 +135,15 @@ def _build_svg_diagram(q_low):
           <path d="M 160,185 Q 330,35 500,185" fill="none" stroke="#6b3e12" stroke-width="2.6"/>
           <line x1="160" y1="165" x2="500" y2="65" stroke="#b87a3d" stroke-width="2.2" stroke-dasharray="6,4"/>
           <circle cx="330" cy="115" r="5" fill="#991b1b"/>
-          <text x="342" y="112" fill="#991b1b" font-size="12" font-weight="bold">Extreme Point</text>
+          <text x="342" y="112" fill="#991b1b" font-size="12" font-weight="bold">Peak / Value</text>
         """
     else:
-        title = "Visual Diagram: Differential Equation Solution Curves"
+        title = "Visual Diagram: How the Answer Curve Moves"
         lines_svg = """
           <path d="M 150,175 C 240,155 340,110 510,45" fill="none" stroke="#6b3e12" stroke-width="2.6"/>
           <path d="M 150,190 C 260,175 360,145 510,95" fill="none" stroke="#b87a3d" stroke-width="2.2" stroke-dasharray="6,4"/>
-          <text x="380" y="55" fill="#6b3e12" font-size="12" font-weight="bold">y(x) Solution</text>
-          <text x="380" y="112" fill="#8c4d14" font-size="12">CF / Base Curve</text>
+          <text x="380" y="55" fill="#6b3e12" font-size="12" font-weight="bold">Full Answer Curve</text>
+          <text x="380" y="112" fill="#8c4d14" font-size="12">First Part Curve</text>
         """
     return (
         f'<svg viewBox="0 0 660 230" width="100%" style="max-width:660px;background:#fbf7f2;border:1px solid #d9a46c;border-radius:10px;display:block;margin:8px 0;">'
@@ -186,8 +187,8 @@ def build_diagram_data_uri(question_text, reply_text):
             constraint = 1.5 - 0.5 * t
             ax.plot(t, f_curve, color=bronze_dark, lw=2.4, label="Objective Function f(x)")
             ax.plot(t, constraint, color=bronze_mid, lw=2.2, ls="--", label="Constraint Line")
-            ax.scatter([0.6], [0.76], color="#991b1b", s=55, zorder=5, label="Tangent / Extreme Point")
-            ax.set_title("Visual Diagram: Function Curve & Constraint Tangency", color=ink_dark, fontsize=11, fontweight="bold")
+            ax.scatter([0.6], [0.76], color="#991b1b", s=55, zorder=5, label="Extreme Point")
+            ax.set_title("Visual Diagram: Function Curve & Constraint", color=ink_dark, fontsize=11, fontweight="bold")
             ax.set_xlabel("x", color=ink_dark, fontsize=9)
             ax.set_ylabel("Value", color=ink_dark, fontsize=9)
         elif "integral" in q_low or "area" in q_low:
@@ -205,10 +206,10 @@ def build_diagram_data_uri(question_text, reply_text):
             cf = 0.8 * np.exp(0.7 * x) - 0.5 * np.exp(-0.6 * x)
             pi = 0.35 * np.exp(1.1 * x)
             sol = cf + pi
-            ax.plot(x, cf, color=bronze_mid, lw=2.0, ls="--", label="CF (Homogeneous Part)")
-            ax.plot(x, pi, color="#9a4e16", lw=2.0, ls=":", label="PI (Particular Part)")
-            ax.plot(x, sol, color=bronze_dark, lw=2.6, label="y = CF + PI (Complete Solution)")
-            ax.set_title("Visual Diagram: Differential Equation Solution Behaviour", color=ink_dark, fontsize=11, fontweight="bold")
+            ax.plot(x, cf, color=bronze_mid, lw=2.0, ls="--", label="Base Part Curve")
+            ax.plot(x, pi, color="#9a4e16", lw=2.0, ls=":", label="Right-Side Part Curve")
+            ax.plot(x, sol, color=bronze_dark, lw=2.6, label="Full Solution Curve")
+            ax.set_title("Visual Diagram: Solution Curves", color=ink_dark, fontsize=11, fontweight="bold")
             ax.set_xlabel("x", color=ink_dark, fontsize=9)
             ax.set_ylabel("y(x)", color=ink_dark, fontsize=9)
 
@@ -237,10 +238,10 @@ SOLVER_PROMPT = r"""You are MathGPT, the easiest, clearest AI Mathematics Tutor 
 Rules:
 1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
 1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain normal math.
-2. STRICTLY ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,. Always write clean readable math: x², x³, dy/dx, <=, >=, !=, √(2), (1)/(2), ∫, π, θ, e^(2x), cos(2x).
+2. STRICTLY ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,. Always write clean readable math: x², x³, dy/dx, <=, >=, !=, √(2), (1)/(2), ∫, π, θ, e^(2x), cos(2x), C₁, C₂.
 3. VIT-AP exam methods only: Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
 4. STRUCTURE & STYLE RULES:
-   - FIRST PART (Super-Easy Explanation — NO THEORY): Explain in ultra-simple, crystal-clear everyday language so even a complete beginner grasps every move immediately. DO NOT write theory paragraphs, theorem names, or heavy definitions in Part 1 — only super-easy action steps and tiny numbers!
+   - FIRST PART (Super-Easy Explanation — NO THEORY): Write ONLY super-simple, everyday action steps in plain easy words so anyone understands right away. DO NOT use heavy math jargon or theory terms like "auxiliary equation", "complementary function", "particular integral", or "theorem" in Part 1 — explain what to do in simple words (for example: swap D with m, find two numbers that multiply and add to the middle number, plug the number from e^(3x) in place of D, then add the pieces together).
    - NEVER use words like "4th class", "5th class", "2nd class", "grade", "school", "child", "kid", or "baby".
    - SECOND PART (Only Problem): Show ONLY the clean problem-solving steps in plain math without extra theory talk.
    - FINAL ANSWER IN SPECIAL BOX: Put the final answer inside a dedicated special box blockquote at the end.
@@ -257,9 +258,9 @@ Rules:
 <short 1-line diagram caption; diagram image will appear right below>
 
 ### 1️⃣ 💡 EASY EXPLANATION (No Theory)
-- <Super-easy action 1 in simple words>
-- <Super-easy action 2 in simple words>
-- <Super-easy action 3 in simple words>
+- <Super-easy action 1 in plain everyday words>
+- <Super-easy action 2 in plain everyday words>
+- <Super-easy action 3 in plain everyday words>
 
 ### 2️⃣ 📝 ONLY PROBLEM (Step-by-Step)
 - **Step 1:**
@@ -270,9 +271,7 @@ Rules:
   <equation line 2>
 
 ### 📦 FINAL ANSWER BOX
-> ╔════════════════════════════════════╗
-> ✅ **FINAL ANSWER:** <exact final answer>
-> ╚════════════════════════════════════╝"""
+> ✅ **FINAL ANSWER:** <exact final answer>"""
 
 VERIFY_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor reviewing a student's solution (text or image). Zero LaTeX or raw words (no \, $, frac, le, nabla, lambda). Use super simple, clear language with attractive emojis.
 Output:
