@@ -344,11 +344,7 @@
       const temp = document.createElement("div");
       temp.innerHTML = html;
 
-      const headings = Array.from(temp.querySelectorAll("h1, h2, h3, h4"));
-      const sectionHeads = headings.filter(h =>
-        /diagram|formula|step|exam solution|final|trap|tip|verdict|mistake|trick|calculation|verify|day-by-day|priority|target|strategy/i.test(h.textContent)
-      );
-
+      const sectionHeads = Array.from(temp.querySelectorAll("h3, h4"));
       if (sectionHeads.length === 0) return html;
 
       const out = document.createElement("div");
@@ -363,7 +359,7 @@
       sectionHeads.forEach((h, idx) => {
         const details = document.createElement("details");
         details.className = "drawer";
-        if (idx === sectionHeads.length - 1 || /final/i.test(h.textContent)) {
+        if (idx === sectionHeads.length - 1) {
           details.open = true;
         }
 
@@ -404,7 +400,7 @@
 
       if (role !== "Student" && useDrawers) {
         const expandBtn = document.createElement("button");
-        expandBtn.className = "copy-btn";
+        expandBtn.className = "copy-btn expand-all-btn";
         expandBtn.textContent = "▾ Open All";
         expandBtn.onclick = () => {
           const drawers = div.querySelectorAll("details.drawer");
