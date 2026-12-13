@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -35,6 +35,7 @@
     .quiz-btn { background: #10b981; }
     .cheat-btn { background: #8b5cf6; }
     .plan-btn { background: #ec4899; }
+    .download-btn { background: #0284c7; }
     #ragBanner { display: none; background: #fef3c7; color: #92400e; padding: 8px 20px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #fcd34d; justify-content: space-between; align-items: center; }
     #ragBanner button { background: #dc2626; color: #fff; border: none; padding: 3px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
     .chat-box { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; max-width: 920px; width: 100%; margin: 0 auto; }
@@ -101,6 +102,7 @@
         <button class="action-btn quiz-btn" onclick="triggerSpecialMode('quiz', '📝 Quiz Me! Give me 3 practice MCQs.', '⏳ Generating Quiz...')">📝 Quiz Me</button>
         <button class="action-btn cheat-btn" onclick="triggerSpecialMode('cheatsheet', '📑 Generate Exam Formula Cheat-Sheet', '⏳ Creating Formula Cheat-Sheet...')">📑 Cheat-Sheet</button>
         <button class="action-btn plan-btn" onclick="triggerSpecialMode('studyplan', '📅 Generate Exam Revision Study Plan', '⏳ Building Study Plan...')">📅 Study Plan</button>
+        <button class="action-btn download-btn" onclick="downloadNotes()">📥 Download Notes</button>
       </div>
     </div>
     <div id="ragBanner">
@@ -328,28 +330,18 @@
         });
         const data = await res.json();
         setBotContent(loadingDiv, data.reply);
-        afunction downloadNotes() {
-  if (!currentSessionId) {
-    alert("Mundhu oka chat start cheyi!");
-    return;
-  }
-  window.open(`/sessions/${currentSessionId}/export`, "_blank");
-wait loadSidebarSessions();
+        await loadSidebarSessions();
       } catch (err) {
         setBotContent(loadingDiv, "⚠️ Error connecting to bot_api.py!");
       }
     }
     function downloadNotes() {
-  if (!currentSessionId) {
-    alert("Mundhu oka chat start cheyi!");
-    return;
-  }
-  window.open(`/sessions/${currentSessionId}/export`, "_blank");
-}
+      if (!currentSessionId) {
+        alert("Mundhu oka chat start cheyi!");
+        return;
+      }
+      window.open(`/sessions/${currentSessionId}/export`, "_blank");
+    }
   </script>
 </body>
 </html>
-
-<button onclick="downloadNotes()" style="padding:8px 14px; border-radius:8px; background:#10b981; color:#fff; border:none; cursor:pointer; font-weight:600;">
-  📥 Download Notes
-</button>
