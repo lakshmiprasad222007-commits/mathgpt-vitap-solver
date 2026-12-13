@@ -8,6 +8,10 @@ from flask_cors import CORS
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
 
 load_dotenv()
 app = Flask(__name__)
@@ -110,6 +114,81 @@ def clean_latex(text):
     text = re.sub(r" {2,}", " ", text)
     return text.strip()
 
+def build_diagram_data_uri(question_text, reply_text):
+    q_low = (question_text or "").lower()
+    fig, ax = plt.subplots(figsize=(7.6, 3.6), dpi=150)
+    fig.patch.set_facecolor("#ffffff")
+    ax.set_facecolor("#fbf7f2")
+
+    bronze_dark = "#6b3e12"
+    bronze_mid = "#b87a3d"
+    bronze_light = "#e0aa6b"
+    ink_dark = "#1c130c"
+
+    try:
+        if "triple integral" in q_low or "cone" in q_low:
+            z = np.linspace(0, 2, 100)
+            r_cone = z
+            ax.plot(r_cone, z, color=bronze_dark, lw=2.4, label="Cone boundary r = z")
+            ax.plot(-r_cone, z, color=bronze_dark, lw=2.4)
+            ax.axhline(2.0, color=bronze_mid, lw=2.2, ls="--", label="Top plane z = 2")
+            ax.fill_betweenx(z, -r_cone, r_cone, color=bronze_light, alpha=0.35, label="Integration Region")
+            ax.set_title("Visual Diagram: Triple Integral Region (Cone & Plane)", color=ink_dark, fontsize=11, fontweight="bold")
+            ax.set_xlabel("Radial / X-axis", color=ink_dark, fontsize=9)
+            ax.set_ylabel("Z-axis", color=ink_dark, fontsize=9)
+            ax.set_xlim(-2.6, 2.6)
+            ax.set_ylim(-0.2, 2.5)
+        elif "lagrange" in q_low or "extreme" in q_low:
+            t = np.linspace(-1.5, 2.2, 200)
+            f_curve = t ** 2 + 0.4
+            constraint = 1.5 - 0.5 * t
+            ax.plot(t, f_curve, color=bronze_dark, lw=2.4, label="Objective Function f(x)")
+            ax.plot(t, constraint, color=bronze_mid, lw=2.2, ls="--", label="Constraint Line")
+            ax.scatter([0.6], [0.76], color="#991b1b", s=55, zorder=5, label="Tangent / Extreme Point")
+            ax.set_title("Visual Diagram: Function Curve & Constraint Tangency", color=ink_dark, fontsize=11, fontweight="bold")
+            ax.set_xlabel("x", color=ink_dark, fontsize=9)
+            ax.set_ylabel("Value", color=ink_dark, fontsize=9)
+        elif "integral" in q_low or "area" in q_low:
+            x = np.linspace(0, 2.5, 200)
+            y1 = np.clip(x, 0, 2.5)
+            y2 = np.zeros_like(x)
+            ax.plot(x, y1, color=bronze_dark, lw=2.4, label="Upper / Boundary Curve")
+            ax.plot(x, y2, color=bronze_mid, lw=2.0, label="Base Axis y = 0")
+            ax.fill_between(x, y2, y1, color=bronze_light, alpha=0.38, label="Bounded Region")
+            ax.set_title("Visual Diagram: Bounded Integration Region", color=ink_dark, fontsize=11, fontweight="bold")
+            ax.set_xlabel("x", color=ink_dark, fontsize=9)
+            ax.set_ylabel("y", color=ink_dark, fontsize=9)
+        else:
+            x = np.linspace(-1.2, 1.4, 250)
+            cf = 0.8 * np.exp(0.7 * x) - 0.5 * np.exp(-0.6 * x)
+            pi = 0.35 * np.exp(1.1 * x)
+            sol = cf + pi
+            ax.plot(x, cf, color=bronze_mid, lw=2.0, ls="--", label="CF (Homogeneous Part)")
+            ax.plot(x, pi, color="#9a4e16", lw=2.0, ls=":", label="PI (Particular Part)")
+            ax.plot(x, sol, color=bronze_dark, lw=2.6, label="y = CF + PI (Complete Solution)")
+            ax.set_title("Visual Diagram: Differential Equation Solution Behaviour", color=ink_dark, fontsize=11, fontweight="bold")
+            ax.set_xlabel("x", color=ink_dark, fontsize=9)
+            ax.set_ylabel("y(x)", color=ink_dark, fontsize=9)
+
+        ax.axhline(0, color="#8c7a6b", lw=0.9)
+        ax.axvline(0, color="#8c7a6b", lw=0.9)
+        ax.grid(True, linestyle=":", alpha=0.4, color="#b89f82")
+        ax.tick_params(colors=ink_dark, labelsize=8.5)
+        for spine in ax.spines.values():
+            spine.set_color(bronze_mid)
+            spine.set_linewidth(1.1)
+        ax.legend(loc="best", fontsize=8, frameon=True, facecolor="#ffffff", edgecolor=bronze_mid)
+
+        buf = BytesIO()
+        plt.tight_layout()
+        plt.savefig(buf, format="png", dpi=150)
+        plt.close(fig)
+        b64_img = base64.b64encode(buf.getvalue()).decode("utf-8")
+        return f"![Visual Diagram](data:image/png;base64,{b64_img})"
+    except Exception:
+        plt.close(fig)
+        return ""
+
 init_db()
 
 SOLVER_PROMPT = r"""You are MathGPT, the easiest, clearest AI Mathematics Tutor for B.Tech students. Prioritize uploaded PDF methods/formulas if provided.
@@ -127,10 +206,13 @@ Rules:
    - Put EVERY equation on its own new line.
 5. BATCH / MULTIPLE QUESTIONS RULE (MINIMUM 10 QUESTIONS PER PART):
    - When asked to solve multiple questions, solve 10 questions per part and end with '➡️ Type "continue" for next part...' if more remain.
-6. OUTPUT FORMAT (use emojis like 🚀, 🎯, 1️⃣, 2️⃣, 📝, 📦):
+6. OUTPUT FORMAT (use emojis like 🚀, 🎯, 🎨, 1️⃣, 2️⃣, 📝, 📦):
 
 # 🚀✨ MathGPT SOLVER ✨🚀
 > 🎯 **QUESTION:** <question>
+
+### 🎨📊 VISUAL DIAGRAM
+<short 1-line diagram caption; diagram image will appear right below>
 
 ### 1️⃣ 💡 EASY EXPLANATION (No Theory)
 - <Super-easy action 1 in simple words>
@@ -331,6 +413,7 @@ def chat():
             "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut and verification trick for this problem."),
         }
         low_msg = user_message.lower()
+        is_solver = False
         if mode in prompts:
             inst, q_text = prompts[mode]
         elif low_msg.startswith("quiz"):
@@ -340,6 +423,7 @@ def chat():
         elif any(k in low_msg for k in ["shortcut", "fast trick", "quick trick"]):
             inst, q_text = SHORTCUT_PROMPT, user_message
         else:
+            is_solver = True
             inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem shown in this image step-by-step.")
 
         contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
@@ -366,6 +450,18 @@ def chat():
                     raise
 
         reply = clean_latex(reply)
+        if is_solver:
+            img_md = build_diagram_data_uri(q_text, reply)
+            if img_md:
+                if "### 1️⃣ 💡 EASY EXPLANATION (No Theory)" in reply:
+                    reply = reply.replace(
+                        "### 1️⃣ 💡 EASY EXPLANATION (No Theory)",
+                        f"{img_md}\n\n### 1️⃣ 💡 EASY EXPLANATION (No Theory)",
+                        1
+                    )
+                else:
+                    reply = f"{reply}\n\n{img_md}"
+
         user_log = user_message or f"[{mode.upper()} Request]"
         ensure_session(session_id, user_log)
         save_message_to_db(session_id, "Student", user_log)
