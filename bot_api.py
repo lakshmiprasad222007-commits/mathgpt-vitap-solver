@@ -67,6 +67,8 @@ def clean_latex(text):
         text = text.replace(k, v)
     text = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", text)
     text = re.sub(r"_\{([^{}]+)\}", r"_\1", text)
+    for k, v in {"^2": "²", "^3": "³", "^4": "⁴", "^n": "ⁿ"}.items():
+        text = text.replace(k, v)
     text = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", text)
     return text.replace("\\", "")
 
