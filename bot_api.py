@@ -244,7 +244,6 @@ def upload_pdf():
                             ],
                             config=types.GenerateContentConfig(
                                 max_output_tokens=4096,
-                                thinking_config=types.ThinkingConfig(thinking_budget=0)
                             )
                         )
                         page_text = (ocr.text or "").strip()
@@ -324,7 +323,6 @@ def chat():
                     contents=contents,
                     config=types.GenerateContentConfig(
                         max_output_tokens=8192,
-                        thinking_config=types.ThinkingConfig(thinking_budget=0)
                     )
                 ).text
                 break
