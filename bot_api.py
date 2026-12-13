@@ -13,11 +13,45 @@ load_dotenv()
 app = Flask(__name__)
 CORS(app)
 client = genai.Client(api_key=(os.getenv("GEMINI_API_KEY") or "").strip())
-MODEL_NAME = "gemini-3.5-flash-lite"
+
+FLASH_MODELS = [
+    ("gemini-3.8-flash", "⚡ Flash"),
+    ("gemini-3.5-flash-lite", "🚀 Flash-Lite (Auto)"),
+    ("gemini-3.1-flash-lite", "🚀 Flash-Lite (Auto)")
+]
+
+LITE_MODELS = [
+    ("gemini-3.5-flash-lite", "🚀 Flash-Lite"),
+    ("gemini-3.1-flash-lite", "🚀 Flash-Lite")
+]
 
 DB_FILE = "maths_sessions.db"
 PDF_KNOWLEDGE = ""
 PDF_FILENAME = ""
+
+def generate_with_fallback(contents, model_choice="flash"):
+    model_list = LITE_MODELS if model_choice == "flash-lite" else FLASH_MODELS
+    last_err = None
+    for model_name, label in model_list:
+        for attempt in range(2):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=contents
+                )
+                return (response.text or ""), label
+            except Exception as err:
+                last_err = err
+                err_str = str(err).upper()
+                if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "QUOTA" in err_str:
+                    break
+                if "503" in err_str or "UNAVAILABLE" in err_str:
+                    if attempt == 0:
+                        time.sleep(2)
+                        continue
+                    break
+                raise
+    raise last_err or RuntimeError("All models failed.")
 
 def init_db():
     conn = sqlite3.connect(DB_FILE)
@@ -277,23 +311,11 @@ def upload_pdf():
                 writer.write(buf)
                 page_bytes = buf.getvalue()
 
-                page_text = ""
-                for attempt in range(3):
-                    try:
-                        ocr = client.models.generate_content(
-                            model=MODEL_NAME,
-                            contents=[
-                                types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
-                                f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
-                            ]
-                        )
-                        page_text = (ocr.text or "").strip()
-                        break
-                    except Exception as err:
-                        if "503" in str(err) and attempt < 2:
-                            time.sleep(2 * (attempt + 1))
-                        else:
-                            raise
+                page_text, _ = generate_with_fallback([
+                    types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
+                    f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
+                ], model_choice="flash-lite")
+                page_text = page_text.strip()
                 if page_text:
                     extracted_pages.append(f"--- Page {i + 1} ---\n{page_text}")
             full_text = "\n".join(extracted_pages).strip()
@@ -325,9 +347,10 @@ def chat():
     user_message = clean_latex(data.get("message", "").strip())
     image_data = data.get("image", None)
     mode = data.get("mode", "solve")
+    model_choice = data.get("model", "flash")
     session_id = data.get("session_id", "default_session")
     if not user_message and not image_data and mode == "solve":
-        return jsonify({"reply": "🎓 I am MathGPT. Please ask only Mathematics problems."})
+        return jsonify({"reply": "🎓 I am MathGPT. Please ask only Mathematics problems.", "used_model": "⚡ Flash"})
     try:
         recent = get_session_context(session_id, limit=6)
         history_text = ("Previous Conversation Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
@@ -359,29 +382,15 @@ def chat():
             img.save(img_buf, format="JPEG")
             contents.append(types.Part.from_bytes(data=img_buf.getvalue(), mime_type="image/jpeg"))
 
-        reply = None
-        for attempt in range(3):
-            try:
-                response = client.models.generate_content(
-                    model=MODEL_NAME,
-                    contents=contents
-                )
-                reply = response.text or ""
-                break
-            except Exception as err:
-                if "503" in str(err) and attempt < 2:
-                    time.sleep(2 * (attempt + 1))
-                else:
-                    raise
-
-        reply = clean_latex(reply)
+        raw_reply, used_model = generate_with_fallback(contents, model_choice=model_choice)
+        reply = clean_latex(raw_reply)
         user_log = user_message or f"[{mode.upper()} Request]"
         ensure_session(session_id, user_log)
         save_message_to_db(session_id, "Student", user_log)
         save_message_to_db(session_id, "Assistant", reply)
-        return jsonify({"reply": reply})
+        return jsonify({"reply": reply, "used_model": used_model})
     except Exception as e:
-        return jsonify({"reply": f"Error: {str(e)}"}), 500
+        return jsonify({"reply": f"Error: {str(e)}", "used_model": "Error"}), 500
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
