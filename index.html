@@ -145,25 +145,16 @@
       padding: 3px 8px; border-radius: 7px; font-size: 11px; cursor: pointer;
     }
 
-    /* Main Section Button Arrow Drawer Styling Inside White Answer Box */
-    .msg.bot .drawer-box {
-      margin: 8px 0; border: 1px solid var(--ans-border); border-radius: 11px;
-      background: var(--ans-soft); overflow: hidden;
+    .msg.bot h1, .msg.bot h2, .msg.bot h3, .msg.bot h4 {
+      margin: 12px 0 6px 0; color: #7c420e; line-height: 1.35;
     }
-    .msg.bot .drawer-btn {
-      width: 100%; text-align: left; background: #efe4d6; color: var(--ans-text);
-      border: none; padding: 10px 12px; font-weight: 700; font-size: 13.5px;
-      cursor: pointer; display: flex; align-items: center; gap: 8px;
+    .msg.bot hr {
+      border: none; border-top: 1px solid var(--ans-border); margin: 10px 0;
     }
-    .msg.bot .drawer-btn:hover { background: #e5d4be; }
-    .msg.bot .drawer-arrow { color: #8c4d14; font-weight: 800; font-size: 13px; }
-    .msg.bot .drawer-panel {
-      display: none; padding: 8px 14px 12px 14px;
-      border-top: 1px solid var(--ans-border); background: #ffffff; color: var(--ans-text);
+    .msg.bot ul, .msg.bot ol {
+      padding-left: 20px; margin: 6px 0 10px 0;
     }
-    .msg.bot .drawer-panel.open { display: block; }
-    .msg.bot .drawer-panel h4 { margin: 10px 0 4px 0; font-size: 13.5px; color: #8c4d14; }
-
+    .msg.bot li { margin: 4px 0; }
     .msg.bot table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
     .msg.bot th, .msg.bot td { border: 1px solid var(--ans-border); padding: 7px 10px; text-align: left; color: var(--ans-text); }
     .msg.bot th { background: #f3e8da; }
@@ -241,8 +232,8 @@
     <div class="sidebar-features">
       <div class="sidebar-features-title">✨ FEATURES</div>
       <div class="side-feat-card">
-        <h4>▶ Main Section Drawers</h4>
-        <p>Tap any main section arrow to open or close its full content cleanly.</p>
+        <h4>📐 Clean Structured Solutions</h4>
+        <p>Every answer opens directly with diagram sketch, formulas, steps, and exam solution.</p>
       </div>
       <div class="side-feat-card">
         <h4>📚 PDF RAG & 10-Q Batches</h4>
@@ -376,73 +367,7 @@
       loadSessions();
     }
 
-    function toggleSingleDrawer(btn) {
-      const panel = btn.nextElementSibling;
-      const arrow = btn.querySelector(".drawer-arrow");
-      const isOpen = panel.classList.toggle("open");
-      if (arrow) arrow.textContent = isOpen ? "▼" : "▶";
-      btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
-    }
-
-    function setAllDrawers(container, openState) {
-      container.querySelectorAll(".drawer-box").forEach(box => {
-        const btn = box.querySelector(".drawer-btn");
-        const panel = box.querySelector(".drawer-panel");
-        const arrow = box.querySelector(".drawer-arrow");
-        if (panel) panel.classList.toggle("open", openState);
-        if (arrow) arrow.textContent = openState ? "▼" : "▶";
-        if (btn) btn.setAttribute("aria-expanded", openState ? "true" : "false");
-      });
-    }
-
-    function renderDrawers(markdownText) {
-      const html = marked.parse(markdownText || "");
-      const temp = document.createElement("div");
-      temp.innerHTML = html;
-
-      const sectionHeads = Array.from(temp.querySelectorAll("h3"));
-      if (sectionHeads.length === 0) return html;
-
-      const out = document.createElement("div");
-      let cursor = temp.firstChild;
-
-      while (cursor && !sectionHeads.includes(cursor)) {
-        const next = cursor.nextSibling;
-        if (cursor.tagName !== "HR") out.appendChild(cursor);
-        cursor = next;
-      }
-
-      sectionHeads.forEach((h, idx) => {
-        const shouldOpen = (idx === sectionHeads.length - 1);
-        const box = document.createElement("div");
-        box.className = "drawer-box";
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "drawer-btn";
-        btn.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
-        btn.innerHTML = `<span class="drawer-arrow">${shouldOpen ? "▼" : "▶"}</span><span>${h.innerHTML}</span>`;
-        btn.onclick = () => toggleSingleDrawer(btn);
-
-        const panel = document.createElement("div");
-        panel.className = "drawer-panel" + (shouldOpen ? " open" : "");
-
-        let node = h.nextSibling;
-        while (node && !sectionHeads.includes(node)) {
-          const next = node.nextSibling;
-          if (node.tagName !== "HR") panel.appendChild(node);
-          node = next;
-        }
-
-        box.appendChild(btn);
-        box.appendChild(panel);
-        out.appendChild(box);
-      });
-
-      return out.innerHTML;
-    }
-
-    function appendMessage(role, text, useDrawers = false) {
+    function appendMessage(role, text) {
       const welcome = document.getElementById("welcomeCard");
       if (welcome) welcome.remove();
 
@@ -457,19 +382,6 @@
       const actions = document.createElement("div");
       actions.className = "head-actions";
 
-      if (role !== "Student" && useDrawers) {
-        const expandBtn = document.createElement("button");
-        expandBtn.className = "copy-btn expand-all-btn";
-        expandBtn.textContent = "▼ Open All";
-        expandBtn.onclick = () => {
-          const panels = div.querySelectorAll(".drawer-panel");
-          const anyClosed = Array.from(panels).some(p => !p.classList.contains("open"));
-          setAllDrawers(div, anyClosed);
-          expandBtn.textContent = anyClosed ? "▲ Close All" : "▼ Open All";
-        };
-        actions.appendChild(expandBtn);
-      }
-
       const copyBtn = document.createElement("button");
       copyBtn.className = "copy-btn";
       copyBtn.textContent = "📋 Copy";
@@ -483,7 +395,7 @@
 
       const body = document.createElement("div");
       body.className = "msg-body";
-      body.innerHTML = useDrawers ? renderDrawers(text || "") : marked.parse(text || "");
+      body.innerHTML = marked.parse(text || "");
 
       div.appendChild(head);
       div.appendChild(body);
@@ -501,12 +413,12 @@
         text = text + " (telugu lo cheppu)";
       }
 
-      appendMessage("Student", text || `[${currentMode.toUpperCase()} Image]`, false);
+      appendMessage("Student", text || `[${currentMode.toUpperCase()} Image]`);
       input.value = "";
       const imgToSend = attachedImage;
       clearImage();
 
-      const loadingEl = appendMessage("Assistant", "⏳ Solving step-by-step...", false);
+      const loadingEl = appendMessage("Assistant", "⏳ Solving step-by-step...");
 
       try {
         const res = await fetch("/chat", {
@@ -520,23 +432,7 @@
           })
         });
         const data = await res.json();
-        const replyText = data.reply || "No response.";
-        loadingEl.dataset.raw = replyText;
-        loadingEl.querySelector(".msg-body").innerHTML = renderDrawers(replyText);
-
-        const headActions = loadingEl.querySelector(".head-actions");
-        if (headActions && !headActions.querySelector(".expand-all-btn")) {
-          const expandBtn = document.createElement("button");
-          expandBtn.className = "copy-btn expand-all-btn";
-          expandBtn.textContent = "▼ Open All";
-          expandBtn.onclick = () => {
-            const panels = loadingEl.querySelectorAll(".drawer-panel");
-            const anyClosed = Array.from(panels).some(p => !p.classList.contains("open"));
-            setAllDrawers(loadingEl, anyClosed);
-            expandBtn.textContent = anyClosed ? "▲ Close All" : "▼ Open All";
-          };
-          headActions.prepend(expandBtn);
-        }
+        loadingEl.querySelector(".msg-body").innerHTML = marked.parse(data.reply || "No response.");
         loadSessions();
       } catch (err) {
         loadingEl.querySelector(".msg-body").textContent = "Network error: " + err.message;
@@ -559,7 +455,7 @@
       badge.textContent = "⏳ Uploading PDF...";
       const res = await fetch("/upload_pdf", { method: "POST", body: fd });
       const data = await res.json();
-      appendMessage("Assistant", data.message || data.error || "PDF uploaded.", false);
+      appendMessage("Assistant", data.message || data.error || "PDF uploaded.");
       refreshPDFStatus();
     }
 
@@ -610,7 +506,7 @@
       const data = await res.json();
       const box = document.getElementById("chatBox");
       box.innerHTML = "";
-      (data.messages || []).forEach(m => appendMessage(m.role, m.message, m.role !== "Student"));
+      (data.messages || []).forEach(m => appendMessage(m.role, m.message));
       loadSessions();
     }
 
