@@ -26,7 +26,7 @@
       --muted: #475569;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+    body { background: var(--bg); color: var(--text); display: flex; height: 100dvh; overflow: hidden; }
 
     /* Sidebar */
     .sidebar {
@@ -45,6 +45,7 @@
       border: 1px solid var(--border); background: var(--card); color: var(--text);
       padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 13px;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s;
+      white-space: nowrap;
     }
     .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
     .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border: none; font-weight: 600; }
@@ -63,7 +64,7 @@
     .del-btn:hover { color: #ef4444; }
 
     /* Main Area */
-    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
     .topbar {
       padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
@@ -71,7 +72,7 @@
     .status-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge {
       padding: 5px 10px; border-radius: 999px; font-size: 12px;
-      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      background: var(--card); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
     }
     .badge.active { color: var(--ok); border-color: rgba(16, 185, 129, 0.4); }
 
@@ -84,11 +85,12 @@
     .chip {
       padding: 5px 11px; border-radius: 999px; font-size: 12px; cursor: pointer;
       background: var(--panel); border: 1px solid var(--border); color: var(--text); transition: 0.15s;
+      white-space: nowrap;
     }
     .chip:hover { border-color: var(--accent-2); }
 
     /* Chat */
-    .chat-box { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .chat-box { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 120px; }
     .welcome {
       max-width: 820px; margin: auto; background: var(--panel); border: 1px solid var(--border);
       border-radius: 16px; padding: 22px; display: grid; gap: 14px;
@@ -107,18 +109,38 @@
     }
     .msg.user { background: rgba(99, 102, 241, 0.14); border-color: rgba(99, 102, 241, 0.35); }
     .msg.bot { background: var(--panel); }
-    .msg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+    .msg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--muted); gap: 8px; flex-wrap: wrap; }
+    .head-actions { display: flex; gap: 6px; align-items: center; }
     .copy-btn {
       background: var(--card); border: 1px solid var(--border); color: var(--text);
       padding: 3px 8px; border-radius: 7px; font-size: 11px; cursor: pointer;
     }
+
+    /* Arrow Drawer Styling */
+    .drawer {
+      margin: 8px 0; border: 1px solid var(--border); border-radius: 11px;
+      background: var(--card); overflow: hidden;
+    }
+    .drawer summary {
+      list-style: none; cursor: pointer; padding: 10px 12px; font-weight: 600;
+      font-size: 13.5px; display: flex; align-items: center; gap: 8px; user-select: none;
+    }
+    .drawer summary::-webkit-details-marker { display: none; }
+    .drawer summary .arrow {
+      display: inline-block; transition: transform 0.2s ease; color: var(--accent-2); font-size: 12px;
+    }
+    .drawer[open] > summary .arrow { transform: rotate(90deg); }
+    .drawer-content {
+      padding: 4px 14px 12px 14px; border-top: 1px solid var(--border);
+    }
+
     .msg-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
     .msg-body th, .msg-body td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
     .msg-body blockquote {
-      border-left: 3px solid var(--accent-2); background: var(--card);
+      border-left: 3px solid var(--accent-2); background: var(--panel);
       padding: 8px 12px; margin: 8px 0; border-radius: 0 8px 8px 0;
     }
-    .msg-body pre, .msg-body code { background: var(--card); border-radius: 6px; padding: 2px 5px; font-size: 13px; }
+    .msg-body pre, .msg-body code { background: var(--panel); border-radius: 6px; padding: 2px 5px; font-size: 13px; }
 
     /* Composer */
     .composer {
@@ -128,12 +150,12 @@
     .mode-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .mode-btn {
       padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--card); color: var(--muted); cursor: pointer; font-size: 12px;
+      background: var(--card); color: var(--muted); cursor: pointer; font-size: 12px; white-space: nowrap;
     }
     .mode-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .input-row { display: flex; gap: 8px; align-items: flex-end; }
     textarea {
-      flex: 1; min-height: 46px; max-height: 140px; padding: 11px 13px;
+      flex: 1; min-height: 46px; max-height: 120px; padding: 11px 13px;
       border-radius: 12px; border: 1px solid var(--border); background: var(--card);
       color: var(--text); font-size: 14px; resize: vertical; outline: none;
     }
@@ -142,37 +164,30 @@
 
     /* Mobile Responsive Layout */
     @media (max-width: 768px) {
-      body {
-        flex-direction: column;
-        height: 100dvh;
-        overflow: hidden;
-      }
+      body { flex-direction: column; height: 100dvh; overflow: hidden; }
       .sidebar {
-        width: 100%;
-        max-height: 22vh;
-        overflow-y: auto;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-        padding: 8px 10px;
-        gap: 6px;
+        width: 100%; flex-direction: row; align-items: center; max-height: 54px;
+        overflow-x: auto; overflow-y: hidden; border-right: none;
+        border-bottom: 1px solid var(--border); padding: 6px 10px; gap: 8px;
       }
-      .sessions {
-        max-height: 70px;
-      }
-      .main {
-        flex: 1;
-        min-height: 0;
-      }
-      .topbar, .hero-bar, .composer {
-        padding: 8px 10px;
-      }
-      .chat-box {
-        padding: 10px;
-      }
-      textarea {
-        min-height: 40px;
-        font-size: 13px;
-      }
+      .brand p, .search-box, .sessions { display: none; }
+      .brand { padding: 0; gap: 6px; }
+      .brand-logo { width: 30px; height: 30px; font-size: 15px; }
+      .brand h1 { font-size: 13px; white-space: nowrap; }
+      .sidebar .btn { padding: 6px 9px; font-size: 11px; }
+      .main { flex: 1; min-height: 0; }
+      .topbar { padding: 6px 10px; flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
+      .status-row { flex-wrap: nowrap; gap: 6px; }
+      .topbar .btn, .badge { padding: 4px 8px !important; font-size: 11px !important; }
+      .hero-bar { padding: 6px 10px; }
+      .chips { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; }
+      .chip { padding: 4px 9px; font-size: 11px; }
+      .chat-box { flex: 1; padding: 12px 10px; gap: 10px; }
+      .msg { padding: 12px; font-size: 13.5px; }
+      .composer { padding: 7px 10px; gap: 6px; }
+      .mode-row { flex-wrap: nowrap; overflow-x: auto; gap: 5px; padding-bottom: 2px; }
+      .mode-btn, .composer .btn { padding: 4px 8px !important; font-size: 11px !important; }
+      textarea { min-height: 38px; max-height: 75px; padding: 8px 10px; font-size: 13px; }
     }
   </style>
 </head>
@@ -185,10 +200,10 @@
         <p>B.Tech Maths Tutor & RAG</p>
       </div>
     </div>
-    <button class="btn btn-primary" onclick="newChat()">+ New Chat Session</button>
+    <button class="btn btn-primary" onclick="newChat()">+ New Chat</button>
     <input class="search-box" id="searchInput" placeholder="🔍 Search chat history..." oninput="searchSessions()" />
     <div class="sessions" id="sessionList"></div>
-    <button class="btn" onclick="exportCurrentSession()">📥 Download Notes (.txt)</button>
+    <button class="btn" onclick="exportCurrentSession()">📥 Notes (.txt)</button>
   </aside>
 
   <main class="main">
@@ -213,7 +228,7 @@
 
     <div class="hero-bar">
       <div class="chips">
-        <span style="font-size:12px; color:var(--muted);">⚡ Quick VIT-AP Prompts:</span>
+        <span style="font-size:12px; color:var(--muted); white-space:nowrap;">⚡ Quick VIT-AP Prompts:</span>
         <button class="chip" onclick="useSample('Solve: dy/dx + y·tan(x) = sec(x)')">Linear DE</button>
         <button class="chip" onclick="useSample('Solve: (D² + 4)y = cos(2x)')">2nd Order DE</button>
         <button class="chip" onclick="useSample('Evaluate triple integral of √(x² + y²) over cone z = √(x² + y²) and z = 2')">Triple Integral</button>
@@ -226,12 +241,12 @@
       <div class="welcome" id="welcomeCard">
         <h2>🚀 Welcome to MathGPT — VIT-AP Engineering Maths Assistant</h2>
         <p style="color:var(--muted); font-size:13px;">
-          Ask any B.Tech Mathematics sum, upload a syllabus/question PDF, or attach a handwritten problem photo. Every solution uses clean readable math with easy step-by-step logic.
+          Every answer opens in neat arrow drawers (▸) so you can tap any section to expand step-by-step logic, formulas, or exam solution cleanly.
         </p>
         <div class="feature-grid">
           <div class="feature-card">
-            <h4>🧠 Step-by-Step + Exam Format</h4>
-            <p>Easy intuition first, followed by clean exam steps and final result.</p>
+            <h4>▸ Arrow Drawers</h4>
+            <p>Tap any arrow section to open or close steps one by one without clutter.</p>
           </div>
           <div class="feature-card">
             <h4>📚 PDF RAG & 10-Q Batches</h4>
@@ -268,7 +283,7 @@
       </div>
       <div class="input-row">
         <textarea id="msgInput" placeholder="Type your maths question here (or type 'continue' for next part)..." onkeydown="handleKey(event)"></textarea>
-        <button class="btn btn-primary" style="height:46px; padding:0 18px;" onclick="sendMessage()">Send ➤</button>
+        <button class="btn btn-primary" style="height:40px; padding:0 16px;" onclick="sendMessage()">Send ➤</button>
       </div>
     </div>
   </main>
@@ -317,14 +332,62 @@
     function newChat() {
       currentSession = "session_" + Date.now();
       document.getElementById("chatBox").innerHTML = `
-        <div class="welcome">
+        <div class="welcome" id="welcomeCard">
           <h3>✨ Started a New Session</h3>
           <p style="color:var(--muted); font-size:13px;">Enter a maths question or pick a quick prompt above.</p>
         </div>`;
       loadSessions();
     }
 
-    function appendMessage(role, text) {
+    function renderDrawers(markdownText) {
+      const html = marked.parse(markdownText || "");
+      const temp = document.createElement("div");
+      temp.innerHTML = html;
+
+      const headings = Array.from(temp.querySelectorAll("h1, h2, h3, h4"));
+      const sectionHeads = headings.filter(h =>
+        /diagram|formula|step|exam solution|final|trap|tip|verdict|mistake|trick|calculation|verify|day-by-day|priority|target|strategy/i.test(h.textContent)
+      );
+
+      if (sectionHeads.length === 0) return html;
+
+      const out = document.createElement("div");
+      let cursor = temp.firstChild;
+
+      while (cursor && !sectionHeads.includes(cursor)) {
+        const next = cursor.nextSibling;
+        if (cursor.tagName !== "HR") out.appendChild(cursor);
+        cursor = next;
+      }
+
+      sectionHeads.forEach((h, idx) => {
+        const details = document.createElement("details");
+        details.className = "drawer";
+        if (idx === sectionHeads.length - 1 || /final/i.test(h.textContent)) {
+          details.open = true;
+        }
+
+        const summary = document.createElement("summary");
+        summary.innerHTML = `<span class="arrow">▸</span><span>${h.innerHTML}</span>`;
+        details.appendChild(summary);
+
+        const content = document.createElement("div");
+        content.className = "drawer-content";
+
+        let node = h.nextSibling;
+        while (node && !sectionHeads.includes(node)) {
+          const next = node.nextSibling;
+          if (node.tagName !== "HR") content.appendChild(node);
+          node = next;
+        }
+        details.appendChild(content);
+        out.appendChild(details);
+      });
+
+      return out.innerHTML;
+    }
+
+    function appendMessage(role, text, useDrawers = false) {
       const welcome = document.getElementById("welcomeCard");
       if (welcome) welcome.remove();
 
@@ -336,6 +399,22 @@
       head.className = "msg-head";
       head.innerHTML = `<span>${role === "Student" ? "👤 You" : "🤖 MathGPT"}</span>`;
 
+      const actions = document.createElement("div");
+      actions.className = "head-actions";
+
+      if (role !== "Student" && useDrawers) {
+        const expandBtn = document.createElement("button");
+        expandBtn.className = "copy-btn";
+        expandBtn.textContent = "▾ Open All";
+        expandBtn.onclick = () => {
+          const drawers = div.querySelectorAll("details.drawer");
+          const anyClosed = Array.from(drawers).some(d => !d.open);
+          drawers.forEach(d => d.open = anyClosed);
+          expandBtn.textContent = anyClosed ? "▴ Close All" : "▾ Open All";
+        };
+        actions.appendChild(expandBtn);
+      }
+
       const copyBtn = document.createElement("button");
       copyBtn.className = "copy-btn";
       copyBtn.textContent = "📋 Copy";
@@ -344,11 +423,12 @@
         copyBtn.textContent = "✅ Copied";
         setTimeout(() => copyBtn.textContent = "📋 Copy", 1200);
       };
-      head.appendChild(copyBtn);
+      actions.appendChild(copyBtn);
+      head.appendChild(actions);
 
       const body = document.createElement("div");
       body.className = "msg-body";
-      body.innerHTML = marked.parse(text || "");
+      body.innerHTML = useDrawers ? renderDrawers(text || "") : marked.parse(text || "");
 
       div.appendChild(head);
       div.appendChild(body);
@@ -366,12 +446,12 @@
         text = text + " (telugu lo cheppu)";
       }
 
-      appendMessage("Student", text || `[${currentMode.toUpperCase()} Image]`);
+      appendMessage("Student", text || `[${currentMode.toUpperCase()} Image]`, false);
       input.value = "";
       const imgToSend = attachedImage;
       clearImage();
 
-      const loadingEl = appendMessage("Assistant", "⏳ Solving step-by-step...");
+      const loadingEl = appendMessage("Assistant", "⏳ Solving step-by-step...", false);
 
       try {
         const res = await fetch("/chat", {
@@ -385,7 +465,23 @@
           })
         });
         const data = await res.json();
-        loadingEl.querySelector(".msg-body").innerHTML = marked.parse(data.reply || "No response.");
+        const replyText = data.reply || "No response.";
+        loadingEl.dataset.raw = replyText;
+        loadingEl.querySelector(".msg-body").innerHTML = renderDrawers(replyText);
+
+        const headActions = loadingEl.querySelector(".head-actions");
+        if (headActions && !headActions.querySelector(".expand-all-btn")) {
+          const expandBtn = document.createElement("button");
+          expandBtn.className = "copy-btn expand-all-btn";
+          expandBtn.textContent = "▾ Open All";
+          expandBtn.onclick = () => {
+            const drawers = loadingEl.querySelectorAll("details.drawer");
+            const anyClosed = Array.from(drawers).some(d => !d.open);
+            drawers.forEach(d => d.open = anyClosed);
+            expandBtn.textContent = anyClosed ? "▴ Close All" : "▾ Open All";
+          };
+          headActions.prepend(expandBtn);
+        }
         loadSessions();
       } catch (err) {
         loadingEl.querySelector(".msg-body").textContent = "Network error: " + err.message;
@@ -408,7 +504,7 @@
       badge.textContent = "⏳ Uploading PDF...";
       const res = await fetch("/upload_pdf", { method: "POST", body: fd });
       const data = await res.json();
-      appendMessage("Assistant", data.message || data.error || "PDF uploaded.");
+      appendMessage("Assistant", data.message || data.error || "PDF uploaded.", false);
       refreshPDFStatus();
     }
 
@@ -459,7 +555,7 @@
       const data = await res.json();
       const box = document.getElementById("chatBox");
       box.innerHTML = "";
-      (data.messages || []).forEach(m => appendMessage(m.role, m.message));
+      (data.messages || []).forEach(m => appendMessage(m.role, m.message, m.role !== "Student"));
       loadSessions();
     }
 
