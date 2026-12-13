@@ -12,7 +12,8 @@ from google.genai import types
 load_dotenv()
 app = Flask(__name__)
 CORS(app)
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+client = genai.Client(api_key=(os.getenv("GEMINI_API_KEY") or "").strip())
+MODEL_NAME = "gemini-3.5-flash-lite"
 
 DB_FILE = "maths_sessions.db"
 PDF_KNOWLEDGE = ""
@@ -66,7 +67,7 @@ def clean_latex(text):
         r"\leq": "<=", r"\geq": ">=", r"\neq": "!=", r"\approx": "≈",
         r"\infty": "∞", r"\int": "∫", r"\sqrt": "√", r"\pi": "π",
         r"\theta": "θ", r"\alpha": "α", r"\beta": "β", r"\Delta": "Δ", r"\sum": "Σ",
-        r"\left": "", r"\right": "", "$$": "", "$": ""
+        r"\left": "", r"\right": "", "$$": "", "$": "", "~~~": "", "~": " "
     }
     for k, v in replacements.items():
         text = text.replace(k, v)
@@ -85,13 +86,13 @@ Rules:
 4. Complete stacked fractions inside triple backticks with numerator, ───────, denominator.
 5. Simple step-by-step explanations; never mention school grades/classes, child, kid, or baby. If the student asks for Telugu ("telugu lo cheppu" / "explain in telugu"), explain the Simple Logic in easy Telugu-English mix while keeping Pure Exam Solution in English.
 6. LARGE REQUESTS / AUTO-PART RULE (30-100 problems, long topic explanations, or big formula lists):
-   - NEVER cram everything into one cut-off response.
-   - Split cleanly into parts: **PART A**, **PART B**, **PART C**, etc. (solve 5 to 8 problems per part, or 1-2 major subtopics per part).
-   - Start with: `📦 **PART A (Problems 1 to 5)**` (or topic part name).
-   - At the bottom of the response, if more problems/topics remain, ALWAYS end with:
+- NEVER cram everything into one cut-off response.
+  - Split cleanly into parts: **PART A**, **PART B**, **PART C**, etc. (solve 5 to 8 problems per part, or 1-2 major subtopics per part).
+  - Start with: `📦 **PART A (Problems 1 to 5)**` (or topic part name).
+  - At the bottom of the response, if more problems/topics remain, ALWAYS end with:
      `---`
      `➡️ **Type "continue" for PART B (next problems/content)...**`
-   - When the user replies "continue", "next", "part b", "part c", etc., check Previous Conversation Context and continue from the EXACT next problem number or subtopic without repeating previous parts.
+- When the user replies "continue", "next", "part b", "part c", etc., check Previous Conversation Context and continue from the EXACT next problem number or subtopic without repeating previous parts.
 7. For single problems, use this layout:
 # 🚀✨ MathGPT VISUAL SOLVER ✨🚀
 > 🔵 🎯 **QUESTION:** <question>
@@ -237,14 +238,11 @@ def upload_pdf():
                 for attempt in range(3):
                     try:
                         ocr = client.models.generate_content(
-                            model="gemini-3.5-flash-lite",
+                            model=MODEL_NAME,
                             contents=[
                                 types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
                                 f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
-                            ],
-                            config=types.GenerateContentConfig(
-                                max_output_tokens=4096,
-                            )
+                            ]
                         )
                         page_text = (ocr.text or "").strip()
                         break
@@ -313,18 +311,19 @@ def chat():
         contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
         if image_data:
             raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
-            contents.append(Image.open(BytesIO(base64.b64decode(raw_b64))))
+            img = Image.open(BytesIO(base64.b64decode(raw_b64))).convert("RGB")
+            img_buf = BytesIO()
+            img.save(img_buf, format="JPEG")
+            contents.append(types.Part.from_bytes(data=img_buf.getvalue(), mime_type="image/jpeg"))
 
         reply = None
         for attempt in range(3):
             try:
-                reply = client.models.generate_content(
-                  model="gemini-3.5-flash-lite",
-                    contents=contents,
-                    config=types.GenerateContentConfig(
-                        max_output_tokens=8192,
-                    )
-                ).text
+                response = client.models.generate_content(
+                    model=MODEL_NAME,
+                    contents=contents
+                )
+                reply = response.text or ""
                 break
             except Exception as err:
                 if "503" in str(err) and attempt < 2:
@@ -343,4 +342,3 @@ def chat():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
-
