@@ -1,4 +1,4 @@
-import os, base64, sqlite3, time, re
+import os, base64, sqlite3, time, re, math
 from datetime import datetime
 from io import BytesIO
 from PIL import Image
@@ -8,10 +8,15 @@ from flask_cors import CORS
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
+
+try:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+    HAS_MATPLOTLIB = True
+except ImportError:
+    HAS_MATPLOTLIB = False
 
 load_dotenv()
 app = Flask(__name__)
@@ -114,8 +119,45 @@ def clean_latex(text):
     text = re.sub(r" {2,}", " ", text)
     return text.strip()
 
+def _build_svg_diagram(q_low):
+    if "triple integral" in q_low or "cone" in q_low:
+        title = "Visual Diagram: Triple Integral Region (Cone & Plane)"
+        lines_svg = """
+          <polygon points="330,45 190,185 470,185" fill="#e0aa6b" fill-opacity="0.35" stroke="#6b3e12" stroke-width="2.5"/>
+          <line x1="150" y1="45" x2="510" y2="45" stroke="#b87a3d" stroke-width="2.2" stroke-dasharray="6,4"/>
+          <text x="518" y="49" fill="#1c130c" font-size="12" font-weight="bold">z = 2</text>
+          <text x="478" y="189" fill="#1c130c" font-size="12">Cone</text>
+        """
+    elif "lagrange" in q_low or "extreme" in q_low:
+        title = "Visual Diagram: Function Curve & Constraint"
+        lines_svg = """
+          <path d="M 160,185 Q 330,35 500,185" fill="none" stroke="#6b3e12" stroke-width="2.6"/>
+          <line x1="160" y1="165" x2="500" y2="65" stroke="#b87a3d" stroke-width="2.2" stroke-dasharray="6,4"/>
+          <circle cx="330" cy="115" r="5" fill="#991b1b"/>
+          <text x="342" y="112" fill="#991b1b" font-size="12" font-weight="bold">Extreme Point</text>
+        """
+    else:
+        title = "Visual Diagram: Differential Equation Solution Curves"
+        lines_svg = """
+          <path d="M 150,175 C 240,155 340,110 510,45" fill="none" stroke="#6b3e12" stroke-width="2.6"/>
+          <path d="M 150,190 C 260,175 360,145 510,95" fill="none" stroke="#b87a3d" stroke-width="2.2" stroke-dasharray="6,4"/>
+          <text x="380" y="55" fill="#6b3e12" font-size="12" font-weight="bold">y(x) Solution</text>
+          <text x="380" y="112" fill="#8c4d14" font-size="12">CF / Base Curve</text>
+        """
+    return (
+        f'<svg viewBox="0 0 660 230" width="100%" style="max-width:660px;background:#fbf7f2;border:1px solid #d9a46c;border-radius:10px;display:block;margin:8px 0;">'
+        f'<text x="330" y="22" text-anchor="middle" fill="#1c130c" font-size="13" font-weight="bold">{title}</text>'
+        f'<line x1="90" y1="200" x2="610" y2="200" stroke="#8c7a6b" stroke-width="1.2"/>'
+        f'<line x1="90" y1="30" x2="90" y2="205" stroke="#8c7a6b" stroke-width="1.2"/>'
+        f'{lines_svg}'
+        f'</svg>'
+    )
+
 def build_diagram_data_uri(question_text, reply_text):
     q_low = (question_text or "").lower()
+    if not HAS_MATPLOTLIB:
+        return _build_svg_diagram(q_low)
+
     fig, ax = plt.subplots(figsize=(7.6, 3.6), dpi=150)
     fig.patch.set_facecolor("#ffffff")
     ax.set_facecolor("#fbf7f2")
@@ -187,7 +229,7 @@ def build_diagram_data_uri(question_text, reply_text):
         return f"![Visual Diagram](data:image/png;base64,{b64_img})"
     except Exception:
         plt.close(fig)
-        return ""
+        return _build_svg_diagram(q_low)
 
 init_db()
 
