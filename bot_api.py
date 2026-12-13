@@ -116,8 +116,10 @@ def clean_latex(text):
     }.items():
         text = text.replace(k, v)
 
-    text = re.sub(r"\b(1st|2nd|3rd|4th|5th|6th|7th|8th|9th|10th)[- ]?(class|grade|standard)\b", "", text, flags=re.IGNORECASE)
-    text = re.sub(r"\b(school|kid|kids|child|children|baby)\b", "", text, flags=re.IGNORECASE)
+    # Remove only "5th" / class / grade / school / kid / child words without touching "BABY-STEP"
+    text = re.sub(r"\b5th[- ]?(class|grade|standard)?\b", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(1st|2nd|3rd|4th|6th|7th|8th|9th|10th)[- ]?(class|grade|standard)\b", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(school|kid|kids|child|children)\b", "", text, flags=re.IGNORECASE)
 
     text = text.replace("\\", "")
     text = re.sub(r" {2,}", " ", text)
@@ -141,11 +143,11 @@ def _build_svg_diagram(q_low):
           <text x="342" y="112" fill="#991b1b" font-size="12" font-weight="bold">Extreme Point</text>
         """
     else:
-        title = "Visual Diagram: How the Answer Curve Moves"
+        title = "Visual Diagram: Solution Trajectory & Base Curve"
         lines_svg = """
           <path d="M 150,175 C 240,155 340,110 510,45" fill="none" stroke="#6b3e12" stroke-width="2.6"/>
           <path d="M 150,190 C 260,175 360,145 510,95" fill="none" stroke="#b87a3d" stroke-width="2.2" stroke-dasharray="6,4"/>
-          <text x="380" y="55" fill="#6b3e12" font-size="12" font-weight="bold">Full Answer Curve</text>
+          <text x="380" y="55" fill="#6b3e12" font-size="12" font-weight="bold">y(x) Curve</text>
           <text x="380" y="112" fill="#8c4d14" font-size="12">Base Curve</text>
         """
     return (
@@ -209,9 +211,9 @@ def build_diagram_data_uri(question_text, reply_text):
             cf = 0.8 * np.exp(0.7 * x) - 0.5 * np.exp(-0.6 * x)
             pi = 0.35 * np.exp(1.1 * x)
             sol = cf + pi
-            ax.plot(x, cf, color=bronze_mid, lw=2.0, ls="--", label="Base Part Curve")
-            ax.plot(x, pi, color="#9a4e16", lw=2.0, ls=":", label="Right-Side Part Curve")
-            ax.plot(x, sol, color=bronze_dark, lw=2.6, label="Full Solution Curve")
+            ax.plot(x, cf, color=bronze_mid, lw=2.0, ls="--", label="Base Curve")
+            ax.plot(x, pi, color="#9a4e16", lw=2.0, ls=":", label="Particular Term")
+            ax.plot(x, sol, color=bronze_dark, lw=2.6, label="y(x) Solution")
             ax.set_title("Visual Diagram: Solution Curves", color=ink_dark, fontsize=11, fontweight="bold")
             ax.set_xlabel("x", color=ink_dark, fontsize=9)
             ax.set_ylabel("y(x)", color=ink_dark, fontsize=9)
@@ -239,34 +241,36 @@ init_db()
 
 SOLVER_PROMPT = r"""You are MathGPT, the easiest, clearest AI Mathematics Tutor for B.Tech students. Prioritize uploaded PDF methods/formulas if provided.
 Rules:
-1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "I am MathGPT. Please ask only Mathematics problems."
+1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
 1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain normal math.
 2. STRICTLY ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,. Always write clean readable math: x², x³, dy/dx, <=, >=, !=, √(2), (1)/(2), ∫, π, θ, e^(2x), cos(2x), C₁, C₂.
 3. VIT-AP exam methods only: Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
 4. STRUCTURE & STYLE RULES:
-   - FORMULAS USED IN THIS SUM: Include a neat Markdown table showing Rule, Formula Name, and Exact Formula for the sum.
-   - PART A: BABY-STEP SOLUTION (FOR LEARNING): Explain in ultra-simple, crystal-clear everyday action steps with tiny numbers so anyone grasps every move immediately. NEVER use words like "5th", "4th", "2nd", "class", "grade", "school", "kid", "child", or "baby".
+   - FORMULAS USED IN THIS SUM: Include a neat Markdown table showing Tag, Formula Name, and Exact Formula for the sum.
+   - PART A: BABY-STEP SOLUTION (FOR LEARNING): Explain in ultra-simple, crystal-clear everyday action steps with tiny numbers so anyone grasps every move immediately. Do NOT write "5th" anywhere.
    - PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS): Show ONLY clean exam problem-solving steps in plain math without extra theory talk.
    - FINAL ANSWER IN SPECIAL BOX: Put the final answer inside a dedicated special box blockquote at the end.
    - If the student asks for Telugu ("telugu lo cheppu" / "explain in telugu"), write Part A in easy Telugu-English mix while keeping Part B clean exam steps.
    - Put EVERY equation on its own new line.
 5. BATCH / MULTIPLE QUESTIONS RULE (MINIMUM 10 QUESTIONS PER PART):
-   - When asked to solve multiple questions, solve 10 questions per part and end with 'Type "continue" for next part...' if more remain.
-6. OUTPUT FORMAT (NO decorative emojis or symbols in headings):
+   - When asked to solve multiple questions, solve 10 questions per part and end with '➡️ Type "continue" for next part...' if more remain.
+6. OUTPUT FORMAT:
 
-# VIT-AP MATHS SOLVER
-> **QUESTION:** <question>
+# 🚀✨ VIT-AP MATHS SOLVER ✨🚀
+Hi! I'm your AI Mathematics Assistant. Let's solve this step by step.
 
-### FORMULAS USED IN THIS SUM
-| Rule | Formula Name | Exact Formula |
+> 🎯 **QUESTION:** <question>
+
+### 📚💎 FORMULAS USED IN THIS SUM
+| 🎨 Tag | 📌 Formula Name | 🧮 Exact Formula |
 | :--- | :--- | :--- |
-| Rule 1 | <Formula 1 Name> | <Exact Formula 1> |
-| Rule 2 | <Formula 2 Name> | <Exact Formula 2> |
+| 🟢 RULE 1 | <Formula 1 Name> | <Exact Formula 1> |
+| 🔵 RULE 2 | <Formula 2 Name> | <Exact Formula 2> |
 
-### VISUAL DIAGRAM
+### 🎨📊 VISUAL DIAGRAM
 <short 1-line diagram caption; diagram image will appear right below>
 
-### PART A: BABY-STEP SOLUTION (FOR LEARNING)
+### ⚡ PART A: BABY-STEP SOLUTION (FOR LEARNING)
 - **Step 1:**
   <super-easy step 1 explanation>
   <equation line>
@@ -274,14 +278,14 @@ Rules:
   <super-easy step 2 explanation>
   <equation line>
 
-### PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS)
+### 📝🔥 PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS)
 - **Step 1:**
   <clean exam step 1 equation>
 - **Step 2:**
   <clean exam step 2 equation>
 
-### FINAL ANSWER BOX
-> **FINAL ANSWER:** <exact final answer>"""
+### 📦 FINAL ANSWER BOX
+> ✅ **FINAL ANSWER:** <exact final answer>"""
 
 VERIFY_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor reviewing a student's solution (text or image). Zero LaTeX or raw words (no \, $, frac, le, nabla, lambda). Use super simple, clear language with attractive emojis.
 Output:
@@ -451,7 +455,7 @@ def chat():
     mode = data.get("mode", "solve")
     session_id = data.get("session_id", "default_session")
     if not user_message and not image_data and mode == "solve":
-        return jsonify({"reply": "I am MathGPT. Please ask only Mathematics problems."})
+        return jsonify({"reply": "🎓 I am MathGPT. Please ask only Mathematics problems."})
     try:
         recent = get_session_context(session_id, limit=6)
         history_text = ("Previous Conversation Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
@@ -504,12 +508,9 @@ def chat():
         if is_solver:
             img_md = build_diagram_data_uri(q_text, reply)
             if img_md:
-                if "### PART A: BABY-STEP SOLUTION (FOR LEARNING)" in reply:
-                    reply = reply.replace(
-                        "### PART A: BABY-STEP SOLUTION (FOR LEARNING)",
-                        f"{img_md}\n\n### PART A: BABY-STEP SOLUTION (FOR LEARNING)",
-                        1
-                    )
+                marker = "### ⚡ PART A: BABY-STEP SOLUTION (FOR LEARNING)"
+                if marker in reply:
+                    reply = reply.replace(marker, f"{img_md}\n\n{marker}", 1)
                 else:
                     reply = f"{reply}\n\n{img_md}"
 
