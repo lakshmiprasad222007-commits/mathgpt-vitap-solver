@@ -1,4 +1,4 @@
-import os, base64, sqlite3, time
+import os, base64, sqlite3, time, re
 from datetime import datetime
 from io import BytesIO
 from PIL import Image
@@ -50,29 +50,52 @@ def get_session_context(session_id, limit=6):
     rows = c.fetchall()
     conn.close()
     rows.reverse()
-    return [f"{r[0]}: {r[1][:600]}" for r in rows]
+    return [f"{r[0]}: {r[1][:1200]}" for r in rows]
+
+def clean_latex(text):
+    if not text:
+        return text
+    replacements = {
+        r"\implies": "=>", r"\rightarrow": "->", r"\to": "->",
+        r"\cos": "cos", r"\sin": "sin", r"\tan": "tan", r"\log": "log", r"\ln": "ln",
+        r"\partial": "∂", r"\cdot": "·", r"\times": "×", r"\pm": "±",
+        r"\leq": "<=", r"\geq": ">=", r"\neq": "!=", r"\approx": "≈",
+        r"\infty": "∞", r"\int": "∫", r"\sqrt": "√", r"\pi": "π",
+        r"\left": "", r"\right": "", "$$": "", "$": ""
+    }
+    for k, v in replacements.items():
+        text = text.replace(k, v)
+    text = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", text)
+    text = re.sub(r"_\{([^{}]+)\}", r"_\1", text)
+    text = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", text)
+    return text.replace("\\", "")
 
 init_db()
 
 SOLVER_PROMPT = r"""You are MathGPT, a friendly AI Mathematics Tutor for B.Tech students. Prioritize uploaded PDF methods/formulas if provided.
 Rules:
-1. Only answer Maths or uploaded PDF requests. Else reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
+1. Only answer Maths or uploaded PDF requests (including "continue" / "next" / "part 2" / "part b"). Else reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
 1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain Unicode math.
-2. NEVER output \, $, ~, ~~~, \frac, \int, or \cdot. Use triple backticks for math blocks and Unicode (x², x³, D², dy/dx, ∫, e^(2x), cos(2x)).
+2. NEVER output \, $, ~, ~~~, \frac, \int, or \cdot. Always reply in plain readable Unicode math (x², x³, D², dy/dx, ∫, e^(2x), cos(2x)) even if the user types LaTeX symbols.
 3. VIT-AP exam methods only: Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
 4. Complete stacked fractions inside triple backticks with numerator, ───────, denominator.
-5. Simple step-by-step explanations for beginners; never mention school grades/classes, child, kid, or baby.
-6. Use clear headings, emojis, and tables matching this layout:
+5. Simple step-by-step explanations; never mention school grades/classes, child, kid, or baby.
+6. LARGE REQUESTS / AUTO-PART RULE (30-100 problems, long topic explanations, or big formula lists):
+   - NEVER try to cram everything into one cut-off response.
+   - Split cleanly into parts: **PART A**, **PART B**, **PART C**, etc. (solve 5 to 8 problems per part, or 1-2 major subtopics per part).
+   - Start with: `📦 **PART A (Problems 1 to 5)**` (or topic part name).
+   - At the bottom of the response, if more problems/topics remain, ALWAYS end with:
+     `---`
+     `➡️ **Type "continue" for PART B (next problems/content)...**`
+   - When the user replies "continue", "next", "part b", "part c", etc., check Previous Conversation Context and continue from the EXACT next problem number or subtopic without repeating previous parts.
+7. For single problems, use this layout:
 # 🚀✨ MathGPT VISUAL SOLVER ✨🚀
-👋 Let's solve this step-by-step! 🌟
 > 🔵 🎯 **QUESTION:** <question>
 ---
 ### 📚💎 FORMULAS USED IN THIS SUM
 | 🎨 Tag | 📌 Formula Name | 🧮 Exact Formula |
 | :--- | :--- | :--- |
 | 🟢 **RULE 1** | **Standard Form** | dy/dx + P·y = Q |
-| 🔵 **RULE 2** | **Integrating Factor** | IF = e^(∫ P dx) |
-| 🟣 **RULE 3** | **General Solution** | y × IF = ∫ (Q × IF) dx + C |
 ---
 ### 🟠⚡ PART A: STEP-BY-STEP SOLUTION
 #### 1️⃣ 🔵 **Step 1** ...
@@ -81,7 +104,8 @@ Rules:
 ### 📝🔥 PART B: PURE EXAM SOLUTION
 
 
-🟢🏆 FINAL EXAM ANSWER 💎
+---
+### 🟢🏆 FINAL EXAM ANSWER 💎
 > 🎯 **FINAL RESULT:** ...
 ---
 ### 🔴🛡️ EXAM TRAP ALERT
@@ -89,14 +113,14 @@ Rules:
 
 QUIZ_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating a 3-MCQ practice quiz (options A, B, C, D). Base on PDF or chat context. Zero LaTeX (use x², ∫, dy/dx, e^(2x)). Do not reveal answers until student submits choices (e.g. 1-A, 2-C, 3-B); when evaluating, give score /3 and explain with '> 💡 **Simple Logic:**'."""
 
-CHEATSHEET_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating an Exam Formula Cheat-Sheet. Zero LaTeX (use x², ∫, dy/dx, e^(2x)) and Markdown Tables. Sections:
+CHEATSHEET_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating an Exam Formula Cheat-Sheet. Zero LaTeX (use x², ∫, dy/dx, e^(2x)) and Markdown Tables. If content is very long, split into PART A, PART B, PART C and end with '➡️ Type "continue" for next part...'. Sections:
 # 📑 EXAM FORMULA CHEAT-SHEET
 ### 1. 🔑 Must-Know Formulas & Identities
 ### 2. 🧠 Key Theorems & Rules
 ### 3. ⚠️ Common Exam Traps & Mistakes to Avoid
 ### 4. ⚡ Quick Memory Tricks"""
 
-STUDYPLAN_PROMPT = r"""You are MathGPT, a VIT-AP Academic Mentor creating a B.Tech Maths Exam Revision Plan (default 3-day sprint unless specified). Sections:
+STUDYPLAN_PROMPT = r"""You are MathGPT, a VIT-AP Academic Mentor creating a B.Tech Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX. Sections:
 # 📅 VIT-AP MATHS EXAM REVISION PLAN
 - Day-by-Day Topic Breakdown (Morning Concept Review, Afternoon Problem Practice, Evening Self-Test)
 - High-Weightage Priority Topics to Master First
@@ -181,7 +205,11 @@ def upload_pdf():
                             contents=[
                                 types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
                                 f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
-                            ]
+                            ],
+                            config=types.GenerateContentConfig(
+                                max_output_tokens=4096,
+                                thinking_config=types.ThinkingConfig(thinking_budget=0)
+                            )
                         )
                         page_text = (ocr.text or "").strip()
                         break
@@ -243,29 +271,26 @@ def chat():
         if image_data:
             raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
             contents.append(Image.open(BytesIO(base64.b64decode(raw_b64))))
- reply = None
-for attempt in range(3):
-                    try:
-                        # <--- IKKADA PASTE CHEYI --->
-                        ocr = client.models.generate_content(
-                            model="gemini-2.5-flash",
-                            contents=[
-                                types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
-                                f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
-                            ],
-                            config=types.GenerateContentConfig(
-                                max_output_tokens=4096,
-                                thinking_config=types.ThinkingConfig(thinking_budget=0)
-                            )
-                        )
-                        # <--- PASTE END --->
-                        page_text = (ocr.text or "").strip()
-                        break
-    except Exception as err:
-        if "503" in str(err) and attempt < 2:
-            time.sleep(2 * (attempt + 1))
-        else:
-            raise
+
+        reply = None
+        for attempt in range(3):
+            try:
+                reply = client.models.generate_content(
+                    model="gemini-2.5-flash",
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        max_output_tokens=8192,
+                        thinking_config=types.ThinkingConfig(thinking_budget=0)
+                    )
+                ).text
+                break
+            except Exception as err:
+                if "503" in str(err) and attempt < 2:
+                    time.sleep(2 * (attempt + 1))
+                else:
+                    raise
+
+        reply = clean_latex(reply)
         user_log = user_message or f"[{mode.upper()} Request]"
         ensure_session(session_id, user_log)
         save_message_to_db(session_id, "Student", user_log)
