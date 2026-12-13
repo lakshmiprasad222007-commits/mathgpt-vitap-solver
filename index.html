@@ -116,23 +116,22 @@
       padding: 3px 8px; border-radius: 7px; font-size: 11px; cursor: pointer;
     }
 
-    /* Arrow Drawer Styling */
-    .drawer {
+    /* Button Arrow Drawer Styling */
+    .drawer-box {
       margin: 8px 0; border: 1px solid var(--border); border-radius: 11px;
       background: var(--card); overflow: hidden;
     }
-    .drawer summary {
-      list-style: none; cursor: pointer; padding: 10px 12px; font-weight: 600;
-      font-size: 13.5px; display: flex; align-items: center; gap: 8px; user-select: none;
+    .drawer-btn {
+      width: 100%; text-align: left; background: var(--card); color: var(--text);
+      border: none; padding: 10px 12px; font-weight: 600; font-size: 13.5px;
+      cursor: pointer; display: flex; align-items: center; gap: 8px;
     }
-    .drawer summary::-webkit-details-marker { display: none; }
-    .drawer summary .arrow {
-      display: inline-block; transition: transform 0.2s ease; color: var(--accent-2); font-size: 12px;
+    .drawer-btn:hover { background: rgba(99, 102, 241, 0.12); }
+    .drawer-arrow { color: var(--accent-2); font-weight: 800; font-size: 13px; }
+    .drawer-panel {
+      display: none; padding: 8px 14px 12px 14px; border-top: 1px solid var(--border);
     }
-    .drawer[open] > summary .arrow { transform: rotate(90deg); }
-    .drawer-content {
-      padding: 4px 14px 12px 14px; border-top: 1px solid var(--border);
-    }
+    .drawer-panel.open { display: block; }
 
     .msg-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
     .msg-body th, .msg-body td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
@@ -241,12 +240,12 @@
       <div class="welcome" id="welcomeCard">
         <h2>🚀 Welcome to MathGPT — VIT-AP Engineering Maths Assistant</h2>
         <p style="color:var(--muted); font-size:13px;">
-          Every answer opens in neat arrow drawers (▸) so you can tap any section to expand step-by-step logic, formulas, or exam solution cleanly.
+          Every answer opens in neat arrow drawers (▶ / ▼) so you can tap any section to expand step-by-step logic, formulas, or exam solution cleanly.
         </p>
         <div class="feature-grid">
           <div class="feature-card">
-            <h4>▸ Arrow Drawers</h4>
-            <p>Tap any arrow section to open or close steps one by one without clutter.</p>
+            <h4>▶ Arrow Drawers</h4>
+            <p>Tap any ▶ arrow button to open or close steps one by one without clutter.</p>
           </div>
           <div class="feature-card">
             <h4>📚 PDF RAG & 10-Q Batches</h4>
@@ -339,12 +338,30 @@
       loadSessions();
     }
 
+    function toggleSingleDrawer(btn) {
+      const panel = btn.nextElementSibling;
+      const arrow = btn.querySelector(".drawer-arrow");
+      const isOpen = panel.classList.toggle("open");
+      if (arrow) arrow.textContent = isOpen ? "▼" : "▶";
+    }
+
+    function setAllDrawers(container, openState) {
+      container.querySelectorAll(".drawer-box").forEach(box => {
+        const btn = box.querySelector(".drawer-btn");
+        const panel = box.querySelector(".drawer-panel");
+        const arrow = box.querySelector(".drawer-arrow");
+        if (panel) panel.classList.toggle("open", openState);
+        if (arrow) arrow.textContent = openState ? "▼" : "▶";
+        if (btn) btn.setAttribute("aria-expanded", openState ? "true" : "false");
+      });
+    }
+
     function renderDrawers(markdownText) {
       const html = marked.parse(markdownText || "");
       const temp = document.createElement("div");
       temp.innerHTML = html;
 
-      const sectionHeads = Array.from(temp.querySelectorAll("h3, h4"));
+      const sectionHeads = Array.from(temp.querySelectorAll("h2, h3, h4"));
       if (sectionHeads.length === 0) return html;
 
       const out = document.createElement("div");
@@ -357,27 +374,30 @@
       }
 
       sectionHeads.forEach((h, idx) => {
-        const details = document.createElement("details");
-        details.className = "drawer";
-        if (idx === sectionHeads.length - 1) {
-          details.open = true;
-        }
+        const shouldOpen = (idx === sectionHeads.length - 1);
+        const box = document.createElement("div");
+        box.className = "drawer-box";
 
-        const summary = document.createElement("summary");
-        summary.innerHTML = `<span class="arrow">▸</span><span>${h.innerHTML}</span>`;
-        details.appendChild(summary);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "drawer-btn";
+        btn.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+        btn.innerHTML = `<span class="drawer-arrow">${shouldOpen ? "▼" : "▶"}</span><span>${h.innerHTML}</span>`;
+        btn.onclick = () => toggleSingleDrawer(btn);
 
-        const content = document.createElement("div");
-        content.className = "drawer-content";
+        const panel = document.createElement("div");
+        panel.className = "drawer-panel" + (shouldOpen ? " open" : "");
 
         let node = h.nextSibling;
         while (node && !sectionHeads.includes(node)) {
           const next = node.nextSibling;
-          if (node.tagName !== "HR") content.appendChild(node);
+          if (node.tagName !== "HR") panel.appendChild(node);
           node = next;
         }
-        details.appendChild(content);
-        out.appendChild(details);
+
+        box.appendChild(btn);
+        box.appendChild(panel);
+        out.appendChild(box);
       });
 
       return out.innerHTML;
@@ -401,12 +421,12 @@
       if (role !== "Student" && useDrawers) {
         const expandBtn = document.createElement("button");
         expandBtn.className = "copy-btn expand-all-btn";
-        expandBtn.textContent = "▾ Open All";
+        expandBtn.textContent = "▼ Open All";
         expandBtn.onclick = () => {
-          const drawers = div.querySelectorAll("details.drawer");
-          const anyClosed = Array.from(drawers).some(d => !d.open);
-          drawers.forEach(d => d.open = anyClosed);
-          expandBtn.textContent = anyClosed ? "▴ Close All" : "▾ Open All";
+          const panels = div.querySelectorAll(".drawer-panel");
+          const anyClosed = Array.from(panels).some(p => !p.classList.contains("open"));
+          setAllDrawers(div, anyClosed);
+          expandBtn.textContent = anyClosed ? "▲ Close All" : "▼ Open All";
         };
         actions.appendChild(expandBtn);
       }
@@ -469,12 +489,12 @@
         if (headActions && !headActions.querySelector(".expand-all-btn")) {
           const expandBtn = document.createElement("button");
           expandBtn.className = "copy-btn expand-all-btn";
-          expandBtn.textContent = "▾ Open All";
+          expandBtn.textContent = "▼ Open All";
           expandBtn.onclick = () => {
-            const drawers = loadingEl.querySelectorAll("details.drawer");
-            const anyClosed = Array.from(drawers).some(d => !d.open);
-            drawers.forEach(d => d.open = anyClosed);
-            expandBtn.textContent = anyClosed ? "▴ Close All" : "▾ Open All";
+            const panels = loadingEl.querySelectorAll(".drawer-panel");
+            const anyClosed = Array.from(panels).some(p => !p.classList.contains("open"));
+            setAllDrawers(loadingEl, anyClosed);
+            expandBtn.textContent = anyClosed ? "▲ Close All" : "▼ Open All";
           };
           headActions.prepend(expandBtn);
         }
