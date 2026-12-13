@@ -3,7 +3,7 @@ from datetime import datetime
 from io import BytesIO
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
-from flask import Flask, request, jsonify, send_file
+from flask import Flask, request, jsonify, send_file, Response
 from flask_cors import CORS
 from dotenv import load_dotenv
 from google import genai
@@ -61,29 +61,30 @@ def clean_latex(text):
         r"\partial": "∂", r"\cdot": "·", r"\times": "×", r"\pm": "±",
         r"\leq": "<=", r"\geq": ">=", r"\neq": "!=", r"\approx": "≈",
         r"\infty": "∞", r"\int": "∫", r"\sqrt": "√", r"\pi": "π",
+        r"\theta": "θ", r"\alpha": "α", r"\beta": "β", r"\Delta": "Δ", r"\sum": "Σ",
         r"\left": "", r"\right": "", "$$": "", "$": ""
     }
     for k, v in replacements.items():
         text = text.replace(k, v)
     text = re.sub(r"\\frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", text)
     text = re.sub(r"_\{([^{}]+)\}", r"_\1", text)
-    for k, v in {"^2": "²", "^3": "³", "^4": "⁴", "^n": "ⁿ"}.items():
-        text = text.replace(k, v)
     text = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", text)
+    for k, v in {"^-1": "⁻¹", "^0": "⁰", "^2": "²", "^3": "³", "^4": "⁴", "^5": "⁵", "^n": "ⁿ"}.items():
+        text = text.replace(k, v)
     return text.replace("\\", "")
 
 init_db()
 
 SOLVER_PROMPT = r"""You are MathGPT, a friendly AI Mathematics Tutor for B.Tech students. Prioritize uploaded PDF methods/formulas if provided.
 Rules:
-1. Only answer Maths or uploaded PDF requests (including "continue" / "next" / "part 2" / "part b"). Else reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
+1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
 1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain Unicode math.
 2. NEVER output \, $, ~, ~~~, \frac, \int, or \cdot. Always reply in plain readable Unicode math (x², x³, D², dy/dx, ∫, e^(2x), cos(2x)) even if the user types LaTeX symbols.
 3. VIT-AP exam methods only: Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
 4. Complete stacked fractions inside triple backticks with numerator, ───────, denominator.
-5. Simple step-by-step explanations; never mention school grades/classes, child, kid, or baby.
+5. Simple step-by-step explanations; never mention school grades/classes, child, kid, or baby. If the student asks for Telugu ("telugu lo cheppu" / "explain in telugu"), explain the Simple Logic in easy Telugu-English mix while keeping Pure Exam Solution in English.
 6. LARGE REQUESTS / AUTO-PART RULE (30-100 problems, long topic explanations, or big formula lists):
-   - NEVER try to cram everything into one cut-off response.
+   - NEVER cram everything into one cut-off response.
    - Split cleanly into parts: **PART A**, **PART B**, **PART C**, etc. (solve 5 to 8 problems per part, or 1-2 major subtopics per part).
    - Start with: `📦 **PART A (Problems 1 to 5)**` (or topic part name).
    - At the bottom of the response, if more problems/topics remain, ALWAYS end with:
@@ -106,12 +107,28 @@ Rules:
 ### 📝🔥 PART B: PURE EXAM SOLUTION
 
 
+
 ---
 ### 🟢🏆 FINAL EXAM ANSWER 💎
 > 🎯 **FINAL RESULT:** ...
 ---
 ### 🔴🛡️ EXAM TRAP ALERT
 > ⚠️ **WATCH OUT:** ..."""
+
+VERIFY_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor reviewing a student's solution (text or image). Zero LaTeX (use x², ∫, dy/dx, e^(2x)).
+Check every step carefully and output:
+# 🔍✅ STEP-BY-STEP MISTAKE CHECKER
+### 1. 📊 Verdict: (Correct / Partially Correct / Mistake Found)
+### 2. ❌ Exact Mistake Location (quote the wrong step and explain why it's wrong)
+### 3. ✅ Corrected Step & Final Answer
+### 4. 💡 Tip to Avoid This Mistake in Exams"""
+
+SHORTCUT_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor teaching fast exam-hall shortcuts and answer verification tricks. Zero LaTeX (use x², ∫, dy/dx, e^(2x)).
+Output:
+# ⚡🧠 30-SECOND EXAM SHORTCUT & VERIFICATION
+### 1. 🚀 Fast Trick / Direct Formula
+### 2. 🧮 Quick Calculation
+### 3. ✅ How to Verify Your Answer in 10 Seconds"""
 
 QUIZ_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating a 3-MCQ practice quiz (options A, B, C, D). Base on PDF or chat context. Zero LaTeX (use x², ∫, dy/dx, e^(2x)). Do not reveal answers until student submits choices (e.g. 1-A, 2-C, 3-B); when evaluating, give score /3 and explain with '> 💡 **Simple Logic:**'."""
 
@@ -165,6 +182,19 @@ def get_session_messages(session_id):
     conn.close()
     return jsonify({"messages": [{"role": r[0], "message": r[1], "timestamp": r[2]} for r in rows]})
 
+@app.route("/sessions/<session_id>/export", methods=["GET"])
+def export_session(session_id):
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("SELECT role, message, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC", (session_id,))
+    rows = c.fetchall()
+    conn.close()
+    if not rows:
+        return jsonify({"error": "Session not found or empty."}), 404
+    lines = [f"[{r[2]}] {r[0]}:\n{r[1]}\n{'='*50}" for r in rows]
+    content = "\n\n".join(lines)
+    return Response(content, mimetype="text/plain", headers={"Content-Disposition": f"attachment;filename=mathgpt_{session_id}.txt"})
+
 @app.route("/sessions/<session_id>", methods=["DELETE"])
 def delete_session(session_id):
     conn = sqlite3.connect(DB_FILE)
@@ -174,6 +204,10 @@ def delete_session(session_id):
     conn.commit()
     conn.close()
     return jsonify({"status": "deleted"})
+
+@app.route("/pdf_status", methods=["GET"])
+def pdf_status():
+    return jsonify({"loaded": bool(PDF_KNOWLEDGE), "filename": PDF_FILENAME, "chars": len(PDF_KNOWLEDGE)})
 
 @app.route("/upload_pdf", methods=["POST"])
 def upload_pdf():
@@ -227,7 +261,7 @@ def upload_pdf():
         if not full_text:
             return jsonify({"status": "error", "message": "Could not read content from this PDF."}), 400
 
-        PDF_KNOWLEDGE = full_text[:40000]
+        PDF_KNOWLEDGE = clean_latex(full_text[:40000])
         PDF_FILENAME = file.filename
         return jsonify({
             "status": "success",
@@ -248,7 +282,7 @@ def clear_pdf():
 @app.route("/chat", methods=["POST"])
 def chat():
     data = request.get_json() or {}
-    user_message = data.get("message", "").strip()
+    user_message = clean_latex(data.get("message", "").strip())
     image_data = data.get("image", None)
     mode = data.get("mode", "solve")
     session_id = data.get("session_id", "default_session")
@@ -262,13 +296,21 @@ def chat():
             "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a comprehensive Exam Formula Cheat-Sheet."),
             "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart B.Tech Maths Exam Revision Study Plan."),
             "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question B.Tech Maths MCQ quiz."),
+            "verify": (VERIFY_PROMPT, user_message or "Check my handwritten solution in this image and point out any mistakes."),
+            "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut and verification trick for this problem."),
         }
+        low_msg = user_message.lower()
         if mode in prompts:
             inst, q_text = prompts[mode]
-        elif user_message.lower().startswith("quiz"):
+        elif low_msg.startswith("quiz"):
             inst, q_text = QUIZ_PROMPT, user_message
+        elif any(k in low_msg for k in ["check my answer", "check my steps", "verify my solution", "is my answer correct"]):
+            inst, q_text = VERIFY_PROMPT, user_message
+        elif any(k in low_msg for k in ["shortcut", "fast trick", "quick trick"]):
+            inst, q_text = SHORTCUT_PROMPT, user_message
         else:
             inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem shown in this image step-by-step.")
+
         contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
         if image_data:
             raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
