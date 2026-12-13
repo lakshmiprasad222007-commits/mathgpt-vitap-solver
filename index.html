@@ -10,12 +10,17 @@
       --bg: #120d0a;
       --panel: #1b140f;
       --card: #251b14;
-      --border: rgba(217, 164, 108, 0.22);
+      --border: rgba(217, 164, 108, 0.24);
       --text: #fbf4eb;
       --muted: #cbb59c;
       --accent: #b87a3d;
       --accent-2: #e0aa6b;
       --ok: #34d399;
+      --ans-bg: #ffffff;
+      --ans-text: #18110c;
+      --ans-muted: #5b4634;
+      --ans-soft: #f7f1ea;
+      --ans-border: rgba(140, 88, 38, 0.24);
     }
     body.light {
       --bg: #faf5ef;
@@ -62,7 +67,7 @@
       padding: 9px 10px; border-radius: 10px; background: var(--card); border: 1px solid transparent;
       cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 13px;
     }
-    .session-item.active { border-color: var(--accent-2); background: rgba(200, 141, 85, 0.14); }
+    .session-item.active { border-color: var(--accent-2); background: rgba(200, 141, 85, 0.16); }
     .session-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 185px; }
     .del-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; }
     .del-btn:hover { color: #f87171; }
@@ -120,41 +125,53 @@
       border-radius: 14px; border: 1px solid var(--border); line-height: 1.55; font-size: 14px;
       position: relative;
     }
-    .msg.user { background: rgba(184, 122, 61, 0.18); border-color: rgba(224, 170, 107, 0.45); }
-    .msg.bot { background: var(--panel); }
+    .msg.user { background: rgba(184, 122, 61, 0.2); border-color: rgba(224, 170, 107, 0.48); }
+
+    /* Crisp White Answer Box */
+    .msg.bot {
+      background: var(--ans-bg); color: var(--ans-text);
+      border: 2px solid var(--accent-2); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .msg.bot .msg-head { color: var(--ans-muted); }
+    .msg.bot .copy-btn {
+      background: var(--ans-soft); color: var(--ans-text); border-color: var(--ans-border);
+    }
+    .msg.bot .copy-btn:hover { border-color: var(--accent); }
+
     .msg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--muted); gap: 8px; flex-wrap: wrap; }
     .head-actions { display: flex; gap: 6px; align-items: center; }
     .copy-btn {
       background: var(--card); border: 1px solid var(--border); color: var(--text);
       padding: 3px 8px; border-radius: 7px; font-size: 11px; cursor: pointer;
     }
-    .copy-btn:hover { border-color: var(--accent-2); }
 
-    /* Main Section Button Arrow Drawer Styling */
-    .drawer-box {
-      margin: 8px 0; border: 1px solid var(--border); border-radius: 11px;
-      background: var(--card); overflow: hidden;
+    /* Main Section Button Arrow Drawer Styling Inside White Answer Box */
+    .msg.bot .drawer-box {
+      margin: 8px 0; border: 1px solid var(--ans-border); border-radius: 11px;
+      background: var(--ans-soft); overflow: hidden;
     }
-    .drawer-btn {
-      width: 100%; text-align: left; background: var(--card); color: var(--text);
-      border: none; padding: 10px 12px; font-weight: 600; font-size: 13.5px;
+    .msg.bot .drawer-btn {
+      width: 100%; text-align: left; background: #efe4d6; color: var(--ans-text);
+      border: none; padding: 10px 12px; font-weight: 700; font-size: 13.5px;
       cursor: pointer; display: flex; align-items: center; gap: 8px;
     }
-    .drawer-btn:hover { background: rgba(224, 170, 107, 0.14); }
-    .drawer-arrow { color: var(--accent-2); font-weight: 800; font-size: 13px; }
-    .drawer-panel {
-      display: none; padding: 8px 14px 12px 14px; border-top: 1px solid var(--border);
+    .msg.bot .drawer-btn:hover { background: #e5d4be; }
+    .msg.bot .drawer-arrow { color: #8c4d14; font-weight: 800; font-size: 13px; }
+    .msg.bot .drawer-panel {
+      display: none; padding: 8px 14px 12px 14px;
+      border-top: 1px solid var(--ans-border); background: #ffffff; color: var(--ans-text);
     }
-    .drawer-panel.open { display: block; }
-    .drawer-panel h4 { margin: 10px 0 4px 0; font-size: 13.5px; color: var(--accent-2); }
+    .msg.bot .drawer-panel.open { display: block; }
+    .msg.bot .drawer-panel h4 { margin: 10px 0 4px 0; font-size: 13.5px; color: #8c4d14; }
 
-    .msg-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
-    .msg-body th, .msg-body td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
-    .msg-body blockquote {
-      border-left: 3px solid var(--accent-2); background: var(--panel);
+    .msg.bot table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+    .msg.bot th, .msg.bot td { border: 1px solid var(--ans-border); padding: 7px 10px; text-align: left; color: var(--ans-text); }
+    .msg.bot th { background: #f3e8da; }
+    .msg.bot blockquote {
+      border-left: 3px solid #b87a3d; background: #faf5ef; color: var(--ans-text);
       padding: 8px 12px; margin: 8px 0; border-radius: 0 8px 8px 0;
     }
-    .msg-body pre, .msg-body code { background: var(--panel); border-radius: 6px; padding: 2px 5px; font-size: 13px; }
+    .msg.bot pre, .msg.bot code { background: #f3e8da; color: var(--ans-text); border-radius: 6px; padding: 2px 5px; font-size: 13px; }
 
     /* Composer */
     .composer {
