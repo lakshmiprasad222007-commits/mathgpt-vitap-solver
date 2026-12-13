@@ -243,7 +243,23 @@ def chat():
         if image_data:
             raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
             contents.append(Image.open(BytesIO(base64.b64decode(raw_b64))))
-        reply = client.models.generate_content(model="gemini-2.5-flash", contents=contents).text
+ reply = None
+for attempt in range(3):
+    try:
+        reply = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=contents,
+            config=types.GenerateContentConfig(
+                max_output_tokens=8192,
+                thinking_config=types.ThinkingConfig(thinking_budget=0)
+            )
+        ).text
+        break
+    except Exception as err:
+        if "503" in str(err) and attempt < 2:
+            time.sleep(2 * (attempt + 1))
+        else:
+            raise
         user_log = user_message or f"[{mode.upper()} Request]"
         ensure_session(session_id, user_log)
         save_message_to_db(session_id, "Student", user_log)
