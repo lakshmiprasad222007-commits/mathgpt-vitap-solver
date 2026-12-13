@@ -1,8 +1,8 @@
-import os, base64, sqlite3
+import os, base64, sqlite3, time
 from datetime import datetime
 from io import BytesIO
 from PIL import Image
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
 from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -80,8 +80,8 @@ Rules:
 ---
 ### 📝🔥 PART B: PURE EXAM SOLUTION
 
----
-### 🟢🏆 FINAL EXAM ANSWER 💎
+
+🟢🏆 FINAL EXAM ANSWER 💎
 > 🎯 **FINAL RESULT:** ...
 ---
 ### 🔴🛡️ EXAM TRAP ALERT
@@ -160,16 +160,51 @@ def upload_pdf():
     try:
         pdf_bytes = file.read()
         reader = PdfReader(BytesIO(pdf_bytes))
+        total_pages = len(reader.pages)
         pages_text = [f"--- Page {i + 1} ---\n{p.extract_text()}" for i, p in enumerate(reader.pages) if p.extract_text()]
         full_text = "\n".join(pages_text).strip()
+
         if not full_text:
-            ocr = client.models.generate_content(model="gemini-2.5-flash", contents=[types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"), "Extract all mathematics formulas, definitions, theorems, and questions from this scanned PDF clearly in plain text."])
-            full_text = (ocr.text or "").strip()
+            extracted_pages = []
+            for i in range(total_pages):
+                writer = PdfWriter()
+                writer.add_page(reader.pages[i])
+                buf = BytesIO()
+                writer.write(buf)
+                page_bytes = buf.getvalue()
+
+                page_text = ""
+                for attempt in range(3):
+                    try:
+                        ocr = client.models.generate_content(
+                            model="gemini-2.5-flash",
+                            contents=[
+                                types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
+                                f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
+                            ]
+                        )
+                        page_text = (ocr.text or "").strip()
+                        break
+                    except Exception as err:
+                        if "503" in str(err) and attempt < 2:
+                            time.sleep(2 * (attempt + 1))
+                        else:
+                            raise
+                if page_text:
+                    extracted_pages.append(f"--- Page {i + 1} ---\n{page_text}")
+            full_text = "\n".join(extracted_pages).strip()
+
         if not full_text:
             return jsonify({"status": "error", "message": "Could not read content from this PDF."}), 400
-        PDF_KNOWLEDGE = full_text[:25000]
+
+        PDF_KNOWLEDGE = full_text[:40000]
         PDF_FILENAME = file.filename
-        return jsonify({"status": "success", "filename": PDF_FILENAME, "pages": len(reader.pages), "message": f"📄 Loaded '{PDF_FILENAME}' ({len(reader.pages)} pages)! Ask questions, generate a Quiz, Cheat-Sheet, or Study Plan from this PDF."})
+        return jsonify({
+            "status": "success",
+            "filename": PDF_FILENAME,
+            "pages": total_pages,
+            "message": f"📄 Loaded '{PDF_FILENAME}' ({total_pages} pages)! Ask questions, generate a Quiz, Cheat-Sheet, or Study Plan from this PDF."
+        })
     except Exception as e:
         return jsonify({"status": "error", "message": f"PDF Error: {str(e)}"}), 500
 
