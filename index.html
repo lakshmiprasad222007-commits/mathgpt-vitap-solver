@@ -116,7 +116,7 @@
       padding: 3px 8px; border-radius: 7px; font-size: 11px; cursor: pointer;
     }
 
-    /* Button Arrow Drawer Styling */
+    /* Main Section Button Arrow Drawer Styling */
     .drawer-box {
       margin: 8px 0; border: 1px solid var(--border); border-radius: 11px;
       background: var(--card); overflow: hidden;
@@ -132,6 +132,7 @@
       display: none; padding: 8px 14px 12px 14px; border-top: 1px solid var(--border);
     }
     .drawer-panel.open { display: block; }
+    .drawer-panel h4 { margin: 10px 0 4px 0; font-size: 13.5px; color: var(--accent-2); }
 
     .msg-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
     .msg-body th, .msg-body td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
@@ -240,12 +241,12 @@
       <div class="welcome" id="welcomeCard">
         <h2>🚀 Welcome to MathGPT — VIT-AP Engineering Maths Assistant</h2>
         <p style="color:var(--muted); font-size:13px;">
-          Every answer opens in neat arrow drawers (▶ / ▼) so you can tap any section to expand step-by-step logic, formulas, or exam solution cleanly.
+          Main sections open in neat arrow drawers (▶ / ▼) while sub-steps stay together inside each section for clean reading.
         </p>
         <div class="feature-grid">
           <div class="feature-card">
-            <h4>▶ Arrow Drawers</h4>
-            <p>Tap any ▶ arrow button to open or close steps one by one without clutter.</p>
+            <h4>▶ Main Section Drawers</h4>
+            <p>Tap any main section arrow to open or close its full content cleanly.</p>
           </div>
           <div class="feature-card">
             <h4>📚 PDF RAG & 10-Q Batches</h4>
@@ -343,6 +344,7 @@
       const arrow = btn.querySelector(".drawer-arrow");
       const isOpen = panel.classList.toggle("open");
       if (arrow) arrow.textContent = isOpen ? "▼" : "▶";
+      btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
     }
 
     function setAllDrawers(container, openState) {
@@ -361,7 +363,7 @@
       const temp = document.createElement("div");
       temp.innerHTML = html;
 
-      const sectionHeads = Array.from(temp.querySelectorAll("h2, h3, h4"));
+      const sectionHeads = Array.from(temp.querySelectorAll("h3"));
       if (sectionHeads.length === 0) return html;
 
       const out = document.createElement("div");
