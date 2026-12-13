@@ -328,11 +328,28 @@
         });
         const data = await res.json();
         setBotContent(loadingDiv, data.reply);
-        await loadSidebarSessions();
+        afunction downloadNotes() {
+  if (!currentSessionId) {
+    alert("Mundhu oka chat start cheyi!");
+    return;
+  }
+  window.open(`/sessions/${currentSessionId}/export`, "_blank");
+wait loadSidebarSessions();
       } catch (err) {
         setBotContent(loadingDiv, "⚠️ Error connecting to bot_api.py!");
       }
     }
+    function downloadNotes() {
+  if (!currentSessionId) {
+    alert("Mundhu oka chat start cheyi!");
+    return;
+  }
+  window.open(`/sessions/${currentSessionId}/export`, "_blank");
+}
   </script>
 </body>
 </html>
+
+<button onclick="downloadNotes()" style="padding:8px 14px; border-radius:8px; background:#10b981; color:#fff; border:none; cursor:pointer; font-weight:600;">
+  📥 Download Notes
+</button>
