@@ -96,7 +96,6 @@
     }
     .badge.active { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
 
-    /* Unique Model Pill Switcher */
     .model-switch {
       display: inline-flex; background: var(--card); border: 1px solid var(--border);
       border-radius: 999px; padding: 3px; gap: 3px;
@@ -111,17 +110,26 @@
       color: #160f09;
     }
 
-    .hero-bar {
-      padding: 10px 18px; background: var(--card); border-bottom: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 8px;
+    /* 4-in-1 Study Studio Bar */
+    .study-bar {
+      padding: 8px 18px; background: var(--card); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
-    .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .chip {
-      padding: 5px 11px; border-radius: 999px; font-size: 12px; cursor: pointer;
-      background: var(--panel); border: 1px solid var(--border); color: var(--text); transition: 0.15s;
-      white-space: nowrap;
+    .studio-widget {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 10px; font-size: 12px; white-space: nowrap;
     }
-    .chip:hover { border-color: var(--accent-2); color: var(--accent-2); }
+    .mini-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; cursor: pointer; transition: 0.15s;
+    }
+    .mini-btn:hover { border-color: var(--accent-2); color: var(--accent-2); }
+    .mini-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #160f09; border-color: var(--accent-2); font-weight: 700;
+    }
+    .timer-display { font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }
 
     .chat-box { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 120px; }
     .welcome {
@@ -220,9 +228,8 @@
       .topbar { padding: 6px 10px; flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
       .status-row { flex-wrap: nowrap; gap: 6px; }
       .topbar .btn, .badge, .model-pill { padding: 4px 8px !important; font-size: 11px !important; }
-      .hero-bar { padding: 6px 10px; }
-      .chips { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; }
-      .chip { padding: 4px 9px; font-size: 11px; }
+      .study-bar { padding: 6px 10px; flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
+      .studio-widget { padding: 3px 8px; font-size: 11px; }
       .chat-box { flex: 1; padding: 12px 10px; gap: 10px; }
       .msg { padding: 12px; font-size: 13.5px; }
       .msg.bot .final-answer-box { font-size: 15.5px; padding: 12px 14px; }
@@ -253,8 +260,8 @@
         <p>Switch between Flash and Flash-Lite anytime with automatic limit fallback.</p>
       </div>
       <div class="side-feat-card">
-        <h4>📐 Clean Structured Solutions</h4>
-        <p>Formula table, simple learning steps, pure exam steps, and highlighted answer box.</p>
+        <h4>⏱️ Focus Timer & Lo-Fi Audio</h4>
+        <p>Built-in Pomodoro timer, Rain/Cafe focus sounds, and daily solved streak.</p>
       </div>
       <div class="side-feat-card">
         <h4>📚 PDF RAG & 10-Q Batches</h4>
@@ -293,14 +300,37 @@
       </div>
     </div>
 
-    <div class="hero-bar">
-      <div class="chips">
-        <span style="font-size:12px; color:var(--muted); white-space:nowrap;">⚡ Quick VIT-AP Prompts:</span>
-        <button class="chip" onclick="useSample('Solve: dy/dx + y·tan(x) = sec(x)')">Linear DE</button>
-        <button class="chip" onclick="useSample('Solve: (D² + 4)y = cos(2x)')">2nd Order DE</button>
-        <button class="chip" onclick="useSample('Evaluate triple integral of √(x² + y²) over cone z = √(x² + y²) and z = 2')">Triple Integral</button>
-        <button class="chip" onclick="useSample('Find extreme values of f(x,y,z) = x² + y² + z² with x + y + z = 1 using Lagrange multipliers')">Lagrange</button>
-        <button class="chip" onclick="useSample('Solve all questions in the uploaded PDF 10 at a time with simple step-by-step logic')">Solve PDF (10/Part)</button>
+    <!-- 4-in-1 Study Studio Bar -->
+    <div class="study-bar">
+      <!-- 1. Pomodoro Study Timer -->
+      <div class="studio-widget">
+        <span id="timerModeLabel">⏱️ Focus</span>
+        <span class="timer-display" id="timerDisplay">25:00</span>
+        <button class="mini-btn" id="timerStartBtn" onclick="toggleTimer()">▶ Start</button>
+        <button class="mini-btn" onclick="switchTimerMode()" title="Switch Focus / Break">🔄</button>
+      </div>
+
+      <!-- 2. Daily Streak & Solved Counter -->
+      <div class="studio-widget" title="Your daily maths progress">
+        <span id="streakText">🔥 1 Day Streak</span>
+        <span style="opacity:0.4;">|</span>
+        <span id="solvedText">✅ 0/20 Today</span>
+      </div>
+
+      <!-- 3. Difficulty / Level Selector -->
+      <div class="studio-widget">
+        <span>🎓</span>
+        <button class="mini-btn" id="lvlEasy" onclick="setLevel('easy')">🟢 Easy</button>
+        <button class="mini-btn active" id="lvlStandard" onclick="setLevel('standard')">🟡 Exam</button>
+        <button class="mini-btn" id="lvlHard" onclick="setLevel('hard')">🔴 Hard</button>
+      </div>
+
+      <!-- 4. Lo-Fi Focus Sound Toggle -->
+      <div class="studio-widget">
+        <span>🎧</span>
+        <button class="mini-btn" id="sndRain" onclick="setSound('rain')">🌧️ Rain</button>
+        <button class="mini-btn" id="sndCafe" onclick="setSound('cafe')">☕ Cafe</button>
+        <button class="mini-btn active" id="sndOff" onclick="setSound('off')">🔇 Off</button>
       </div>
     </div>
 
@@ -308,7 +338,7 @@
       <div class="welcome" id="welcomeCard">
         <h2>🚀 Welcome to MathGPT — VIT-AP Engineering Maths Assistant</h2>
         <p style="color:var(--muted); font-size:13px;">
-          Choose <strong>⚡ Flash</strong> or <strong>🚀 Flash-Lite</strong> above, ask any B.Tech Maths sum, upload a PDF, or attach a problem photo.
+          Start your <strong>⏱️ Focus Timer</strong>, pick your <strong>🎓 Difficulty Level</strong>, turn on <strong>🎧 Rain/Cafe</strong> focus audio, and ask any B.Tech Maths sum!
         </p>
       </div>
     </div>
@@ -341,8 +371,143 @@
     let currentSession = "session_" + Date.now();
     let currentMode = "solve";
     let selectedModel = "flash";
+    let selectedLevel = "standard";
     let teluguEnabled = false;
     let attachedImage = null;
+
+    /* 1. Pomodoro Timer */
+    let timerIsFocus = true;
+    let timerSeconds = 25 * 60;
+    let timerInterval = null;
+
+    function updateTimerUI() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const s = String(timerSeconds % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+      document.getElementById("timerModeLabel").textContent = timerIsFocus ? "⏱️ Focus" : "☕ Break";
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById("timerStartBtn");
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = "▶ Start";
+        btn.classList.remove("active");
+      } else {
+        btn.textContent = "⏸ Pause";
+        btn.classList.add("active");
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            btn.textContent = "▶ Start";
+            btn.classList.remove("active");
+            switchTimerMode();
+          }
+        }, 1000);
+      }
+    }
+
+    function switchTimerMode() {
+      if (timerInterval) toggleTimer();
+      timerIsFocus = !timerIsFocus;
+      timerSeconds = timerIsFocus ? 25 * 60 : 5 * 60;
+      updateTimerUI();
+    }
+
+    /* 2. Daily Streak & Solved Counter (localStorage) */
+    function initStreak() {
+      const today = new Date().toISOString().slice(0, 10);
+      const lastDate = localStorage.getItem("mgpt_last_date");
+      let streak = parseInt(localStorage.getItem("mgpt_streak") || "1", 10);
+      let solved = parseInt(localStorage.getItem("mgpt_solved") || "0", 10);
+
+      if (lastDate && lastDate !== today) {
+        const diffDays = Math.round((new Date(today) - new Date(lastDate)) / 86400000);
+        streak = (diffDays === 1) ? streak + 1 : 1;
+        solved = 0;
+      }
+      localStorage.setItem("mgpt_last_date", today);
+      localStorage.setItem("mgpt_streak", streak);
+      localStorage.setItem("mgpt_solved", solved);
+      renderStreak(streak, solved);
+    }
+
+    function incrementSolved() {
+      let streak = parseInt(localStorage.getItem("mgpt_streak") || "1", 10);
+      let solved = parseInt(localStorage.getItem("mgpt_solved") || "0", 10) + 1;
+      localStorage.setItem("mgpt_solved", solved);
+      renderStreak(streak, solved);
+    }
+
+    function renderStreak(streak, solved) {
+      document.getElementById("streakText").textContent = `🔥 ${streak} Day Streak`;
+      document.getElementById("solvedText").textContent = `✅ ${solved}/20 Today`;
+    }
+
+    /* 3. Difficulty Level Selector */
+    function setLevel(lvl) {
+      selectedLevel = lvl;
+      document.getElementById("lvlEasy").classList.toggle("active", lvl === "easy");
+      document.getElementById("lvlStandard").classList.toggle("active", lvl === "standard");
+      document.getElementById("lvlHard").classList.toggle("active", lvl === "hard");
+    }
+
+    /* 4. Built-in Web Audio Focus Sounds (Rain / Cafe) */
+    let audioCtx = null;
+    let noiseNode = null;
+
+    function stopSound() {
+      if (noiseNode) {
+        try { noiseNode.stop(); } catch (e) {}
+        noiseNode.disconnect();
+        noiseNode = null;
+      }
+    }
+
+    function setSound(type) {
+      document.getElementById("sndRain").classList.toggle("active", type === "rain");
+      document.getElementById("sndCafe").classList.toggle("active", type === "cafe");
+      document.getElementById("sndOff").classList.toggle("active", type === "off");
+      stopSound();
+      if (type === "off") return;
+
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const bufferSize = audioCtx.sampleRate * 3;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = data[i];
+        data[i] *= (type === "rain" ? 2.2 : 1.5);
+      }
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = type === "rain" ? "bandpass" : "lowpass";
+      filter.frequency.value = type === "rain" ? 900 : 320;
+
+      const gain = audioCtx.createGain();
+      gain.gain.value = type === "rain" ? 0.14 : 0.18;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      src.start();
+      noiseNode = src;
+    }
 
     function setModel(model) {
       selectedModel = model;
@@ -360,11 +525,6 @@
       teluguEnabled = !teluguEnabled;
       const el = document.getElementById("teluguToggle");
       el.textContent = teluguEnabled ? "🗣️ Telugu Logic: ON" : "🗣️ Telugu Logic: OFF";
-    }
-
-    function useSample(text) {
-      document.getElementById("msgInput").value = text;
-      document.getElementById("msgInput").focus();
     }
 
     function handleImage(e) {
@@ -390,7 +550,7 @@
       document.getElementById("chatBox").innerHTML = `
         <div class="welcome" id="welcomeCard">
           <h3>✨ Started a New Session</h3>
-          <p style="color:var(--muted); font-size:13px;">Enter a maths question or pick a quick prompt above.</p>
+          <p style="color:var(--muted); font-size:13px;">Enter a maths question or upload a PDF/image to begin.</p>
         </div>`;
       loadSessions();
     }
@@ -451,14 +611,20 @@
 
     async function sendMessage() {
       const input = document.getElementById("msgInput");
-      let text = input.value.trim();
-      if (!text && !attachedImage && currentMode === "solve") return;
+      let rawText = input.value.trim();
+      if (!rawText && !attachedImage && currentMode === "solve") return;
 
-      if (teluguEnabled && text && !text.toLowerCase().includes("telugu")) {
-        text = text + " (telugu lo cheppu)";
+      let textToSend = rawText;
+      if (selectedLevel === "easy" && textToSend) {
+        textToSend += " [Level: Easy — explain every tiny algebra step very simply]";
+      } else if (selectedLevel === "hard" && textToSend) {
+        textToSend += " [Level: Hard GATE/FAT — include deeper exam-level rigor and edge cases]";
+      }
+      if (teluguEnabled && textToSend && !textToSend.toLowerCase().includes("telugu")) {
+        textToSend += " (telugu lo cheppu)";
       }
 
-      appendMessage("Student", text || `[${currentMode.toUpperCase()} Image]`);
+      appendMessage("Student", rawText || `[${currentMode.toUpperCase()} Image]`);
       input.value = "";
       const imgToSend = attachedImage;
       clearImage();
@@ -470,7 +636,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            message: text,
+            message: textToSend,
             image: imgToSend,
             mode: currentMode,
             model: selectedModel,
@@ -483,6 +649,7 @@
         highlightFinalAnswerBox(body);
         const tag = loadingEl.querySelector(".model-tag");
         if (tag && data.used_model) tag.textContent = data.used_model;
+        incrementSolved();
         loadSessions();
       } catch (err) {
         loadingEl.querySelector(".msg-body").textContent = "Network error: " + err.message;
@@ -570,6 +737,8 @@
       window.open(`/sessions/${currentSession}/export`, "_blank");
     }
 
+    initStreak();
+    updateTimerUI();
     refreshPDFStatus();
     loadSessions();
   </script>
