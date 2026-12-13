@@ -139,6 +139,41 @@
     }
     textarea:focus { border-color: var(--accent); }
     .preview-bar { font-size: 12px; color: var(--accent-2); display: none; align-items: center; gap: 8px; }
+
+    /* Mobile Responsive Layout */
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      .sidebar {
+        width: 100%;
+        max-height: 22vh;
+        overflow-y: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .sessions {
+        max-height: 70px;
+      }
+      .main {
+        flex: 1;
+        min-height: 0;
+      }
+      .topbar, .hero-bar, .composer {
+        padding: 8px 10px;
+      }
+      .chat-box {
+        padding: 10px;
+      }
+      textarea {
+        min-height: 40px;
+        font-size: 13px;
+      }
+    }
   </style>
 </head>
 <body>
