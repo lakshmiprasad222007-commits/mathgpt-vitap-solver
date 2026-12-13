@@ -110,13 +110,13 @@ def clean_latex(text):
     text = re.sub(r"bar\{([^{}]+)\}", r"\1_bar", text)
 
     for k, v in {
+        "y_c": "CF", "Y_c": "CF", "y_p": "PI", "Y_p": "PI",
         "C_1": "C₁", "C_2": "C₂", "C_3": "C₃",
         "^-1": "⁻¹", "^0": "⁰", "^2": "²", "^3": "³", "^4": "⁴",
         "^5": "⁵", "^6": "⁶", "^7": "⁷", "^8": "⁸", "^9": "⁹", "^n": "ⁿ"
     }.items():
         text = text.replace(k, v)
 
-    # Remove only "5th" / class / grade / school / kid / child words without touching "BABY-STEP"
     text = re.sub(r"\b5th[- ]?(class|grade|standard)?\b", "", text, flags=re.IGNORECASE)
     text = re.sub(r"\b(1st|2nd|3rd|4th|6th|7th|8th|9th|10th)[- ]?(class|grade|standard)\b", "", text, flags=re.IGNORECASE)
     text = re.sub(r"\b(school|kid|kids|child|children)\b", "", text, flags=re.IGNORECASE)
@@ -232,7 +232,7 @@ def build_diagram_data_uri(question_text, reply_text):
         plt.savefig(buf, format="png", dpi=150)
         plt.close(fig)
         b64_img = base64.b64encode(buf.getvalue()).decode("utf-8")
-        return f"![Visual Diagram](data:image/png;base64,{b64_img})"
+        return f'<img src="data:image/png;base64,{b64_img}" alt="Visual Diagram" style="max-width:100%;height:auto;border:1px solid #d9a46c;border-radius:10px;display:block;margin:8px 0;" />'
     except Exception:
         plt.close(fig)
         return _build_svg_diagram(q_low)
@@ -247,7 +247,7 @@ Rules:
 3. VIT-AP exam methods only: Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
 4. STRUCTURE & STYLE RULES:
    - FORMULAS USED IN THIS SUM: Include a neat Markdown table showing Tag, Formula Name, and Exact Formula for the sum.
-   - PART A: BABY-STEP SOLUTION (FOR LEARNING): Explain in ultra-simple, crystal-clear everyday action steps with tiny numbers so anyone grasps every move immediately. Do NOT write "5th" anywhere.
+   - PART A: BABY-STEP SOLUTION (FOR LEARNING): Explain in ultra-simple, crystal-clear everyday action steps with tiny numbers so anyone grasps every move immediately. STRICTLY NO THEORY WORDS in Part A — do NOT write "auxiliary equation", "complementary function", "particular integral", "failure rule", "5th", "4th", "2nd", "class", "grade", "school", "kid", or "child". Talk only about simple everyday actions and numbers!
    - PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS): Show ONLY clean exam problem-solving steps in plain math without extra theory talk.
    - FINAL ANSWER IN SPECIAL BOX: Put the final answer inside a dedicated special box blockquote at the end.
    - If the student asks for Telugu ("telugu lo cheppu" / "explain in telugu"), write Part A in easy Telugu-English mix while keeping Part B clean exam steps.
@@ -272,10 +272,10 @@ Hi! I'm your AI Mathematics Assistant. Let's solve this step by step.
 
 ### ⚡ PART A: BABY-STEP SOLUTION (FOR LEARNING)
 - **Step 1:**
-  <super-easy step 1 explanation>
+  <super-easy action step 1 without theory jargon>
   <equation line>
 - **Step 2:**
-  <super-easy step 2 explanation>
+  <super-easy action step 2 without theory jargon>
   <equation line>
 
 ### 📝🔥 PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS)
@@ -506,13 +506,16 @@ def chat():
 
         reply = clean_latex(reply)
         if is_solver:
-            img_md = build_diagram_data_uri(q_text, reply)
-            if img_md:
-                marker = "### ⚡ PART A: BABY-STEP SOLUTION (FOR LEARNING)"
-                if marker in reply:
-                    reply = reply.replace(marker, f"{img_md}\n\n{marker}", 1)
-                else:
-                    reply = f"{reply}\n\n{img_md}"
+            img_tag = build_diagram_data_uri(q_text, reply)
+            if img_tag:
+                updated, count = re.subn(
+                    r"(###\s*[^\n]*VISUAL DIAGRAM[^\n]*\n)",
+                    r"\1\n" + img_tag + "\n\n",
+                    reply,
+                    count=1,
+                    flags=re.IGNORECASE
+                )
+                reply = updated if count > 0 else f"{reply}\n\n{img_tag}"
 
         user_log = user_message or f"[{mode.upper()} Request]"
         ensure_session(session_id, user_log)
