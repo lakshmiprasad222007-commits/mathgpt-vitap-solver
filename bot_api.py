@@ -245,16 +245,22 @@ def chat():
             contents.append(Image.open(BytesIO(base64.b64decode(raw_b64))))
  reply = None
 for attempt in range(3):
-    try:
-        reply = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=contents,
-            config=types.GenerateContentConfig(
-                max_output_tokens=8192,
-                thinking_config=types.ThinkingConfig(thinking_budget=0)
-            )
-        ).text
-        break
+                    try:
+                        # <--- IKKADA PASTE CHEYI --->
+                        ocr = client.models.generate_content(
+                            model="gemini-2.5-flash",
+                            contents=[
+                                types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
+                                f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
+                            ],
+                            config=types.GenerateContentConfig(
+                                max_output_tokens=4096,
+                                thinking_config=types.ThinkingConfig(thinking_budget=0)
+                            )
+                        )
+                        # <--- PASTE END --->
+                        page_text = (ocr.text or "").strip()
+                        break
     except Exception as err:
         if "503" in str(err) and attempt < 2:
             time.sleep(2 * (attempt + 1))
