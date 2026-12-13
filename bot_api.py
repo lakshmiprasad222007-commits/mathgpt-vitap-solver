@@ -237,7 +237,7 @@ def upload_pdf():
                 for attempt in range(3):
                     try:
                         ocr = client.models.generate_content(
-                            model="gemini-2.5-flash",
+                            model="gemini-3.5-flash-lite",
                             contents=[
                                 types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
                                 f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
@@ -345,3 +345,4 @@ def chat():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
+
