@@ -29,15 +29,20 @@ DB_FILE = "maths_sessions.db"
 PDF_KNOWLEDGE = ""
 PDF_FILENAME = ""
 
-def generate_with_fallback(contents, model_choice="flash"):
+def generate_with_fallback(contents, model_choice="flash", max_tokens=2400):
     model_list = LITE_MODELS if model_choice == "flash-lite" else FLASH_MODELS
     last_err = None
+    cfg = types.GenerateContentConfig(
+        max_output_tokens=max_tokens,
+        temperature=0.25
+    )
     for model_name, label in model_list:
         for attempt in range(2):
             try:
                 response = client.models.generate_content(
                     model=model_name,
-                    contents=contents
+                    contents=contents,
+                    config=cfg
                 )
                 return (response.text or ""), label
             except Exception as err:
@@ -47,7 +52,7 @@ def generate_with_fallback(contents, model_choice="flash"):
                     break
                 if "503" in err_str or "UNAVAILABLE" in err_str:
                     if attempt == 0:
-                        time.sleep(2)
+                        time.sleep(0.4)
                         continue
                     break
                 raise
@@ -78,14 +83,14 @@ def save_message_to_db(session_id, role, message):
     conn.commit()
     conn.close()
 
-def get_session_context(session_id, limit=6):
+def get_session_context(session_id, limit=4):
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
     c.execute("SELECT role, message FROM messages WHERE session_id = ? ORDER BY id DESC LIMIT ?", (session_id, limit))
     rows = c.fetchall()
     conn.close()
     rows.reverse()
-    return [f"{r[0]}: {r[1][:1200]}" for r in rows]
+    return [f"{r[0]}: {r[1][:500]}" for r in rows]
 
 def clean_latex(text):
     if not text:
@@ -145,7 +150,7 @@ def clean_latex(text):
 
 init_db()
 
-SOLVER_PROMPT = r"""You are MathGPT, a clear, accurate Smart Maths Tutor for students. Prioritize uploaded PDF methods and formulas if provided.
+SOLVER_PROMPT = r"""You are MathGPT, a clear, accurate Smart Maths Tutor for students. Prioritize uploaded PDF methods and formulas if provided. Be concise, crisp, and fast.
 Rules:
 1. Only answer Mathematics or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
 1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain normal math.
@@ -314,7 +319,7 @@ def upload_pdf():
                 page_text, _ = generate_with_fallback([
                     types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
                     f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
-                ], model_choice="flash-lite")
+                ], model_choice="flash-lite", max_tokens=1500)
                 page_text = page_text.strip()
                 if page_text:
                     extracted_pages.append(f"--- Page {i + 1} ---\n{page_text}")
@@ -323,7 +328,7 @@ def upload_pdf():
         if not full_text:
             return jsonify({"status": "error", "message": "Could not read content from this PDF."}), 400
 
-        PDF_KNOWLEDGE = clean_latex(full_text[:40000])
+        PDF_KNOWLEDGE = clean_latex(full_text[:30000])
         PDF_FILENAME = file.filename
         return jsonify({
             "status": "success",
@@ -352,11 +357,11 @@ def chat():
     if not user_message and not image_data and mode == "solve":
         return jsonify({"reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "⚡ Flash"})
     try:
-        recent = get_session_context(session_id, limit=6)
-        history_text = ("Previous Conversation Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
-        rag_context = f"Reference Notes/Syllabus PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
+        recent = get_session_context(session_id, limit=4)
+        history_text = ("Recent Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
+        rag_context = f"Reference Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE[:15000]}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
         prompts = {
-            "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a comprehensive Exam Formula Cheat-Sheet."),
+            "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a concise Exam Formula Cheat-Sheet."),
             "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart Maths Exam Revision Study Plan."),
             "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question Maths MCQ quiz."),
             "verify": (VERIFY_PROMPT, user_message or "Check my handwritten solution in this image and point out any mistakes."),
@@ -374,15 +379,18 @@ def chat():
         else:
             inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem shown in this image step-by-step.")
 
+        is_batch = any(w in low_msg for w in ["continue", "next", "questions", "problems", "all sums", "part b"])
+        max_out = 4096 if is_batch else 2200
+
         contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
         if image_data:
             raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
             img = Image.open(BytesIO(base64.b64decode(raw_b64))).convert("RGB")
             img_buf = BytesIO()
-            img.save(img_buf, format="JPEG")
+            img.save(img_buf, format="JPEG", quality=80)
             contents.append(types.Part.from_bytes(data=img_buf.getvalue(), mime_type="image/jpeg"))
 
-        raw_reply, used_model = generate_with_fallback(contents, model_choice=model_choice)
+        raw_reply, used_model = generate_with_fallback(contents, model_choice=model_choice, max_tokens=max_out)
         reply = clean_latex(raw_reply)
         user_log = user_message or f"[{mode.upper()} Request]"
         ensure_session(session_id, user_log)
