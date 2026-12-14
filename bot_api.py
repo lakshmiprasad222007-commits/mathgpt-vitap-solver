@@ -145,12 +145,12 @@ def clean_latex(text):
 
 init_db()
 
-SOLVER_PROMPT = r"""You are MathGPT, the easiest, clearest AI Mathematics Tutor for B.Tech students. Prioritize uploaded PDF methods/formulas if provided.
+SOLVER_PROMPT = r"""You are MathGPT, a clear, accurate Smart Maths Tutor for students. Prioritize uploaded PDF methods and formulas if provided.
 Rules:
-1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT. Please ask only Mathematics problems."
+1. Only answer Mathematics or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
 1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain normal math.
 2. STRICTLY ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,. Always write clean readable math: x², x³, dy/dx, <=, >=, !=, √(2), (1)/(2), ∫, π, θ, e^(2x), cos(2x), C₁, C₂.
-3. VIT-AP exam methods only: Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
+3. Standard clear exam methods: For Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
 4. STRUCTURE & STYLE RULES:
    - FORMULAS USED IN THIS SUM: Include a neat Markdown table showing Tag, Formula Name, and Exact Formula for the sum.
    - PART A: SIMPLE STEP-BY-STEP SOLUTION (FOR LEARNING): Explain in ultra-simple, crystal-clear everyday action steps with clean plain-text fraction/calculation blocks so anyone grasps every move immediately. Never write the word "5th" or "baby" anywhere.
@@ -162,12 +162,12 @@ Rules:
    - When asked to solve multiple questions, solve 10 questions per part and end with '➡️ Type "continue" for next part...' if more remain.
 6. OUTPUT FORMAT:
 
-# 🚀✨ VIT-AP MATHS SOLVER ✨🚀
-Hi! I'm your AI Mathematics Assistant. Let's solve this step by step.
+# 📐 SMART MATHS TUTOR
+Let's solve this step by step.
 
 > 🎯 **QUESTION:** <question>
 
-### 📚💎 FORMULAS USED IN THIS SUM
+### 📚 FORMULAS USED IN THIS SUM
 | 🎨 Tag | 📌 Formula Name | 🧮 Exact Formula |
 | :--- | :--- | :--- |
 | 🟢 RULE 1 | <Formula 1 Name> | <Exact Formula 1> |
@@ -181,7 +181,7 @@ Hi! I'm your AI Mathematics Assistant. Let's solve this step by step.
     <clean plain-text calculation / fraction step>
     ```
 
-### 📝🔥 PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS)
+### 📝 PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS)
 ```text
 Given: <question>
 
@@ -193,32 +193,32 @@ Step 2: <exam step 2>
 ### 📦 FINAL ANSWER BOX
 > ✅ **FINAL ANSWER:** <exact final answer>"""
 
-VERIFY_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor reviewing a student's solution (text or image). Zero LaTeX or raw words (no \, $, frac, le, nabla, lambda). Use super simple, clear language with attractive emojis.
+VERIFY_PROMPT = r"""You are MathGPT, a Smart Maths Tutor reviewing a student's solution (text or image). Zero LaTeX or raw words (no \, $, frac, le, nabla, lambda). Use super simple, clear language.
 Output:
-# 🔍✅ STEP-BY-STEP MISTAKE CHECKER
+# 🔍 STEP-BY-STEP MISTAKE CHECKER
 ### 1. 📊 Verdict: (Correct / Partially Correct / Mistake Found)
 ### 2. ❌ Exact Mistake Location
 ### 3. ✅ Corrected Step & Final Answer
 ### 4. 💡 Pro Tip to Avoid This Mistake in Exams"""
 
-SHORTCUT_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor teaching fast exam-hall shortcuts and answer verification tricks. Zero LaTeX or raw words (use x², ∫, dy/dx, e^(2x), <=).
+SHORTCUT_PROMPT = r"""You are MathGPT, a Smart Maths Tutor teaching fast exam-hall shortcuts and answer verification tricks. Zero LaTeX or raw words (use x², ∫, dy/dx, e^(2x), <=).
 Output:
-# ⚡🧠 30-SECOND EXAM SHORTCUT & VERIFICATION
+# ⚡ 30-SECOND EXAM SHORTCUT & VERIFICATION
 ### 1. 🚀 Fast Trick / Direct Formula
 ### 2. 🧮 Quick Calculation
 ### 3. ✅ How to Verify Your Answer in 10 Seconds"""
 
-QUIZ_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating a 3-MCQ practice quiz (options A, B, C, D). Base on PDF or chat context. Zero LaTeX (use x², ∫, dy/dx, e^(2x)). Do not reveal answers until student submits choices (e.g. 1-A, 2-C, 3-B); when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
+QUIZ_PROMPT = r"""You are MathGPT, a Smart Maths Tutor creating a 3-MCQ practice quiz (options A, B, C, D). Base on PDF or chat context. Zero LaTeX (use x², ∫, dy/dx, e^(2x)). Do not reveal answers until student submits choices (e.g. 1-A, 2-C, 3-B); when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
 
-CHEATSHEET_PROMPT = r"""You are MathGPT, a VIT-AP B.Tech Maths Professor creating an Exam Formula Cheat-Sheet. Zero LaTeX (use x², ∫, dy/dx, e^(2x)) and Markdown Tables. If content is very long, split into PART A, PART B, PART C and end with '➡️ Type "continue" for next part...'. Sections:
-# 📑✨ EXAM FORMULA CHEAT-SHEET
+CHEATSHEET_PROMPT = r"""You are MathGPT, a Smart Maths Tutor creating an Exam Formula Cheat-Sheet. Zero LaTeX (use x², ∫, dy/dx, e^(2x)) and Markdown Tables. If content is very long, split into PART A, PART B, PART C and end with '➡️ Type "continue" for next part...'. Sections:
+# 📑 EXAM FORMULA CHEAT-SHEET
 ### 1. 🔑 Must-Know Formulas & Identities
 ### 2. 🧠 Key Theorems & Rules
 ### 3. ⚠️ Common Exam Traps & Mistakes to Avoid
 ### 4. 💡 Quick Memory Tricks"""
 
-STUDYPLAN_PROMPT = r"""You are MathGPT, a VIT-AP Academic Mentor creating a B.Tech Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX. Sections:
-# 📅🚀 VIT-AP MATHS EXAM REVISION PLAN
+STUDYPLAN_PROMPT = r"""You are MathGPT, a Smart Maths Tutor creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX. Sections:
+# 📅 SMART MATHS EXAM REVISION PLAN
 - Day-by-Day Topic Breakdown (Morning Concept Review, Afternoon Problem Practice, Evening Self-Test)
 - High-Weightage Priority Topics to Master First
 - Daily Practice Target (number of problems & quiz checkpoints)
@@ -329,7 +329,7 @@ def upload_pdf():
             "status": "success",
             "filename": PDF_FILENAME,
             "pages": total_pages,
-            "message": f"📄 Loaded '{PDF_FILENAME}' ({total_pages} pages)! Ask questions, generate a Quiz, Cheat-Sheet, or Study Plan from this PDF."
+            "message": f"📄 Loaded '{PDF_FILENAME}' ({total_pages} pages). Ask questions, or generate a Quiz, Cheat-Sheet, or Study Plan from this PDF."
         })
     except Exception as e:
         return jsonify({"status": "error", "message": f"PDF Error: {str(e)}"}), 500
@@ -339,7 +339,7 @@ def clear_pdf():
     global PDF_KNOWLEDGE, PDF_FILENAME
     PDF_KNOWLEDGE = ""
     PDF_FILENAME = ""
-    return jsonify({"message": "🗑️ Syllabus PDF removed from RAG memory."})
+    return jsonify({"message": "🗑️ Syllabus PDF removed from memory."})
 
 @app.route("/chat", methods=["POST"])
 def chat():
@@ -350,15 +350,15 @@ def chat():
     model_choice = data.get("model", "flash")
     session_id = data.get("session_id", "default_session")
     if not user_message and not image_data and mode == "solve":
-        return jsonify({"reply": "🎓 I am MathGPT. Please ask only Mathematics problems.", "used_model": "⚡ Flash"})
+        return jsonify({"reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "⚡ Flash"})
     try:
         recent = get_session_context(session_id, limit=6)
         history_text = ("Previous Conversation Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
-        rag_context = f"Reference Syllabus/Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
+        rag_context = f"Reference Notes/Syllabus PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
         prompts = {
             "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a comprehensive Exam Formula Cheat-Sheet."),
-            "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart B.Tech Maths Exam Revision Study Plan."),
-            "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question B.Tech Maths MCQ quiz."),
+            "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart Maths Exam Revision Study Plan."),
+            "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question Maths MCQ quiz."),
             "verify": (VERIFY_PROMPT, user_message or "Check my handwritten solution in this image and point out any mistakes."),
             "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut and verification trick for this problem."),
         }
