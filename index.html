@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MathGPT • VIT-AP Engineering Maths Solver</title>
+  <title>MathGPT • Smart Maths Tutor</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     :root {
       --bg: #120d0a;
       --panel: #1b140f;
       --card: #251b14;
-      --border: rgba(217, 164, 108, 0.24);
+      --border: rgba(217, 164, 108, 0.22);
       --text: #fbf4eb;
       --muted: #cbb59c;
       --accent: #b87a3d;
@@ -31,123 +31,120 @@
       --muted: #6b533e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); display: flex; height: 100dvh; overflow: hidden; }
+    body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 
-    .sidebar {
-      width: 280px; background: var(--panel); border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; padding: 14px; gap: 10px;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 4px; }
-    .brand-logo {
-      width: 38px; height: 38px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid; place-items: center; font-weight: 800; color: #160f09; font-size: 18px;
-    }
-    .brand h1 { font-size: 16px; color: var(--accent-2); }
-    .brand p { font-size: 11px; color: var(--muted); }
-    .btn {
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
-      padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 13px;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s;
-      white-space: nowrap;
-    }
-    .btn:hover { border-color: var(--accent-2); transform: translateY(-1px); }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #160f09; border: none; font-weight: 700;
-    }
-    .search-box {
-      width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text); font-size: 13px; outline: none;
-    }
-    .search-box:focus { border-color: var(--accent-2); }
-    .sessions { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 70px; }
-    .session-item {
-      padding: 9px 10px; border-radius: 10px; background: var(--card); border: 1px solid transparent;
-      cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 13px;
-    }
-    .session-item.active { border-color: var(--accent-2); background: rgba(200, 141, 85, 0.16); }
-    .session-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 185px; }
-    .del-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; }
-    .del-btn:hover { color: #f87171; }
-
-    .sidebar-features {
-      border-top: 1px solid var(--border); padding-top: 8px;
-      display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto;
-    }
-    .sidebar-features-title {
-      font-size: 11px; font-weight: 700; color: var(--accent-2); letter-spacing: 0.4px;
-    }
-    .side-feat-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px;
-    }
-    .side-feat-card h4 { font-size: 11.5px; color: var(--accent-2); margin-bottom: 2px; }
-    .side-feat-card p { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
-
-    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    /* Clean Mobile-First Top Bar */
     .topbar {
-      padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      height: 54px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
     }
-    .status-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .badge {
-      padding: 5px 10px; border-radius: 999px; font-size: 12px;
-      background: var(--card); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+    .top-left, .top-right { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 17px; cursor: pointer;
+      display: grid; place-items: center; transition: 0.15s;
     }
-    .badge.active { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
+    .icon-btn:hover { border-color: var(--accent-2); }
+    .brand-title {
+      display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 15px; color: var(--accent-2);
+    }
+    .brand-dot {
+      width: 26px; height: 26px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #160f09; display: grid; place-items: center; font-size: 14px; font-weight: 900;
+    }
+    .brand-sub { font-size: 11px; color: var(--muted); font-weight: 500; }
 
     .model-switch {
       display: inline-flex; background: var(--card); border: 1px solid var(--border);
-      border-radius: 999px; padding: 3px; gap: 3px;
+      border-radius: 999px; padding: 2px; gap: 2px;
     }
     .model-pill {
       border: none; background: transparent; color: var(--muted);
-      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
       cursor: pointer; transition: 0.15s; white-space: nowrap;
     }
     .model-pill.active {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #160f09;
     }
+    .new-btn {
+      border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #160f09; cursor: pointer; white-space: nowrap;
+    }
 
-    /* 4-in-1 Study Studio Bar */
-    .study-bar {
-      padding: 8px 18px; background: var(--card); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    /* Slide-Out Drawer & Backdrop */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 40;
+      opacity: 0; pointer-events: none; transition: 0.2s;
     }
-    .studio-widget {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 999px; padding: 4px 10px; font-size: 12px; white-space: nowrap;
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-width: 86vw;
+      background: var(--panel); border-right: 1px solid var(--border); z-index: 50;
+      transform: translateX(-100%); transition: transform 0.22s ease;
+      display: flex; flex-direction: column; padding: 14px; gap: 10px; overflow-y: auto;
     }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .drawer-section {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .sec-label { font-size: 11px; font-weight: 700; color: var(--accent-2); letter-spacing: 0.4px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; }
+    .pill-group { display: flex; gap: 5px; flex-wrap: wrap; }
     .mini-btn {
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
-      padding: 2px 8px; border-radius: 999px; font-size: 11px; cursor: pointer; transition: 0.15s;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text);
+      padding: 4px 9px; border-radius: 999px; font-size: 11.5px; cursor: pointer; transition: 0.15s;
     }
     .mini-btn:hover { border-color: var(--accent-2); color: var(--accent-2); }
     .mini-btn.active {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #160f09; border-color: var(--accent-2); font-weight: 700;
     }
-    .timer-display { font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }
+    .timer-num { font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; font-size: 14px; }
 
-    .chat-box { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-height: 120px; }
-    .welcome {
-      max-width: 820px; margin: auto; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 16px; padding: 22px; display: grid; gap: 10px;
+    .search-box {
+      width: 100%; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--text); font-size: 12.5px; outline: none;
     }
-    .welcome h2 { color: var(--accent-2); }
+    .sessions { display: flex; flex-direction: column; gap: 5px; max-height: 180px; overflow-y: auto; }
+    .session-item {
+      padding: 7px 9px; border-radius: 8px; background: var(--panel); border: 1px solid transparent;
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 12.5px;
+    }
+    .session-item.active { border-color: var(--accent-2); }
+    .session-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 195px; }
+    .del-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; }
+
+    /* Main Workspace */
+    .chat-box { flex: 1; overflow-y: auto; padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; }
+    .empty-state {
+      max-width: 620px; width: 100%; margin: auto; text-align: center;
+      padding: 20px 14px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .empty-state h2 { font-size: 20px; color: var(--text); font-weight: 700; }
+    .empty-state p { font-size: 13px; color: var(--muted); }
+    .quick-pills { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+    .q-pill {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 12px; cursor: pointer;
+    }
+    .q-pill:hover { border-color: var(--accent-2); color: var(--accent-2); }
 
     .msg {
-      max-width: 880px; width: 100%; margin: 0 auto; padding: 14px 16px;
+      max-width: 860px; width: 100%; margin: 0 auto; padding: 14px 16px;
       border-radius: 14px; border: 1px solid var(--border); line-height: 1.55; font-size: 14px;
-      position: relative;
     }
-    .msg.user { background: rgba(184, 122, 61, 0.2); border-color: rgba(224, 170, 107, 0.48); }
-
+    .msg.user { background: rgba(184, 122, 61, 0.2); border-color: rgba(224, 170, 107, 0.45); }
     .msg.bot {
       background: var(--ans-bg); color: var(--ans-text);
-      border: 2px solid var(--accent-2); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      border: 2px solid var(--accent-2); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
     }
     .msg-head {
       display: flex; justify-content: space-between; align-items: center;
@@ -163,209 +160,231 @@
       border: 1px solid var(--border); background: var(--card); color: var(--text);
       padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 11px;
     }
-    .msg.bot .copy-btn {
-      background: var(--ans-soft); color: var(--ans-text); border-color: var(--ans-border);
-    }
-    .msg.bot .copy-btn:hover { border-color: var(--accent); }
+    .msg.bot .copy-btn { background: var(--ans-soft); color: var(--ans-text); border-color: var(--ans-border); }
 
-    .msg.bot h1, .msg.bot h2, .msg.bot h3, .msg.bot h4 {
-      margin: 12px 0 6px 0; color: #7c420e; line-height: 1.35;
-    }
-    .msg.bot hr { border: none; border-top: 1px solid var(--ans-border); margin: 10px 0; }
+    .msg.bot h1, .msg.bot h2, .msg.bot h3, .msg.bot h4 { margin: 12px 0 6px 0; color: #7c420e; }
     .msg.bot ul, .msg.bot ol { padding-left: 20px; margin: 6px 0 10px 0; }
     .msg.bot li { margin: 4px 0; }
     .msg.bot table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
-    .msg.bot th, .msg.bot td { border: 1px solid var(--ans-border); padding: 7px 10px; text-align: left; color: var(--ans-text); }
+    .msg.bot th, .msg.bot td { border: 1px solid var(--ans-border); padding: 7px 10px; text-align: left; }
     .msg.bot th { background: #f3e8da; }
     .msg.bot blockquote {
-      border-left: 3px solid #b87a3d; background: #faf5ef; color: var(--ans-text);
-      padding: 8px 12px; margin: 8px 0; border-radius: 0 8px 8px 0;
+      border-left: 3px solid #b87a3d; background: #faf5ef; padding: 8px 12px; margin: 8px 0; border-radius: 0 8px 8px 0;
     }
     .msg.bot .final-answer-box {
-      margin-top: 12px; padding: 16px 20px; border-radius: 14px;
+      margin-top: 12px; padding: 14px 18px; border-radius: 12px;
       border: 2.5px solid #9c5b1c;
       background: linear-gradient(135deg, #fff6e8 0%, #f5e2c6 100%);
-      color: #1a0f07; font-size: 17.5px; font-weight: 800; letter-spacing: 0.2px;
-      box-shadow: 0 4px 14px rgba(156, 91, 28, 0.16);
+      color: #1a0f07; font-size: 16.5px; font-weight: 800;
     }
     .msg.bot pre, .msg.bot code { background: #f3e8da; color: var(--ans-text); border-radius: 6px; padding: 2px 5px; font-size: 13px; }
 
+    /* Clean Bottom Composer */
     .composer {
-      padding: 12px 18px; background: var(--panel); border-top: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
     }
-    .mode-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .mode-btn {
-      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--card); color: var(--muted); cursor: pointer; font-size: 12px; white-space: nowrap;
+    .attach-banner {
+      max-width: 860px; width: 100%; margin: 0 auto; font-size: 12px; color: var(--accent-2);
+      display: none; align-items: center; justify-content: space-between;
+      background: var(--card); padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
     }
-    .mode-btn.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #160f09; border-color: var(--accent-2); font-weight: 700;
+    .input-shell {
+      max-width: 860px; width: 100%; margin: 0 auto;
+      display: flex; align-items: flex-end; gap: 7px; position: relative;
     }
-    .input-row { display: flex; gap: 8px; align-items: flex-end; }
+    .plus-btn {
+      width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--accent-2); font-size: 20px; font-weight: 700;
+      cursor: pointer; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .attach-menu {
+      position: absolute; bottom: 48px; left: 0; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+      display: none; flex-direction: column; gap: 4px; z-index: 30;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .attach-menu.open { display: flex; }
+    .attach-opt {
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; cursor: pointer;
+      color: var(--text); white-space: nowrap; display: flex; align-items: center; gap: 7px;
+    }
+    .attach-opt:hover { background: var(--card); }
+
+    .mode-select {
+      height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--accent-2); font-size: 12px; font-weight: 700;
+      outline: none; cursor: pointer; flex-shrink: 0;
+    }
     textarea {
-      flex: 1; min-height: 46px; max-height: 120px; padding: 11px 13px;
+      flex: 1; min-height: 40px; max-height: 110px; padding: 9px 12px;
       border-radius: 12px; border: 1px solid var(--border); background: var(--card);
-      color: var(--text); font-size: 14px; resize: vertical; outline: none;
+      color: var(--text); font-size: 14px; resize: none; outline: none; line-height: 1.4;
     }
     textarea:focus { border-color: var(--accent-2); }
-    .preview-bar { font-size: 12px; color: var(--accent-2); display: none; align-items: center; gap: 8px; }
+    .send-btn {
+      height: 40px; padding: 0 15px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #160f09; font-weight: 800; font-size: 13px; cursor: pointer; flex-shrink: 0;
+    }
 
-    @media (max-width: 768px) {
-      body { flex-direction: column; height: 100dvh; overflow: hidden; }
-      .sidebar {
-        width: 100%; flex-direction: row; align-items: center; max-height: 54px;
-        overflow-x: auto; overflow-y: hidden; border-right: none;
-        border-bottom: 1px solid var(--border); padding: 6px 10px; gap: 8px;
-      }
-      .brand p, .search-box, .sessions, .sidebar-features { display: none; }
-      .brand { padding: 0; gap: 6px; }
-      .brand-logo { width: 30px; height: 30px; font-size: 15px; }
-      .brand h1 { font-size: 13px; white-space: nowrap; }
-      .sidebar .btn { padding: 6px 9px; font-size: 11px; }
-      .main { flex: 1; min-height: 0; }
-      .topbar { padding: 6px 10px; flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
-      .status-row { flex-wrap: nowrap; gap: 6px; }
-      .topbar .btn, .badge, .model-pill { padding: 4px 8px !important; font-size: 11px !important; }
-      .study-bar { padding: 6px 10px; flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
-      .studio-widget { padding: 3px 8px; font-size: 11px; }
-      .chat-box { flex: 1; padding: 12px 10px; gap: 10px; }
-      .msg { padding: 12px; font-size: 13.5px; }
-      .msg.bot .final-answer-box { font-size: 15.5px; padding: 12px 14px; }
-      .composer { padding: 7px 10px; gap: 6px; }
-      .mode-row { flex-wrap: nowrap; overflow-x: auto; gap: 5px; padding-bottom: 2px; }
-      .mode-btn, .composer .btn { padding: 4px 8px !important; font-size: 11px !important; }
-      textarea { min-height: 38px; max-height: 75px; padding: 8px 10px; font-size: 13px; }
+    @media (max-width: 600px) {
+      .brand-sub { display: none; }
+      .mode-select { max-width: 96px; padding: 0 6px; font-size: 11.5px; }
+      .send-btn { padding: 0 12px; }
     }
   </style>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-logo">π</div>
-      <div>
-        <h1>MathGPT VIT-AP</h1>
-        <p>B.Tech Maths Tutor & RAG</p>
-      </div>
-    </div>
-    <button class="btn btn-primary" onclick="newChat()">+ New Chat</button>
-    <input class="search-box" id="searchInput" placeholder="🔍 Search chat history..." oninput="searchSessions()" />
-    <div class="sessions" id="sessionList"></div>
 
-    <div class="sidebar-features">
-      <div class="sidebar-features-title">✨ FEATURES</div>
-      <div class="side-feat-card">
-        <h4>⚡ Flash & Flash-Lite Engine</h4>
-        <p>Switch between Flash and Flash-Lite anytime with automatic limit fallback.</p>
-      </div>
-      <div class="side-feat-card">
-        <h4>⏱️ Focus Timer & Lo-Fi Audio</h4>
-        <p>Built-in Pomodoro timer, Rain/Cafe focus sounds, and daily solved streak.</p>
-      </div>
-      <div class="side-feat-card">
-        <h4>📚 PDF RAG & 10-Q Batches</h4>
-        <p>Upload notes/question papers and solve 10 questions per part with "continue".</p>
-      </div>
-      <div class="side-feat-card">
-        <h4>📥 Export & Telugu Logic</h4>
-        <p>Toggle Telugu-English simple logic anytime and download full chat notes as .txt.</p>
-      </div>
-    </div>
-
-    <button class="btn" onclick="exportCurrentSession()">📥 Notes (.txt)</button>
-  </aside>
-
-  <main class="main">
-    <div class="topbar">
-      <div class="status-row">
-        <span class="badge" id="pdfBadge">📄 No PDF Loaded</span>
-        <label class="btn" style="padding:5px 10px; font-size:12px;">
-          📤 Upload PDF
-          <input type="file" id="pdfInput" accept=".pdf" hidden onchange="uploadPDF(event)" />
-        </label>
-        <button class="btn" style="padding:5px 10px; font-size:12px;" onclick="clearPDF()">🗑️ Clear PDF</button>
-      </div>
-      <div class="status-row">
-        <div class="model-switch" title="Choose AI Engine">
-          <button class="model-pill active" id="btnFlash" onclick="setModel('flash')">⚡ Flash</button>
-          <button class="model-pill" id="btnLite" onclick="setModel('flash-lite')">🚀 Flash-Lite</button>
+  <!-- Mobile-First Clean Header -->
+  <header class="topbar">
+    <div class="top-left">
+      <button class="icon-btn" onclick="toggleDrawer()" aria-label="Menu">☰</button>
+      <div class="brand-title">
+        <span class="brand-dot">π</span>
+        <div>
+          <div>MathGPT</div>
+          <div class="brand-sub">Smart Maths Tutor</div>
         </div>
-        <button class="btn" id="teluguToggle" style="padding:5px 10px; font-size:12px;" onclick="toggleTelugu()">
-          🗣️ Telugu Logic: OFF
-        </button>
-        <button class="btn" style="padding:5px 10px; font-size:12px;" onclick="document.body.classList.toggle('light')">
-          🌓 Theme
-        </button>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="model-switch">
+        <button class="model-pill active" id="btnFlash" onclick="setModel('flash')">⚡ Flash</button>
+        <button class="model-pill" id="btnLite" onclick="setModel('flash-lite')">🚀 Lite</button>
+      </div>
+      <button class="new-btn" onclick="newChat()">+ New</button>
+    </div>
+  </header>
+
+  <!-- Slide-Out Study Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer()"></div>
+  <aside class="drawer" id="studyDrawer">
+    <div class="drawer-head">
+      <strong style="color:var(--accent-2); font-size:14px;">📐 Study Studio & History</strong>
+      <button class="icon-btn" style="width:30px; height:30px; font-size:14px;" onclick="toggleDrawer()">✕</button>
+    </div>
+
+    <!-- Streak & Goal -->
+    <div class="drawer-section">
+      <div class="sec-label">DAILY PROGRESS</div>
+      <div class="row-between">
+        <span id="streakText">🔥 1 Day Streak</span>
+        <span id="solvedText" style="color:var(--ok); font-weight:700;">✅ 0/20 Today</span>
       </div>
     </div>
 
-    <!-- 4-in-1 Study Studio Bar -->
-    <div class="study-bar">
-      <!-- 1. Pomodoro Study Timer -->
-      <div class="studio-widget">
-        <span id="timerModeLabel">⏱️ Focus</span>
-        <span class="timer-display" id="timerDisplay">25:00</span>
+    <!-- Pomodoro Focus Timer -->
+    <div class="drawer-section">
+      <div class="sec-label">FOCUS TIMER</div>
+      <div class="row-between">
+        <span id="timerModeLabel">⏱️ Focus Session</span>
+        <span class="timer-num" id="timerDisplay">25:00</span>
+      </div>
+      <div class="pill-group">
         <button class="mini-btn" id="timerStartBtn" onclick="toggleTimer()">▶ Start</button>
-        <button class="mini-btn" onclick="switchTimerMode()" title="Switch Focus / Break">🔄</button>
+        <button class="mini-btn" onclick="switchTimerMode()">🔄 Switch Focus / Break</button>
       </div>
+    </div>
 
-      <!-- 2. Daily Streak & Solved Counter -->
-      <div class="studio-widget" title="Your daily maths progress">
-        <span id="streakText">🔥 1 Day Streak</span>
-        <span style="opacity:0.4;">|</span>
-        <span id="solvedText">✅ 0/20 Today</span>
-      </div>
-
-      <!-- 3. Difficulty / Level Selector -->
-      <div class="studio-widget">
-        <span>🎓</span>
+    <!-- Difficulty & Language -->
+    <div class="drawer-section">
+      <div class="sec-label">EXPLANATION DEPTH & LANGUAGE</div>
+      <div class="pill-group">
         <button class="mini-btn" id="lvlEasy" onclick="setLevel('easy')">🟢 Easy</button>
         <button class="mini-btn active" id="lvlStandard" onclick="setLevel('standard')">🟡 Exam</button>
         <button class="mini-btn" id="lvlHard" onclick="setLevel('hard')">🔴 Hard</button>
       </div>
+      <div class="row-between" style="margin-top:2px;">
+        <span>🗣️ Telugu-English Logic</span>
+        <button class="mini-btn" id="teluguToggle" onclick="toggleTelugu()">OFF</button>
+      </div>
+    </div>
 
-      <!-- 4. Lo-Fi Focus Sound Toggle -->
-      <div class="studio-widget">
-        <span>🎧</span>
+    <!-- Ambient Focus Audio -->
+    <div class="drawer-section">
+      <div class="sec-label">FOCUS AMBIENT AUDIO</div>
+      <div class="pill-group">
         <button class="mini-btn" id="sndRain" onclick="setSound('rain')">🌧️ Rain</button>
         <button class="mini-btn" id="sndCafe" onclick="setSound('cafe')">☕ Cafe</button>
         <button class="mini-btn active" id="sndOff" onclick="setSound('off')">🔇 Off</button>
       </div>
     </div>
 
-    <div class="chat-box" id="chatBox">
-      <div class="welcome" id="welcomeCard">
-        <h2>🚀 Welcome to MathGPT — VIT-AP Engineering Maths Assistant</h2>
-        <p style="color:var(--muted); font-size:13px;">
-          Start your <strong>⏱️ Focus Timer</strong>, pick your <strong>🎓 Difficulty Level</strong>, turn on <strong>🎧 Rain/Cafe</strong> focus audio, and ask any B.Tech Maths sum!
-        </p>
+    <!-- Notes PDF Memory -->
+    <div class="drawer-section">
+      <div class="sec-label">NOTES / QUESTION PAPER PDF</div>
+      <div id="pdfStatusText" style="font-size:12px; color:var(--muted);">No PDF loaded</div>
+      <div class="pill-group">
+        <label class="mini-btn" style="cursor:pointer;">
+          📤 Upload PDF
+          <input type="file" id="drawerPdfInput" accept=".pdf" hidden onchange="uploadPDF(event)" />
+        </label>
+        <button class="mini-btn" onclick="clearPDF()">🗑️ Clear</button>
+        <button class="mini-btn" onclick="document.body.classList.toggle('light')">🌓 Theme</button>
       </div>
     </div>
 
-    <div class="composer">
-      <div class="mode-row">
-        <button class="mode-btn active" data-mode="solve" onclick="setMode('solve', this)">🧮 Solver</button>
-        <button class="mode-btn" data-mode="shortcut" onclick="setMode('shortcut', this)">⚡ Shortcut</button>
-        <button class="mode-btn" data-mode="verify" onclick="setMode('verify', this)">🔍 Mistake Check</button>
-        <button class="mode-btn" data-mode="quiz" onclick="setMode('quiz', this)">🎯 3-MCQ Quiz</button>
-        <button class="mode-btn" data-mode="cheatsheet" onclick="setMode('cheatsheet', this)">📑 Cheat-Sheet</button>
-        <button class="mode-btn" data-mode="studyplan" onclick="setMode('studyplan', this)">📅 Study Plan</button>
-        <label class="btn" style="padding:4px 9px; font-size:12px;">
-          📷 Image
-          <input type="file" id="imgInput" accept="image/*" hidden onchange="handleImage(event)" />
-        </label>
+    <!-- Saved Chat History -->
+    <div class="drawer-section" style="flex:1; min-height:160px;">
+      <div class="row-between">
+        <span class="sec-label">SAVED SESSIONS</span>
+        <button class="mini-btn" onclick="exportCurrentSession()">📥 Export .txt</button>
       </div>
-      <div class="preview-bar" id="imgPreviewBar">
-        <span id="imgName"></span>
-        <button class="copy-btn" onclick="clearImage()">✕ Remove</button>
-      </div>
-      <div class="input-row">
-        <textarea id="msgInput" placeholder="Type your maths question here (or type 'continue' for next part)..." onkeydown="handleKey(event)"></textarea>
-        <button class="btn btn-primary" style="height:40px; padding:0 16px;" onclick="sendMessage()">Send ➤</button>
+      <input class="search-box" id="searchInput" placeholder="Search past sums..." oninput="searchSessions()" />
+      <div class="sessions" id="sessionList"></div>
+    </div>
+  </aside>
+
+  <!-- Main Chat Area -->
+  <main class="chat-box" id="chatBox">
+    <div class="empty-state" id="emptyState">
+      <h2>What are we solving today?</h2>
+      <p>Type any maths problem, upload a question photo, or attach a notes PDF.</p>
+      <div class="quick-pills">
+        <button class="q-pill" onclick="fillPrompt('Solve: dy/dx + y·tan(x) = sec(x)')">dy/dx + y·tan(x) = sec(x)</button>
+        <button class="q-pill" onclick="fillPrompt('Solve: (D² + 4)y = cos(2x)')">(D² + 4)y = cos(2x)</button>
+        <button class="q-pill" onclick="fillPrompt('Find extreme values of f(x,y,z) = x² + y² + z² subject to x + y + z = 1')">Lagrange Multipliers</button>
       </div>
     </div>
   </main>
+
+  <!-- Clean Bottom Bar -->
+  <footer class="composer">
+    <div class="attach-banner" id="attachBanner">
+      <span id="attachLabel"></span>
+      <button class="copy-btn" onclick="clearAttachments()">✕ Remove</button>
+    </div>
+
+    <div class="input-shell">
+      <div class="attach-menu" id="attachMenu">
+        <label class="attach-opt">
+          📷 Upload Problem Image
+          <input type="file" id="imgInput" accept="image/*" hidden onchange="handleImage(event)" />
+        </label>
+        <label class="attach-opt">
+          📄 Upload Notes / Paper PDF
+          <input type="file" id="bottomPdfInput" accept=".pdf" hidden onchange="uploadPDF(event)" />
+        </label>
+      </div>
+
+      <button class="plus-btn" onclick="toggleAttachMenu()" title="Attach Image or PDF">+</button>
+
+      <select class="mode-select" id="modeSelect" onchange="currentMode = this.value" title="Select Mode">
+        <option value="solve">🧮 Solver</option>
+        <option value="shortcut">⚡ Shortcut</option>
+        <option value="verify">🔍 Check</option>
+        <option value="quiz">🎯 Quiz</option>
+        <option value="cheatsheet">📑 Cheat-Sheet</option>
+        <option value="studyplan">📅 Study Plan</option>
+      </select>
+
+      <textarea id="msgInput" rows="1" placeholder="Ask a maths problem or type 'continue'..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+
+      <button class="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+  </footer>
 
   <script>
     let currentSession = "session_" + Date.now();
@@ -375,7 +394,34 @@
     let teluguEnabled = false;
     let attachedImage = null;
 
-    /* 1. Pomodoro Timer */
+    function toggleDrawer() {
+      document.getElementById("studyDrawer").classList.toggle("open");
+      document.getElementById("drawerBackdrop").classList.toggle("open");
+    }
+
+    function toggleAttachMenu() {
+      document.getElementById("attachMenu").classList.toggle("open");
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".plus-btn") && !e.target.closest(".attach-menu")) {
+        document.getElementById("attachMenu").classList.remove("open");
+      }
+    });
+
+    function autoResize(el) {
+      el.style.height = "40px";
+      el.style.height = Math.min(el.scrollHeight, 110) + "px";
+    }
+
+    function fillPrompt(text) {
+      const inp = document.getElementById("msgInput");
+      inp.value = text;
+      autoResize(inp);
+      inp.focus();
+    }
+
+    /* Pomodoro Timer */
     let timerIsFocus = true;
     let timerSeconds = 25 * 60;
     let timerInterval = null;
@@ -384,7 +430,7 @@
       const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
       const s = String(timerSeconds % 60).padStart(2, "0");
       document.getElementById("timerDisplay").textContent = `${m}:${s}`;
-      document.getElementById("timerModeLabel").textContent = timerIsFocus ? "⏱️ Focus" : "☕ Break";
+      document.getElementById("timerModeLabel").textContent = timerIsFocus ? "⏱️ Focus Session" : "☕ Short Break";
     }
 
     function toggleTimer() {
@@ -419,7 +465,7 @@
       updateTimerUI();
     }
 
-    /* 2. Daily Streak & Solved Counter (localStorage) */
+    /* Daily Streak */
     function initStreak() {
       const today = new Date().toISOString().slice(0, 10);
       const lastDate = localStorage.getItem("mgpt_last_date");
@@ -449,7 +495,7 @@
       document.getElementById("solvedText").textContent = `✅ ${solved}/20 Today`;
     }
 
-    /* 3. Difficulty Level Selector */
+    /* Difficulty & Language */
     function setLevel(lvl) {
       selectedLevel = lvl;
       document.getElementById("lvlEasy").classList.toggle("active", lvl === "easy");
@@ -457,7 +503,14 @@
       document.getElementById("lvlHard").classList.toggle("active", lvl === "hard");
     }
 
-    /* 4. Built-in Web Audio Focus Sounds (Rain / Cafe) */
+    function toggleTelugu() {
+      teluguEnabled = !teluguEnabled;
+      const el = document.getElementById("teluguToggle");
+      el.textContent = teluguEnabled ? "ON" : "OFF";
+      el.classList.toggle("active", teluguEnabled);
+    }
+
+    /* Ambient Focus Sound */
     let audioCtx = null;
     let noiseNode = null;
 
@@ -515,42 +568,63 @@
       document.getElementById("btnLite").classList.toggle("active", model === "flash-lite");
     }
 
-    function setMode(mode, btn) {
-      currentMode = mode;
-      document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-    }
-
-    function toggleTelugu() {
-      teluguEnabled = !teluguEnabled;
-      const el = document.getElementById("teluguToggle");
-      el.textContent = teluguEnabled ? "🗣️ Telugu Logic: ON" : "🗣️ Telugu Logic: OFF";
-    }
-
+    /* Image & PDF Handling */
     function handleImage(e) {
+      document.getElementById("attachMenu").classList.remove("open");
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         attachedImage = reader.result;
-        document.getElementById("imgName").textContent = "📷 Attached: " + file.name;
-        document.getElementById("imgPreviewBar").style.display = "flex";
+        document.getElementById("attachLabel").textContent = "📷 Image: " + file.name;
+        document.getElementById("attachBanner").style.display = "flex";
       };
       reader.readAsDataURL(file);
     }
 
-    function clearImage() {
+    function clearAttachments() {
       attachedImage = null;
       document.getElementById("imgInput").value = "";
-      document.getElementById("imgPreviewBar").style.display = "none";
+      document.getElementById("attachBanner").style.display = "none";
+    }
+
+    async function uploadPDF(e) {
+      document.getElementById("attachMenu").classList.remove("open");
+      const file = e.target.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("file", file);
+      document.getElementById("pdfStatusText").textContent = "⏳ Reading PDF...";
+      const res = await fetch("/upload_pdf", { method: "POST", body: fd });
+      const data = await res.json();
+      appendMessage("Assistant", data.message || data.error || "PDF loaded.");
+      refreshPDFStatus();
+    }
+
+    async function clearPDF() {
+      await fetch("/clear_pdf", { method: "POST" });
+      refreshPDFStatus();
+    }
+
+    async function refreshPDFStatus() {
+      const res = await fetch("/pdf_status");
+      const data = await res.json();
+      const el = document.getElementById("pdfStatusText");
+      if (data.loaded) {
+        el.textContent = "📄 Active: " + data.filename;
+        el.style.color = "var(--ok)";
+      } else {
+        el.textContent = "No PDF loaded";
+        el.style.color = "var(--muted)";
+      }
     }
 
     function newChat() {
       currentSession = "session_" + Date.now();
       document.getElementById("chatBox").innerHTML = `
-        <div class="welcome" id="welcomeCard">
-          <h3>✨ Started a New Session</h3>
-          <p style="color:var(--muted); font-size:13px;">Enter a maths question or upload a PDF/image to begin.</p>
+        <div class="empty-state" id="emptyState">
+          <h2>New study session</h2>
+          <p>Type a maths problem or attach an image / PDF below.</p>
         </div>`;
       loadSessions();
     }
@@ -565,8 +639,8 @@
     }
 
     function appendMessage(role, text, modelLabel = "") {
-      const welcome = document.getElementById("welcomeCard");
-      if (welcome) welcome.remove();
+      const empty = document.getElementById("emptyState");
+      if (empty) empty.remove();
 
       const box = document.getElementById("chatBox");
       const div = document.createElement("div");
@@ -574,7 +648,7 @@
 
       const head = document.createElement("div");
       head.className = "msg-head";
-      head.innerHTML = `<span>${role === "Student" ? "👤 You" : "🤖 MathGPT"}</span>`;
+      head.innerHTML = `<span>${role === "Student" ? "You" : "MathGPT"}</span>`;
 
       const actions = document.createElement("div");
       actions.className = "head-actions";
@@ -588,11 +662,11 @@
 
       const copyBtn = document.createElement("button");
       copyBtn.className = "copy-btn";
-      copyBtn.textContent = "📋 Copy";
+      copyBtn.textContent = "Copy";
       copyBtn.onclick = () => {
         navigator.clipboard.writeText(text);
-        copyBtn.textContent = "✅ Copied";
-        setTimeout(() => copyBtn.textContent = "📋 Copy", 1200);
+        copyBtn.textContent = "Copied";
+        setTimeout(() => copyBtn.textContent = "Copy", 1200);
       };
       actions.appendChild(copyBtn);
       head.appendChild(actions);
@@ -618,7 +692,7 @@
       if (selectedLevel === "easy" && textToSend) {
         textToSend += " [Level: Easy — explain every tiny algebra step very simply]";
       } else if (selectedLevel === "hard" && textToSend) {
-        textToSend += " [Level: Hard GATE/FAT — include deeper exam-level rigor and edge cases]";
+        textToSend += " [Level: Hard — include deeper exam-level rigor and edge cases]";
       }
       if (teluguEnabled && textToSend && !textToSend.toLowerCase().includes("telugu")) {
         textToSend += " (telugu lo cheppu)";
@@ -626,10 +700,11 @@
 
       appendMessage("Student", rawText || `[${currentMode.toUpperCase()} Image]`);
       input.value = "";
+      input.style.height = "40px";
       const imgToSend = attachedImage;
-      clearImage();
+      clearAttachments();
 
-      const loadingEl = appendMessage("Assistant", "⏳ Solving step-by-step...", selectedModel === "flash" ? "⚡ Flash" : "🚀 Flash-Lite");
+      const loadingEl = appendMessage("Assistant", "Solving...", selectedModel === "flash" ? "⚡ Flash" : "🚀 Flash-Lite");
 
       try {
         const res = await fetch("/chat", {
@@ -660,37 +735,6 @@
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         sendMessage();
-      }
-    }
-
-    async function uploadPDF(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const fd = new FormData();
-      fd.append("file", file);
-      const badge = document.getElementById("pdfBadge");
-      badge.textContent = "⏳ Uploading PDF...";
-      const res = await fetch("/upload_pdf", { method: "POST", body: fd });
-      const data = await res.json();
-      appendMessage("Assistant", data.message || data.error || "PDF uploaded.");
-      refreshPDFStatus();
-    }
-
-    async function clearPDF() {
-      await fetch("/clear_pdf", { method: "POST" });
-      refreshPDFStatus();
-    }
-
-    async function refreshPDFStatus() {
-      const res = await fetch("/pdf_status");
-      const data = await res.json();
-      const badge = document.getElementById("pdfBadge");
-      if (data.loaded) {
-        badge.textContent = `📄 ${data.filename}`;
-        badge.classList.add("active");
-      } else {
-        badge.textContent = "📄 No PDF Loaded";
-        badge.classList.remove("active");
       }
     }
 
@@ -725,6 +769,7 @@
       box.innerHTML = "";
       (data.messages || []).forEach(m => appendMessage(m.role, m.message));
       loadSessions();
+      toggleDrawer();
     }
 
     async function deleteSession(id) {
