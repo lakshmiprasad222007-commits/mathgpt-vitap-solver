@@ -284,7 +284,8 @@ Final Answer: <exact final answer>
 ```
 
 ### 📦 FINAL ANSWER BOX
-> ✅ **FINAL ANSWER:** <exact final answer>"""s
+> ✅ **FINAL ANSWER:** <exact final answer>"""
+
 VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution. Zero LaTeX or raw words. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
 Output:
 # 🔍✅ STEP-BY-STEP MISTAKE CHECKER
