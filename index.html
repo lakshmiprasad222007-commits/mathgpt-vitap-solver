@@ -71,13 +71,30 @@
     .model-dropdown:hover { background: var(--sb-surface); }
     .model-dropdown span.chevron { font-size: 12px; color: var(--text-muted); }
 
-    .tb-right { display: flex; align-items: center; gap: 12px; }
+    .tb-right { display: flex; align-items: center; gap: 10px; }
     .temp-chat-btn {
       width: 36px; height: 36px; border-radius: 50%; border: none;
       background: transparent; color: var(--text-dim); cursor: pointer;
       display: flex; align-items: center; justify-content: center;
     }
     .temp-chat-btn:hover { background: var(--sb-surface); color: var(--text-main); }
+
+    .noise-shield-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(147, 197, 253, 0.25);
+      background: rgba(25, 43, 102, 0.55);
+      color: #dbeafe;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    body.distraction-free .noise-shield-pill {
+      display: inline-flex;
+    }
 
     .profile-circle {
       width: 34px; height: 34px; border-radius: 50%; border: none;
@@ -200,7 +217,7 @@
       flex: 1; display: flex; flex-direction: column;
     }
 
-    /* Hero Emblem + Smooth Floating Animation (No Star!) */
+    /* Hero Emblem + Smooth Floating Animation */
     .home-hero {
       margin: auto 0;
       display: flex;
@@ -244,9 +261,9 @@
       display: none;
       font-size: 13.5px;
       color: #93c5fd;
-      margin-top: -26px;
+      margin-top: -24px;
       margin-bottom: 32px;
-      opacity: 0.9;
+      opacity: 0.92;
     }
 
     .suggestion-list {
@@ -265,7 +282,7 @@
       display: flex; align-items: center; justify-content: center;
     }
 
-    /* Distraction-Free / Calm Zen Mode */
+    /* Distraction-Free + Noise-Cancel Mode */
     body.distraction-free .suggestion-list,
     body.distraction-free .mode-switch-row,
     body.distraction-free .temp-chat-btn {
@@ -605,6 +622,9 @@
     </div>
 
     <div class="tb-right">
+      <button class="noise-shield-pill" id="noiseShieldBtn" onclick="toggleFocusAudio()" title="Toggle Ambient Noise Shield">
+        <span id="noiseShieldText">🔇 Tap for Noise Shield</span>
+      </button>
       <button class="temp-chat-btn" title="New Quick Chat" onclick="newChat()">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3">
           <circle cx="12" cy="12" r="9"></circle>
@@ -618,7 +638,7 @@
   <main class="workspace" id="workspace">
     <div class="center-col" id="centerCol">
       <div class="home-hero" id="homeHero">
-        <!-- Custom Attractive Floating Math Orbit Emblem (No Star!) -->
+        <!-- Custom Attractive Floating Math Orbit Emblem -->
         <div class="math-float-emblem" title="MathGPT — Float to focus">
           <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
             <defs>
@@ -639,7 +659,7 @@
         </div>
 
         <h1 class="hero-greeting" id="heroGreeting">What’s next, Lakshmi Prasad?</h1>
-        <p class="calm-sub" id="calmSub">Calm focus mode active — peaceful solving, zero noise.</p>
+        <p class="calm-sub" id="calmSub">Silent Zen mode active — outside noise &amp; clutter blocked.</p>
 
         <div class="suggestion-list">
           <div class="sug-row" onclick="sendMessage('Solve dy/dx + 2y = e³ˣ step by step')">
@@ -727,10 +747,10 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettingsModal()">
     <div class="modal-box">
       <h3>Settings &amp; study tools</h3>
-      <p>Calm focus, level, language, syllabus PDF &amp; timer.</p>
+      <p>Noise shield, calm focus, level, language &amp; PDF.</p>
 
       <div class="set-row">
-        <span>Distraction-Free Mode</span>
+        <span>Calm &amp; Noise-Free Mode</span>
         <button class="seg-btn" id="calmBtn" style="border:1px solid rgba(255,255,255,0.12);padding:5px 12px;" onclick="toggleDistractionFree()">OFF</button>
       </div>
 
@@ -805,7 +825,55 @@
     let teluguMode = false;
     let pendingImage = null;
 
-    // Distraction-Free Mode
+    // Ambient Noise-Cancel / Brown Noise Generator
+    let audioCtx = null, noiseNode = null;
+    function startNoiseShield() {
+      if (noiseNode) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const bufSize = 2 * audioCtx.sampleRate;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const out = buf.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          out[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = out[i];
+          out[i] *= 0.22;
+        }
+        noiseNode = audioCtx.createBufferSource();
+        noiseNode.buffer = buf;
+        noiseNode.loop = true;
+        noiseNode.connect(audioCtx.destination);
+        noiseNode.start(0);
+        updateAudioUI(true);
+      } catch (e) {
+        updateAudioUI(false);
+      }
+    }
+
+    function stopNoiseShield() {
+      if (noiseNode) {
+        try { noiseNode.stop(); noiseNode.disconnect(); } catch (e) {}
+        noiseNode = null;
+      }
+      updateAudioUI(false);
+    }
+
+    function updateAudioUI(playing) {
+      const btn = document.getElementById("audioBtn");
+      const pill = document.getElementById("noiseShieldText");
+      if (btn) btn.textContent = playing ? "🔊" : "🎧";
+      if (pill) pill.textContent = playing ? "🔊 Noise Shield ON" : "🔇 Tap for Noise Shield";
+    }
+
+    function toggleFocusAudio() {
+      if (noiseNode) stopNoiseShield();
+      else startNoiseShield();
+    }
+
+    // Distraction-Free + Noise-Cancel Mode
     let distractionFree = localStorage.getItem("mathgpt_calm") === "1";
     function applyCalmUI() {
       document.body.classList.toggle("distraction-free", distractionFree);
@@ -815,10 +883,13 @@
         btn.classList.toggle("active", distractionFree);
       }
     }
+
     function toggleDistractionFree() {
       distractionFree = !distractionFree;
       localStorage.setItem("mathgpt_calm", distractionFree ? "1" : "0");
       applyCalmUI();
+      if (distractionFree) startNoiseShield();
+      else stopNoiseShield();
     }
     applyCalmUI();
 
@@ -876,29 +947,6 @@
       if (pomoInt) { clearInterval(pomoInt); pomoInt = null; }
       pomoSec = 25 * 60;
       updatePomoUI();
-    }
-
-    let audioCtx = null, noiseNode = null;
-    function toggleFocusAudio() {
-      const btn = document.getElementById("audioBtn");
-      if (noiseNode) { noiseNode.disconnect(); noiseNode = null; btn.textContent = "🎧"; return; }
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      const bufSize = 2 * audioCtx.sampleRate;
-      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-      const out = buf.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < bufSize; i++) {
-        const white = Math.random() * 2 - 1;
-        out[i] = (lastOut + 0.02 * white) / 1.02;
-        lastOut = out[i];
-        out[i] *= 0.18;
-      }
-      noiseNode = audioCtx.createBufferSource();
-      noiseNode.buffer = buf;
-      noiseNode.loop = true;
-      noiseNode.connect(audioCtx.destination);
-      noiseNode.start(0);
-      btn.textContent = "🔊";
     }
 
     function openAuthModal() { document.getElementById("authModal").style.display = "flex"; }
@@ -1289,4 +1337,4 @@
     checkPdfStatus();
   </script>
 </body>
-</html>s
+</html>
