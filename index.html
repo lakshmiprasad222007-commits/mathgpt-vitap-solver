@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MathGPT</title>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/marked/marked.min.js](https://cdn.jsdelivr.net/npm/marked/marked.min.js)"></script>
   <style>
     :root {
       --bg: #08090c;
@@ -258,7 +258,7 @@
       color: #0f172a; font-size: 16.5px; font-weight: 800;
     }
 
-    /* Dark CODE block style matching screenshot */
+    /* Dark CODE block style */
     .msg.bot pre {
       background: #111318;
       color: #f3f4f6;
@@ -285,6 +285,31 @@
       color: inherit;
       padding: 0;
       border-radius: 0;
+    }
+
+    /* Gemini-Style Follow-up Chips */
+    .followup-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--ans-border);
+    }
+    .followup-chip {
+      border: 1px solid var(--ans-border);
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .followup-chip:hover {
+      background: #2563eb;
+      color: #ffffff;
     }
 
     /* Bottom Dock */
@@ -433,13 +458,13 @@
 
     <button class="nav-item" onclick="togglePanel('panelStudio')">
       <span class="nav-left"><span class="nav-icon">🎧</span><span>Level, Sound &amp; Telugu</span></span>
-      <span class="nav-meta" id="levelBadge">Exam</span>
+      <span class="nav-meta" id="levelBadge">B.Tech</span>
     </button>
     <div class="sub-panel" id="panelStudio">
       <div class="chip-row">
-        <button class="chip-btn" id="lvlEasy" onclick="setLevel('easy')">🟢 Easy</button>
-        <button class="chip-btn active" id="lvlStandard" onclick="setLevel('standard')">🟡 Exam</button>
-        <button class="chip-btn" id="lvlHard" onclick="setLevel('hard')">🔴 Hard</button>
+        <button class="chip-btn" id="lvlFoundation" onclick="setLevel('foundation')">🟢 Foundation</button>
+        <button class="chip-btn active" id="lvlBtech" onclick="setLevel('btech')">🔵 B.Tech</button>
+        <button class="chip-btn" id="lvlJee" onclick="setLevel('jee')">🔥 JEE Mains</button>
       </div>
       <div class="chip-row">
         <button class="chip-btn" id="sndRain" onclick="setSound('rain')">🌧️ Rain</button>
@@ -550,7 +575,7 @@
     let currentSession = "session_" + Date.now();
     let currentMode = "solve";
     let selectedModel = "flash";
-    let selectedLevel = "standard";
+    let selectedLevel = "btech";
     let teluguEnabled = false;
     let attachedImage = null;
 
@@ -723,11 +748,33 @@
 
     function setLevel(lvl) {
       selectedLevel = lvl;
-      document.getElementById("lvlEasy").classList.toggle("active", lvl === "easy");
-      document.getElementById("lvlStandard").classList.toggle("active", lvl === "standard");
-      document.getElementById("lvlHard").classList.toggle("active", lvl === "hard");
-      const labels = { easy: "Easy", standard: "Exam", hard: "Hard" };
-      document.getElementById("levelBadge").textContent = labels[lvl] || "Exam";
+      document.getElementById("lvlFoundation").classList.toggle("active", lvl === "foundation");
+      document.getElementById("lvlBtech").classList.toggle("active", lvl === "btech");
+      document.getElementById("lvlJee").classList.toggle("active", lvl === "jee");
+      const labels = { foundation: "Foundation", btech: "B.Tech", jee: "JEE Mains" };
+      document.getElementById("levelBadge").textContent = labels[lvl] || "B.Tech";
+    }
+
+    function addFollowupChips(msgDiv) {
+      if (msgDiv.querySelector(".followup-row")) return;
+      const row = document.createElement("div");
+      row.className = "followup-row";
+      const chips = [
+        { label: "🔍 Explain Simpler", prompt: "Explain the previous solution even more simply with smaller steps." },
+        { label: "⚡ JEE Shortcut", prompt: "Give me a 30-second JEE Mains shortcut for the previous problem." },
+        { label: "🎯 Similar Question", prompt: "Give me 1 similar practice problem with full solution." }
+      ];
+      chips.forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = "followup-chip";
+        btn.textContent = c.label;
+        btn.onclick = () => {
+          document.getElementById("msgInput").value = c.prompt;
+          sendMessage();
+        };
+        row.appendChild(btn);
+      });
+      msgDiv.appendChild(row);
     }
 
     function toggleTelugu() {
@@ -876,6 +923,7 @@
       const box = document.getElementById("chatBox");
       const div = document.createElement("div");
       div.className = "msg " + (role === "Student" ? "user" : "bot");
+      div.dataset.raw = text || "";
 
       const head = document.createElement("div");
       head.className = "msg-head";
@@ -895,7 +943,7 @@
       copyBtn.className = "copy-btn";
       copyBtn.textContent = "Copy";
       copyBtn.onclick = () => {
-        navigator.clipboard.writeText(text);
+        navigator.clipboard.writeText(div.dataset.raw || "");
         copyBtn.textContent = "Copied";
         setTimeout(() => copyBtn.textContent = "Copy", 1200);
       };
@@ -920,11 +968,6 @@
       if (!rawText && !attachedImage && currentMode === "solve") return;
 
       let textToSend = rawText;
-      if (selectedLevel === "easy" && textToSend) {
-        textToSend += " [Level: Easy — explain every step clearly]";
-      } else if (selectedLevel === "hard" && textToSend) {
-        textToSend += " [Level: Hard — include deeper exam-level rigor]";
-      }
       if (teluguEnabled && textToSend && !textToSend.toLowerCase().includes("telugu")) {
         textToSend += " (telugu lo cheppu)";
       }
@@ -936,9 +979,12 @@
       clearAttachments();
 
       const loadingEl = appendMessage("Assistant", "Solving...", selectedModel === "flash" ? "⚡ Flash" : "🚀 Flash-Lite");
+      const body = loadingEl.querySelector(".msg-body");
+      const tag = loadingEl.querySelector(".model-tag");
+      const chatBox = document.getElementById("chatBox");
 
       try {
-        const res = await fetch("/chat", {
+        const res = await fetch("/chat_stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -946,19 +992,51 @@
             image: imgToSend,
             mode: currentMode,
             model: selectedModel,
+            level: selectedLevel,
             session_id: currentSession
           })
         });
-        const data = await res.json();
-        const body = loadingEl.querySelector(".msg-body");
-        body.innerHTML = marked.parse(data.reply || "No response.");
-        highlightFinalAnswerBox(body);
-        const tag = loadingEl.querySelector(".model-tag");
-        if (tag && data.used_model) tag.textContent = data.used_model;
-        incrementSolved();
-        loadSessions();
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+        let streamedText = "";
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n\n");
+          buffer = lines.pop() || "";
+
+          for (const block of lines) {
+            const line = block.trim();
+            if (!line.startsWith("data:")) continue;
+            const payload = JSON.parse(line.slice(5).trim());
+
+            if (payload.used_model && tag) tag.textContent = payload.used_model;
+
+            if (payload.error) {
+              body.textContent = payload.error;
+              loadingEl.dataset.raw = payload.error;
+            } else if (payload.final) {
+              loadingEl.dataset.raw = payload.final;
+              body.innerHTML = marked.parse(payload.final);
+              highlightFinalAnswerBox(body);
+              addFollowupChips(loadingEl);
+              incrementSolved();
+              loadSessions();
+            } else if (payload.chunk) {
+              streamedText += payload.chunk;
+              loadingEl.dataset.raw = streamedText;
+              body.innerHTML = marked.parse(streamedText);
+              highlightFinalAnswerBox(body);
+              chatBox.scrollTop = chatBox.scrollHeight;
+            }
+          }
+        }
       } catch (err) {
-        loadingEl.querySelector(".msg-body").textContent = "Network error: " + err.message;
+        body.textContent = "Network error: " + err.message;
       }
     }
 
