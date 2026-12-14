@@ -44,7 +44,7 @@
       overflow: hidden;
     }
 
-    /* Top Header matching screenshot */
+    /* Top Header */
     .topbar {
       height: 58px;
       padding: 0 14px;
@@ -89,7 +89,6 @@
     }
     .model-opt:hover, .model-opt.active { background: var(--surface-2); font-weight: 600; }
 
-    /* Dotted Circle New Chat Button */
     .dotted-new-btn {
       width: 36px; height: 36px; border-radius: 50%;
       border: 1.8px dotted rgba(255, 255, 255, 0.55);
@@ -98,7 +97,6 @@
     }
     .dotted-new-btn:hover { background: var(--surface); border-color: var(--text); }
 
-    /* Right Profile Badge ('P') */
     .profile-badge {
       width: 34px; height: 34px; border-radius: 50%;
       background: #6d4c3d; color: #ffffff;
@@ -219,8 +217,9 @@
     .suggest-item:hover { background: var(--surface); }
 
     .msg {
-      max-width: 840px; width: 100%; margin: 0 auto; padding: 14px 16px;
-      border-radius: 16px; border: 1px solid var(--border); line-height: 1.55; font-size: 14px;
+      max-width: 840px; width: 100%; margin: 0 auto; padding: 16px 18px;
+      border-radius: 16px; border: 1px solid var(--border); line-height: 1.65; font-size: 14.5px;
+      overflow-wrap: break-word; word-wrap: break-word;
     }
     .msg.user { background: var(--surface); }
     .msg.bot {
@@ -229,7 +228,7 @@
     }
     .msg-head {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 8px; font-size: 12px; font-weight: 700;
+      margin-bottom: 10px; font-size: 12px; font-weight: 700;
     }
     .msg.bot .msg-head { color: var(--ans-muted); }
     .head-right { display: flex; align-items: center; gap: 6px; }
@@ -243,22 +242,50 @@
     }
     .msg.bot .copy-btn { background: var(--ans-soft); color: var(--ans-text); border-color: var(--ans-border); }
 
-    .msg.bot h1, .msg.bot h2, .msg.bot h3, .msg.bot h4 { margin: 12px 0 6px 0; color: #1e3a8a; }
-    .msg.bot ul, .msg.bot ol { padding-left: 20px; margin: 6px 0 10px 0; }
-    .msg.bot li { margin: 4px 0; }
-    .msg.bot table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
-    .msg.bot th, .msg.bot td { border: 1px solid var(--ans-border); padding: 7px 10px; text-align: left; }
+    .msg.bot h1, .msg.bot h2, .msg.bot h3, .msg.bot h4 { margin: 16px 0 8px 0; color: #111827; }
+    .msg.bot ul, .msg.bot ol { padding-left: 20px; margin: 8px 0 14px 0; }
+    .msg.bot li { margin: 8px 0; }
+    .msg.bot table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13.5px; }
+    .msg.bot th, .msg.bot td { border: 1px solid var(--ans-border); padding: 8px 10px; text-align: left; }
     .msg.bot th { background: #eff6ff; }
     .msg.bot blockquote {
-      border-left: 3px solid #3b82f6; background: #f8fafc; padding: 8px 12px; margin: 8px 0; border-radius: 0 8px 8px 0;
+      border-left: 3px solid #3b82f6; background: #f8fafc; padding: 10px 14px; margin: 12px 0; border-radius: 0 8px 8px 0;
     }
     .msg.bot .final-answer-box {
-      margin-top: 12px; padding: 14px 18px; border-radius: 12px;
+      margin-top: 14px; padding: 14px 18px; border-radius: 12px;
       border: 2.5px solid #2563eb;
       background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
       color: #0f172a; font-size: 16.5px; font-weight: 800;
     }
-    .msg.bot pre, .msg.bot code { background: #f1f5f9; color: var(--ans-text); border-radius: 6px; padding: 2px 5px; font-size: 13px; }
+
+    /* Dark CODE block style matching screenshot */
+    .msg.bot pre {
+      background: #111318;
+      color: #f3f4f6;
+      border: 1px solid #262934;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 10px 0 14px 0;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 13.5px;
+      line-height: 1.45;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .msg.bot code {
+      background: #111318;
+      color: #f3f4f6;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 13px;
+    }
+    .msg.bot pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border-radius: 0;
+    }
 
     /* Bottom Dock */
     .bottom-dock {
@@ -389,7 +416,6 @@
       <input class="drawer-search" id="searchInput" placeholder="Search chats..." oninput="searchSessions()" />
     </div>
 
-    <!-- Streak & Timer -->
     <button class="nav-item" onclick="togglePanel('panelTimer')">
       <span class="nav-left"><span class="nav-icon">⏱️</span><span>Focus Timer &amp; Streak</span></span>
       <span class="nav-meta" id="timerDisplay">25:00</span>
@@ -405,7 +431,6 @@
       </div>
     </div>
 
-    <!-- Level, Telugu & Focus Audio -->
     <button class="nav-item" onclick="togglePanel('panelStudio')">
       <span class="nav-left"><span class="nav-icon">🎧</span><span>Level, Sound &amp; Telugu</span></span>
       <span class="nav-meta" id="levelBadge">Exam</span>
@@ -427,7 +452,6 @@
       </div>
     </div>
 
-    <!-- PDF & Export -->
     <button class="nav-item" onclick="togglePanel('panelPdf')">
       <span class="nav-left"><span class="nav-icon">📄</span><span>Notes PDF &amp; Export</span></span>
       <span class="nav-meta" id="pdfMiniStatus">None</span>
@@ -458,9 +482,9 @@
       <div class="sparkle-mark">✦</div>
       <h1 class="hero-title">Ask MathGPT anything</h1>
       <div class="suggest-list">
-        <button class="suggest-item" onclick="fillPrompt('Solve: dy/dx + y·tan(x) = sec(x)')">
+        <button class="suggest-item" onclick="fillPrompt('Solve: (1 + x²) dy/dx + 2xy = 4x²')">
           <span>📐</span>
-          <span>Differential equation practice</span>
+          <span>Linear differential equation practice</span>
         </button>
         <button class="suggest-item" onclick="fillPrompt('Give me a 3-question quiz on integration')">
           <span>🎯</span>
@@ -897,9 +921,9 @@
 
       let textToSend = rawText;
       if (selectedLevel === "easy" && textToSend) {
-        textToSend += " [Level: Easy — explain every tiny algebra step very simply]";
+        textToSend += " [Level: Easy — explain every step clearly]";
       } else if (selectedLevel === "hard" && textToSend) {
-        textToSend += " [Level: Hard — include deeper exam-level rigor and edge cases]";
+        textToSend += " [Level: Hard — include deeper exam-level rigor]";
       }
       if (teluguEnabled && textToSend && !textToSend.toLowerCase().includes("telugu")) {
         textToSend += " (telugu lo cheppu)";
