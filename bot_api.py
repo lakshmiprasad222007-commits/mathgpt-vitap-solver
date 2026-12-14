@@ -1,9 +1,9 @@
-import os, base64, sqlite3, time, re
+import os, base64, sqlite3, time, re, json
 from datetime import datetime
 from io import BytesIO
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
-from flask import Flask, request, jsonify, send_file, Response
+from flask import Flask, request, jsonify, send_file, Response, stream_with_context
 from flask_cors import CORS
 from dotenv import load_dotenv
 from google import genai
@@ -45,6 +45,42 @@ def generate_with_fallback(contents, model_choice="flash", max_tokens=2800):
                     config=cfg
                 )
                 return (response.text or ""), label
+            except Exception as err:
+                last_err = err
+                err_str = str(err).upper()
+                if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "QUOTA" in err_str:
+                    break
+                if "503" in err_str or "UNAVAILABLE" in err_str:
+                    if attempt == 0:
+                        time.sleep(0.25)
+                        continue
+                    break
+                raise
+    raise last_err or RuntimeError("All models failed.")
+
+def stream_with_fallback(contents, model_choice="flash", max_tokens=2800):
+    model_list = LITE_MODELS if model_choice == "flash-lite" else FLASH_MODELS
+    last_err = None
+    cfg = types.GenerateContentConfig(
+        max_output_tokens=max_tokens,
+        temperature=0.25
+    )
+    for model_name, label in model_list:
+        for attempt in range(2):
+            try:
+                stream = client.models.generate_content_stream(
+                    model=model_name,
+                    contents=contents,
+                    config=cfg
+                )
+                yielded_any = False
+                for chunk in stream:
+                    txt = getattr(chunk, "text", None) or ""
+                    if txt:
+                        yielded_any = True
+                        yield txt, label
+                if yielded_any:
+                    return
             except Exception as err:
                 last_err = err
                 err_str = str(err).upper()
@@ -255,6 +291,41 @@ CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Ze
 
 STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX and no `---------` dash lines."""
 
+def build_prompt_contents(user_message, image_data, mode, session_id):
+    recent = get_session_context(session_id, limit=3)
+    history_text = ("Recent Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
+    rag_context = f"Reference Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE[:10000]}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
+    prompts = {
+        "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a concise Exam Formula Cheat-Sheet."),
+        "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart Maths Exam Revision Study Plan."),
+        "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question Maths MCQ quiz."),
+        "verify": (VERIFY_PROMPT, user_message or "Check my solution in this image for mistakes."),
+        "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut for this problem."),
+    }
+    low_msg = user_message.lower()
+    if mode in prompts:
+        inst, q_text = prompts[mode]
+    elif low_msg.startswith("quiz"):
+        inst, q_text = QUIZ_PROMPT, user_message
+    elif any(k in low_msg for k in ["check my answer", "check my steps", "verify my solution", "is my answer correct"]):
+        inst, q_text = VERIFY_PROMPT, user_message
+    elif any(k in low_msg for k in ["shortcut", "fast trick", "quick trick"]):
+        inst, q_text = SHORTCUT_PROMPT, user_message
+    else:
+        inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem in this image step-by-step.")
+
+    is_batch = any(w in low_msg for w in ["continue", "next", "questions", "problems", "all sums", "part b"])
+    max_out = 4096 if is_batch else 2800
+
+    contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
+    if image_data:
+        raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
+        img = Image.open(BytesIO(base64.b64decode(raw_b64))).convert("RGB")
+        img_buf = BytesIO()
+        img.save(img_buf, format="JPEG", quality=75)
+        contents.append(types.Part.from_bytes(data=img_buf.getvalue(), mime_type="image/jpeg"))
+    return contents, max_out
+
 @app.route("/")
 def home():
     return send_file("index.html")
@@ -372,6 +443,44 @@ def clear_pdf():
     PDF_FILENAME = ""
     return jsonify({"message": "🗑️ Syllabus PDF removed from memory."})
 
+@app.route("/chat_stream", methods=["POST"])
+def chat_stream():
+    data = request.get_json() or {}
+    user_message = clean_latex(data.get("message", "").strip())
+    image_data = data.get("image", None)
+    mode = data.get("mode", "solve")
+    model_choice = data.get("model", "flash")
+    session_id = data.get("session_id", "default_session")
+
+    def event_stream():
+        if not user_message and not image_data and mode == "solve":
+            msg = "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
+            yield f"data: {json.dumps({'done': True, 'full_reply': msg, 'used_model': '🚀 Flash-Lite'})}\n\n"
+            return
+        try:
+            contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id)
+            chunks = []
+            used_model = "🚀 Flash-Lite"
+            for txt, label in stream_with_fallback(contents, model_choice=model_choice, max_tokens=max_out):
+                used_model = label
+                chunks.append(txt)
+                yield f"data: {json.dumps({'chunk': txt, 'used_model': label})}\n\n"
+
+            final_reply = clean_latex("".join(chunks))
+            user_log = user_message or f"[{mode.upper()} Request]"
+            ensure_session(session_id, user_log)
+            save_message_to_db(session_id, "Student", user_log)
+            save_message_to_db(session_id, "Assistant", final_reply)
+            yield f"data: {json.dumps({'done': True, 'full_reply': final_reply, 'used_model': used_model})}\n\n"
+        except Exception as e:
+            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+
+    return Response(
+        stream_with_context(event_stream()),
+        mimetype="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    )
+
 @app.route("/chat", methods=["POST"])
 def chat():
     data = request.get_json() or {}
@@ -383,39 +492,7 @@ def chat():
     if not user_message and not image_data and mode == "solve":
         return jsonify({"reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "🚀 Flash-Lite"})
     try:
-        recent = get_session_context(session_id, limit=3)
-        history_text = ("Recent Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
-        rag_context = f"Reference Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE[:10000]}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
-        prompts = {
-            "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a concise Exam Formula Cheat-Sheet."),
-            "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart Maths Exam Revision Study Plan."),
-            "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question Maths MCQ quiz."),
-            "verify": (VERIFY_PROMPT, user_message or "Check my solution in this image for mistakes."),
-            "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut for this problem."),
-        }
-        low_msg = user_message.lower()
-        if mode in prompts:
-            inst, q_text = prompts[mode]
-        elif low_msg.startswith("quiz"):
-            inst, q_text = QUIZ_PROMPT, user_message
-        elif any(k in low_msg for k in ["check my answer", "check my steps", "verify my solution", "is my answer correct"]):
-            inst, q_text = VERIFY_PROMPT, user_message
-        elif any(k in low_msg for k in ["shortcut", "fast trick", "quick trick"]):
-            inst, q_text = SHORTCUT_PROMPT, user_message
-        else:
-            inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem in this image step-by-step.")
-
-        is_batch = any(w in low_msg for w in ["continue", "next", "questions", "problems", "all sums", "part b"])
-        max_out = 4096 if is_batch else 2800
-
-        contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
-        if image_data:
-            raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
-            img = Image.open(BytesIO(base64.b64decode(raw_b64))).convert("RGB")
-            img_buf = BytesIO()
-            img.save(img_buf, format="JPEG", quality=75)
-            contents.append(types.Part.from_bytes(data=img_buf.getvalue(), mime_type="image/jpeg"))
-
+        contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id)
         raw_reply, used_model = generate_with_fallback(contents, model_choice=model_choice, max_tokens=max_out)
         reply = clean_latex(raw_reply)
         user_log = user_message or f"[{mode.upper()} Request]"
