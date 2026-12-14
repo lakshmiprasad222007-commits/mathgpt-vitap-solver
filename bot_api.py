@@ -92,9 +92,11 @@ def get_session_context(session_id, limit=3):
     rows.reverse()
     return [f"{r[0]}: {r[1][:350]}" for r in rows]
 
-def clean_latex(text):
+def format_notebook_math(text):
     if not text:
         return text
+
+    # Remove LaTeX spacing and wrappers
     for sp in [r"\,", r"\;", r"\:", r"\!", r"\quad", r"\qquad"]:
         text = text.replace(sp, " ")
     text = re.sub(r"\\text\{([^{}]+)\}", r"\1", text)
@@ -102,18 +104,17 @@ def clean_latex(text):
     text = re.sub(r"\\bar\{([^{}]+)\}", r"\1_bar", text)
     for _ in range(3):
         text = re.sub(r"\\?frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", text)
-    text = re.sub(r"_\{([^{}]+)\}", r"_\1", text)
-    text = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", text)
 
+    # Convert LaTeX commands to clean words/notation
     replacements = {
         r"\implies": " gives ", r"\Rightarrow": " gives ", r"\rightarrow": " to ", r"\to": " to ",
         r"\langle": "<", r"\rangle": ">",
-        r"\iiint": " triple integral ", r"\iint": " double integral ", r"\int": " integral ",
-        r"\nabla": " del ", r"\lambda": " lambda ", r"\delta": " delta ", r"\Delta": " delta ",
-        r"\theta": " theta ", r"\alpha": " alpha ", r"\beta": " beta ", r"\gamma": " gamma ", r"\pi": " pi ",
-        r"\partial": " d", r"\cdot": " * ", r"\times": " * ", r"\div": " / ", r"\pm": " +/- ",
+        r"\iiint": "triple integral ", r"\iint": "double integral ", r"\int": "integral ",
+        r"\nabla": "del ", r"\lambda": "lambda", r"\delta": "delta", r"\Delta": "delta",
+        r"\theta": "theta", r"\alpha": "alpha", r"\beta": "beta", r"\gamma": "gamma", r"\pi": "pi",
+        r"\partial": "d", r"\cdot": " ", r"\times": " ", r"\div": " / ", r"\pm": " +/- ",
         r"\leq": " <= ", r"\le": " <= ", r"\geq": " >= ", r"\ge": " >= ", r"\neq": " != ", r"\approx": " approx ",
-        r"\infty": " infinity ", r"\sqrt": " sqrt", r"\sum": " sum ",
+        r"\infty": "infinity", r"\sqrt": "sqrt", r"\sum": "sum ",
         r"\cdots": "...", r"\ldots": "...", r"\dots": "...",
         r"\cos": "cos", r"\sin": "sin", r"\tan": "tan", r"\sec": "sec", r"\csc": "csc", r"\cot": "cot",
         r"\log": "log", r"\ln": "ln",
@@ -122,95 +123,105 @@ def clean_latex(text):
     for k, v in replacements.items():
         text = text.replace(k, v)
 
-    symbol_to_plain = {
-        "√": "sqrt", "∫": "integral", "∬": "double integral", "∭": "triple integral",
+    # Convert Unicode symbols to clean notebook text
+    unicode_clean = {
+        "√": "sqrt", "∫": "integral ", "∬": "double integral ", "∭": "triple integral ",
         "π": "pi", "θ": "theta", "α": "alpha", "β": "beta", "γ": "gamma",
         "∇": "del", "λ": "lambda", "δ": "delta", "Δ": "delta", "∂": "d",
-        "×": " * ", "·": " * ", "÷": " / ", "±": " +/- ",
-        "≤": " <= ", "≥": " >= ", "≠": " != ", "≈": " approx ", "∞": " infinity ", "Σ": " sum ",
-        "→": " to ", "⇒": " gives ", "➔": " to ", "➡️": " -> ",
-        "⁰": "^0", "¹": "^1", "²": "^2", "³": "^3", "⁴": "^4",
-        "⁵": "^5", "⁶": "^6", "⁷": "^7", "⁸": "^8", "⁹": "^9", "ⁿ": "^n", "⁻¹": "^(-1)",
-        "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4",
-        "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9"
+        "×": " ", "·": " ", "÷": " / ", "±": " +/- ",
+        "≤": " <= ", "≥": " >= ", "≠": " != ", "≈": " approx ", "∞": "infinity", "Σ": "sum ",
+        "→": " to ", "⇒": " gives ", "➔": " to ",
+        "⁰": "<sup>0</sup>", "¹": "<sup>1</sup>", "²": "<sup>2</sup>", "³": "<sup>3</sup>",
+        "⁴": "<sup>4</sup>", "⁵": "<sup>5</sup>", "⁶": "<sup>6</sup>", "⁷": "<sup>7</sup>",
+        "⁸": "<sup>8</sup>", "⁹": "<sup>9</sup>", "ⁿ": "<sup>n</sup>", "⁻¹": "<sup>-1</sup>",
+        "₀": "<sub>0</sub>", "₁": "<sub>1</sub>", "₂": "<sub>2</sub>", "₃": "<sub>3</sub>",
+        "₄": "<sub>4</sub>", "₅": "<sub>5</sub>", "₆": "<sub>6</sub>", "₇": "<sub>7</sub>",
+        "₈": "<sub>8</sub>", "₉": "<sub>9</sub>"
     }
-    for sym, plain in symbol_to_plain.items():
-        text = text.replace(sym, plain)
+    for sym, clean in unicode_clean.items():
+        text = text.replace(sym, clean)
 
-    text = re.sub(r"bar\{([^{}]+)\}", r"\1_bar", text)
+    # Convert ^{...} and ^(...) and ^2 into real raised powers <sup>...</sup>
+    text = re.sub(r"\^\{([^{}]+)\}", r"<sup>\1</sup>", text)
+    text = re.sub(r"\^\(([^()]+)\)", r"<sup>\1</sup>", text)
+    text = re.sub(r"\^(-?[0-9a-zA-Z]+)", r"<sup>\1</sup>", text)
 
-    for k, v in {
-        "y_c": "CF", "Y_c": "CF", "y_p": "PI", "Y_p": "PI",
-        "C_1": "C1", "C_2": "C2", "C_3": "C3",
-        "PI_1": "PI1", "PI_2": "PI2"
-    }.items():
-        text = text.replace(k, v)
+    # Convert _{...} and C1, C2, PI1, PI2 into real notebook subscripts <sub>...</sub>
+    text = re.sub(r"_\{([^{}]+)\}", r"<sub>\1</sub>", text)
+    text = re.sub(r"_([0-9a-zA-Z]+)", r"<sub>\1</sub>", text)
+    text = re.sub(r"\b([Cc])([1-9])\b", r"C<sub>\2</sub>", text)
+    text = re.sub(r"\bPI([1-9])\b", r"PI<sub>\1</sub>", text)
 
-    text = text.replace("\\", "")
+    # Fix accidental typos like CFf -> CF and remove stray multiplication * between terms
+    text = text.replace("CFf", "CF")
+    text = re.sub(r"(?<=[0-9a-zA-Z\)>])\s*\*\s*(?=[0-9a-zA-Z\(<])", " ", text)
+
+    text = text.replace("\\", "").replace("^", "")
     text = re.sub(r" {2,}", " ", text)
     return text.strip()
 
 init_db()
 
-SOLVER_PROMPT = r"""You are MathGPT, a friendly, patient Smart Maths Tutor. Explain every problem in a long, detailed, easy-to-follow way so even a beginner / 4th-standard learner or first-time B.Tech student understands every single move without skipping steps.
-Rules:
-1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "I am MathGPT Smart Maths Tutor. Please ask only Mathematics problems."
-1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain normal math without symbols.
-2. STRICT NO-SYMBOLS & ZERO-LATEX RULE (APPLY TO BOTH QUESTION AND ANSWER):
-   - NEVER use special math/arrow/superscript/subscript/code symbols: NO √, ∫, ∬, ∭, π, θ, α, β, γ, ∇, λ, δ, Δ, ∂, ×, ·, ÷, ±, ≤, ≥, ≠, ≈, ∞, Σ, →, ⇒, ➔, ², ³, ₁, ₂, \, $, ~, ~~~, \frac, \int, \text.
-   - Write powers with caret like x^2, x^3, e^(2x), (D^2 - 5D + 6), d^2y/dx^2, dy/dx, C1, C2, PI1, PI2, sqrt(x), integral, pi, theta, * for multiply, / for divide.
-3. LONG & DETAILED EXPLANATION RULE:
-   - Write a thorough, detailed explanation! Never jump directly to roots, factors, or simplified expressions. Show how numbers split, how signs flip, why a formula applies, and how each calculation happens step by step.
-   - If the student asks for Telugu ("telugu lo cheppu"), write Part A in simple, friendly Telugu-English mix while keeping Part B clean exam steps.
+SOLVER_PROMPT = r"""You are MathGPT, a friendly, patient Smart Maths Tutor. Explain every problem in a long, detailed, crystal-clear way so even a 4th-standard learner or first-time student understands every step without skipping anything.
+
+CRITICAL FORMATTING RULES (FOLLOW STRICTLY):
+1. Only answer Mathematics or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "I am MathGPT Smart Maths Tutor. Please ask only Mathematics problems."
+2. WRITE LIKE A REAL NOTEBOOK — ZERO CODING SYMBOLS:
+   - NEVER use caret ^ (like x^2 or e^(2x)), NEVER use asterisk * for multiplication (like 3*(m-2)), NEVER use backslashes \, $, ~, or Greek/math symbols like √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠.
+   - Instead, write powers using HTML superscript tags just like a notebook: write x<sup>2</sup>, m<sup>2</sup>, D<sup>2</sup>, e<sup>2x</sup>, d<sup>2</sup>y/dx<sup>2</sup>.
+   - Write lower numbers using HTML subscript tags: write C<sub>1</sub>, C<sub>2</sub>, PI<sub>1</sub>, PI<sub>2</sub>.
+   - Write multiplication simply by placing terms next to each other like 3(m - 2), 5(2), C<sub>1</sub>e<sup>2x</sup> + C<sub>2</sub>e<sup>3x</sup>.
+   - Write roots/integrals in plain words: sqrt(x), integral, pi, theta.
+3. LONG, SLOW & DETAILED EXPLANATION:
+   - Never jump steps. Explain how numbers split, how signs change, why we differentiate, and how every line is formed.
+   - If the student asks for Telugu ("telugu lo cheppu"), write Part A in easy Telugu-English mix while keeping Part B clean exam steps.
    - Put EVERY equation on its own new line.
 4. For multiple questions, solve up to 10 per part and end with 'Type "continue" for next part...' if more remain.
 5. OUTPUT FORMAT:
 
 # SMART MATHS TUTOR
-Let us understand this problem slowly and clearly from start to finish.
+Let us solve this step by step in simple notebook style.
 
-> **QUESTION:** <question in plain text without symbols>
+> **QUESTION:** <question written in clean notebook style using <sup> and <sub>, zero ^ or * symbols>
 
 ### FORMULAS USED
 | Tag | Formula Name | Exact Formula |
 | :--- | :--- | :--- |
-| RULE 1 | <Formula Name> | <Formula in plain text without symbols> |
-| RULE 2 | <Formula Name> | <Formula in plain text without symbols> |
+| RULE 1 | <Formula Name> | <Formula using <sup> and <sub>, zero ^ or *> |
+| RULE 2 | <Formula Name> | <Formula using <sup> and <sub>, zero ^ or *> |
 
 ### PART A: DETAILED STEP-BY-STEP EXPLANATION (EASY TO UNDERSTAND)
-- **Step 1:** <Detailed explanation showing every small calculation, why we do it, and how each number comes out>
-- **Step 2:** <Detailed explanation of the next step with full intermediate working>
-- **Step 3:** <Continue breaking down every part clearly>
+- **Step 1:** <Detailed, beginner-friendly explanation with every small calculation>
+- **Step 2:** <Detailed explanation of next step>
+- **Step 3:** <Continue clearly until final answer>
 
 ### PART B: DIRECT EXAM STEPS
-```text
-Given: <question in plain text without symbols>
-Step 1: <clean exam step without symbols>
-Step 2: <clean exam step without symbols>
-Step 3: <clean exam step without symbols>
-```
+- **Given:** <question>
+- **Step 1:** <clean exam step>
+- **Step 2:** <clean exam step>
+- **Step 3:** <clean exam step>
 
-> **FINAL ANSWER:** <complete final answer in plain text without symbols>"""
+> **FINAL ANSWER:** <complete final answer in clean notebook style>"""
 
-VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution in detail and plain text. Do NOT use special symbols (no √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠, ², ³, ₁, ₂, \). Use x^2, dy/dx, e^(2x), * , /.
+VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution in detail. Write like a real notebook using <sup>2</sup> for powers and <sub>1</sub> for subscripts. NEVER use ^, *, \, √, ∫, π, θ.
 Output:
 # MISTAKE CHECKER
 - **Verdict:** (Correct / Partially Correct / Mistake Found)
 - **Exact Mistake:** <explain clearly what went wrong and why>
-- **Detailed Correction:** <show full step-by-step fix and final answer in plain text>"""
+- **Detailed Correction:** <show full step-by-step fix and final answer>"""
 
-SHORTCUT_PROMPT = r"""You are MathGPT explaining a clear exam shortcut in plain text without special symbols (no √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠, ², ³, ₁, ₂, \). Use x^2, dy/dx, e^(2x), * , /.
+SHORTCUT_PROMPT = r"""You are MathGPT explaining a clear exam shortcut. Write like a real notebook using <sup>2</sup> for powers and <sub>1</sub> for subscripts. NEVER use ^, *, \, √, ∫, π, θ.
 Output:
 # FAST SHORTCUT AND VERIFICATION
 - **Trick:** <clear rule or formula>
 - **Step-by-Step Shortcut:** <show how to apply it cleanly>
 - **Quick Check:** <how to verify the answer>"""
 
-QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D) in plain text without special symbols (no √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠, ², ³, ₁, ₂, \). Do not reveal answers until the student answers; when grading, give score /3 and clear explanation."""
+QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D) in clean notebook style using <sup>2</sup> for powers and <sub>1</sub> for subscripts (NEVER use ^, *, \, √, ∫, π). Do not reveal answers until the student answers; when grading, give score /3 and clear explanation."""
 
-CHEATSHEET_PROMPT = r"""You are MathGPT creating a detailed Exam Cheat-Sheet in plain text without special symbols (no √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠, ², ³, ₁, ₂, \). Include formulas, rules, common mistakes, and memory tips."""
+CHEATSHEET_PROMPT = r"""You are MathGPT creating a detailed Exam Cheat-Sheet in clean notebook style using <sup>2</sup> for powers and <sub>1</sub> for subscripts (NEVER use ^, *, \, √, ∫, π). Include formulas, rules, common mistakes, and memory tips."""
 
-STUDYPLAN_PROMPT = r"""You are MathGPT creating a detailed 3-day Maths Revision Plan in plain text without special symbols (no √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠, ², ³, ₁, ₂, \). Include daily targets, priority topics, and exam strategy."""
+STUDYPLAN_PROMPT = r"""You are MathGPT creating a detailed 3-day Maths Revision Plan in clean notebook style (NEVER use ^, *, \, √, ∫, π). Include daily targets, priority topics, and exam strategy."""
 
 @app.route("/")
 def home():
@@ -257,7 +268,10 @@ def export_session(session_id):
     conn.close()
     if not rows:
         return jsonify({"error": "Session not found or empty."}), 404
-    lines = [f"[{r[2]}] {r[0]}:\n{r[1]}\n{'='*50}" for r in rows]
+    lines = []
+    for r in rows:
+        clean_txt = re.sub(r"</?(sup|sub)>", "", r[1])
+        lines.append(f"[{r[2]}] {r[0]}:\n{clean_txt}\n{'='*50}")
     content = "\n\n".join(lines)
     return Response(content, mimetype="text/plain", headers={"Content-Disposition": f"attachment;filename=mathgpt_{session_id}.txt"})
 
@@ -311,7 +325,7 @@ def upload_pdf():
         if not full_text:
             return jsonify({"status": "error", "message": "Could not read content from this PDF."}), 400
 
-        PDF_KNOWLEDGE = clean_latex(full_text[:25000])
+        PDF_KNOWLEDGE = format_notebook_math(full_text[:25000])
         PDF_FILENAME = file.filename
         return jsonify({
             "status": "success",
@@ -332,7 +346,8 @@ def clear_pdf():
 @app.route("/chat", methods=["POST"])
 def chat():
     data = request.get_json() or {}
-    user_message = clean_latex(data.get("message", "").strip())
+    raw_user_msg = data.get("message", "").strip()
+    user_message = format_notebook_math(raw_user_msg)
     image_data = data.get("image", None)
     mode = data.get("mode", "solve")
     model_choice = data.get("model", "flash")
@@ -374,7 +389,7 @@ def chat():
             contents.append(types.Part.from_bytes(data=img_buf.getvalue(), mime_type="image/jpeg"))
 
         raw_reply, used_model = generate_with_fallback(contents, model_choice=model_choice, max_tokens=max_out)
-        reply = clean_latex(raw_reply)
+        reply = format_notebook_math(raw_reply)
         user_log = user_message or f"[{mode.upper()} Request]"
         ensure_session(session_id, user_log)
         save_message_to_db(session_id, "Student", user_log)
