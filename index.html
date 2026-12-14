@@ -12,7 +12,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      /* Unified Dashboard Pitch-Black to Midnight-Indigo Glow Palette */
       --bg-main: #070709;
       --bg-mid: #0b0e1f;
       --bg-glow: #131b42;
@@ -87,7 +86,7 @@
       display: flex; align-items: center; justify-content: center;
     }
 
-    /* Left Drawer — Exact Same Dashboard Pitch-Black to Midnight-Indigo Glow */
+    /* Left Drawer — Matching Dashboard Glow */
     .drawer-backdrop {
       display: none; position: fixed; inset: 0;
       background: rgba(0, 0, 0, 0.65); z-index: 90;
@@ -201,7 +200,7 @@
       flex: 1; display: flex; flex-direction: column;
     }
 
-    /* Mobile Gemini Welcome Screen */
+    /* Hero Emblem + Smooth Floating Animation (No Star!) */
     .home-hero {
       margin: auto 0;
       display: flex;
@@ -210,10 +209,28 @@
       text-align: center;
       padding: 16px 8px 8px;
     }
-    .gemini-star {
-      width: 44px; height: 44px; margin-bottom: 18px;
-      filter: drop-shadow(0 0 18px rgba(66, 133, 244, 0.35));
+
+    .math-float-emblem {
+      width: 72px; height: 72px;
+      margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 24px;
+      background: radial-gradient(circle at 30% 25%, rgba(96, 165, 250, 0.22), rgba(16, 185, 129, 0.08) 65%, transparent 100%);
+      box-shadow: 0 12px 34px rgba(59, 130, 246, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.16);
+      animation: gentleFloatUp 4.2s ease-in-out infinite;
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+      cursor: pointer;
     }
+    .math-float-emblem:hover {
+      box-shadow: 0 18px 42px rgba(96, 165, 250, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+
+    @keyframes gentleFloatUp {
+      0% { transform: translateY(6px) scale(0.98); }
+      50% { transform: translateY(-9px) scale(1.03); }
+      100% { transform: translateY(6px) scale(0.98); }
+    }
+
     .hero-greeting {
       font-size: clamp(27px, 6.2vw, 36px);
       font-weight: 400;
@@ -221,7 +238,15 @@
       letter-spacing: -0.4px;
       color: var(--text-main);
       max-width: 360px;
-      margin-bottom: 42px;
+      margin-bottom: 38px;
+    }
+    .calm-sub {
+      display: none;
+      font-size: 13.5px;
+      color: #93c5fd;
+      margin-top: -26px;
+      margin-bottom: 32px;
+      opacity: 0.9;
     }
 
     .suggestion-list {
@@ -240,6 +265,22 @@
       display: flex; align-items: center; justify-content: center;
     }
 
+    /* Distraction-Free / Calm Zen Mode */
+    body.distraction-free .suggestion-list,
+    body.distraction-free .mode-switch-row,
+    body.distraction-free .temp-chat-btn {
+      display: none !important;
+    }
+    body.distraction-free .calm-sub {
+      display: block;
+    }
+    body.distraction-free .hero-greeting {
+      margin-bottom: 18px;
+    }
+    body.distraction-free .followup-chips {
+      display: none;
+    }
+
     /* Chat Messages View */
     .chat-stream {
       display: flex; flex-direction: column; gap: 22px; padding-bottom: 16px;
@@ -253,12 +294,13 @@
     .user-bubble img { max-width: 220px; border-radius: 12px; display: block; margin-bottom: 8px; }
 
     .ai-turn { display: flex; gap: 12px; align-items: flex-start; width: 100%; }
-    .ai-star { width: 26px; height: 26px; flex-shrink: 0; margin-top: 3px; }
-    .ai-star.spin svg { animation: spinGlow 1.8s linear infinite; }
-    @keyframes spinGlow {
-      0% { transform: rotate(0deg) scale(0.95); }
-      50% { transform: rotate(180deg) scale(1.1); }
-      100% { transform: rotate(360deg) scale(0.95); }
+    .ai-emblem-mini {
+      width: 28px; height: 28px; flex-shrink: 0; margin-top: 2px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9px; background: rgba(96, 165, 250, 0.12);
+    }
+    .ai-emblem-mini.float-active svg {
+      animation: gentleFloatUp 2.6s ease-in-out infinite;
     }
 
     .ai-body { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.7; color: var(--text-main); }
@@ -441,7 +483,6 @@
       </div>
     </div>
 
-    <!-- New Chat -->
     <button class="gd-nav-item" onclick="newChat()">
       <span class="gd-nav-left">
         <span class="gd-nav-icon">
@@ -456,14 +497,13 @@
 
     <div class="gd-divider"></div>
 
-    <!-- Gems -->
     <div class="gd-section-head"><span>Gems</span></div>
     <div id="modeList">
       <button class="gd-nav-item active" onclick="selectMode('solve', this)">
         <span class="gd-nav-left">
           <span class="gd-nav-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M18 6c0-2-2-3-4-2-2 1-3 5-4 10-1 5-2 8-4 9-2 1-3-1-3-2"/>
             </svg>
           </span>
           <span>Step-by-Step Solver</span>
@@ -528,13 +568,11 @@
 
     <div class="gd-divider"></div>
 
-    <!-- Recent Cloud Sessions -->
     <div class="gd-section-head"><span>Recent</span></div>
     <div class="gd-scroll" id="sessionsList">
       <div style="font-size:12.5px;color:#6b7280;padding:8px 14px;">Sign in to save chat history</div>
     </div>
 
-    <!-- Bottom Settings -->
     <div class="gd-bottom">
       <button class="gd-nav-item" onclick="openSettingsModal()">
         <span class="gd-nav-left">
@@ -580,21 +618,28 @@
   <main class="workspace" id="workspace">
     <div class="center-col" id="centerCol">
       <div class="home-hero" id="homeHero">
-        <div class="gemini-star">
-          <svg viewBox="0 0 48 48" fill="none">
+        <!-- Custom Attractive Floating Math Orbit Emblem (No Star!) -->
+        <div class="math-float-emblem" title="MathGPT — Float to focus">
+          <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
             <defs>
-              <linearGradient id="gem4" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#4285f4"/>
-                <stop offset="35%" stop-color="#34a853"/>
-                <stop offset="68%" stop-color="#fbbc04"/>
-                <stop offset="100%" stop-color="#ea4335"/>
+              <linearGradient id="mOrb1" x1="6" y1="8" x2="42" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#60a5fa"/>
+                <stop offset="55%" stop-color="#a78bfa"/>
+                <stop offset="100%" stop-color="#34d399"/>
+              </linearGradient>
+              <linearGradient id="mOrb2" x1="12" y1="36" x2="36" y2="12" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#34d399"/>
+                <stop offset="100%" stop-color="#60a5fa"/>
               </linearGradient>
             </defs>
-            <path d="M24 3C25.1 15.8 32.2 22.9 45 24C32.2 25.1 25.1 32.2 24 45C22.9 32.2 15.8 25.1 3 24C15.8 22.9 22.9 15.8 24 3Z" fill="url(#gem4)"/>
+            <ellipse cx="24" cy="24" rx="18" ry="8.5" transform="rotate(-28 24 24)" stroke="url(#mOrb1)" stroke-width="2.4"/>
+            <ellipse cx="24" cy="24" rx="18" ry="8.5" transform="rotate(28 24 24)" stroke="url(#mOrb2)" stroke-width="2.4"/>
+            <circle cx="24" cy="24" r="4.5" fill="#f3f4f6"/>
           </svg>
         </div>
 
         <h1 class="hero-greeting" id="heroGreeting">What’s next, Lakshmi Prasad?</h1>
+        <p class="calm-sub" id="calmSub">Calm focus mode active — peaceful solving, zero noise.</p>
 
         <div class="suggestion-list">
           <div class="sug-row" onclick="sendMessage('Solve dy/dx + 2y = e³ˣ step by step')">
@@ -682,7 +727,12 @@
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettingsModal()">
     <div class="modal-box">
       <h3>Settings &amp; study tools</h3>
-      <p>Customize level, language, syllabus PDF &amp; focus timer.</p>
+      <p>Calm focus, level, language, syllabus PDF &amp; timer.</p>
+
+      <div class="set-row">
+        <span>Distraction-Free Mode</span>
+        <button class="seg-btn" id="calmBtn" style="border:1px solid rgba(255,255,255,0.12);padding:5px 12px;" onclick="toggleDistractionFree()">OFF</button>
+      </div>
 
       <div class="set-row">
         <span>Level</span>
@@ -731,7 +781,7 @@
         <button class="m-btn" onclick="handleAuth('login')">Sign in</button>
         <button class="m-btn-alt" onclick="handleAuth('signup')">Sign up</button>
       </div>
-      <p id="authMsg" style="color:#fdd663;margin-top:10px;margin-bottom:0;"></p>
+      <p id="authMsg" style="color:#fcd34d;margin-top:10px;margin-bottom:0;"></p>
       <button class="m-btn-alt" style="width:100%;margin-top:10px;border:none;" onclick="closeAuthModal()">Close</button>
     </div>
   </div>
@@ -741,11 +791,10 @@
     const SUPABASE_KEY = "sb_publishable_vswDHswEkdEcKWOX6MnuQw__TDYkXcZ";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const MINI_STAR = `<svg width="22" height="22" viewBox="0 0 48 48" fill="none">
-      <defs><linearGradient id="gMini" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#4285f4"/><stop offset="40%" stop-color="#34a853"/><stop offset="75%" stop-color="#fbbc04"/><stop offset="100%" stop-color="#ea4335"/>
-      </linearGradient></defs>
-      <path d="M24 3C25.1 15.8 32.2 22.9 45 24C32.2 25.1 25.1 32.2 24 45C22.9 32.2 15.8 25.1 3 24C15.8 22.9 22.9 15.8 24 3Z" fill="url(#gMini)"/>
+    const MINI_ORB = `<svg width="18" height="18" viewBox="0 0 48 48" fill="none">
+      <ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(-28 24 24)" stroke="#60a5fa" stroke-width="2.8"/>
+      <ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(28 24 24)" stroke="#34d399" stroke-width="2.8"/>
+      <circle cx="24" cy="24" r="4.5" fill="#f3f4f6"/>
     </svg>`;
 
     let currentAccessToken = null;
@@ -755,6 +804,23 @@
     let currentModel = "flash";
     let teluguMode = false;
     let pendingImage = null;
+
+    // Distraction-Free Mode
+    let distractionFree = localStorage.getItem("mathgpt_calm") === "1";
+    function applyCalmUI() {
+      document.body.classList.toggle("distraction-free", distractionFree);
+      const btn = document.getElementById("calmBtn");
+      if (btn) {
+        btn.textContent = distractionFree ? "ON" : "OFF";
+        btn.classList.toggle("active", distractionFree);
+      }
+    }
+    function toggleDistractionFree() {
+      distractionFree = !distractionFree;
+      localStorage.setItem("mathgpt_calm", distractionFree ? "1" : "0");
+      applyCalmUI();
+    }
+    applyCalmUI();
 
     function toggleDrawer(open) {
       document.getElementById("gemDrawer").classList.toggle("open", open);
@@ -784,7 +850,6 @@
       }
     }
 
-    // Streak
     let streak = Number(localStorage.getItem("mathgpt_streak") || 0);
     document.getElementById("streakBadge").textContent = streak + " solved";
     function bumpStreak() {
@@ -793,7 +858,6 @@
       document.getElementById("streakBadge").textContent = streak + " solved";
     }
 
-    // Pomodoro
     let pomoSec = 25 * 60, pomoInt = null;
     function updatePomoUI() {
       const m = String(Math.floor(pomoSec / 60)).padStart(2, "0");
@@ -814,7 +878,6 @@
       updatePomoUI();
     }
 
-    // Focus Audio
     let audioCtx = null, noiseNode = null;
     function toggleFocusAudio() {
       const btn = document.getElementById("audioBtn");
@@ -838,7 +901,6 @@
       btn.textContent = "🔊";
     }
 
-    // Supabase Auth
     function openAuthModal() { document.getElementById("authModal").style.display = "flex"; }
     function closeAuthModal() { document.getElementById("authModal").style.display = "none"; }
     function authHeaders(extra = {}) {
@@ -880,7 +942,6 @@
       else { msg.textContent = ""; closeAuthModal(); syncAuthState(); }
     }
 
-    // Gems / Modes & Settings
     function selectMode(m, el) {
       currentMode = m;
       document.querySelectorAll("#modeList .gd-nav-item").forEach(b => b.classList.remove("active"));
@@ -916,7 +977,6 @@
       b.textContent = teluguMode ? "ON" : "OFF";
     }
 
-    // Image & Voice
     function handleImage(inp) {
       const f = inp.files[0];
       if (!f) return;
@@ -949,12 +1009,11 @@
       rec.start();
     }
 
-    // PDF RAG
     async function checkPdfStatus() {
       try {
         const res = await fetch("/pdf_status");
         const d = await res.json();
-        document.getElementById("pdfStatus").textContent = d.loaded ? d.filename : "No Syllabus PDF";
+        document.getElementById("pdfStatus").textContent = d.loaded ? "📄 " + d.filename : "No Syllabus PDF";
       } catch (e) {}
     }
     async function uploadPdf(inp) {
@@ -972,7 +1031,6 @@
       checkPdfStatus();
     }
 
-    // Sessions
     function newChat() {
       currentSessionId = "sess_" + Date.now();
       document.getElementById("chatStream").innerHTML = "";
@@ -1041,7 +1099,6 @@
       else loadSessions();
     }
 
-    // Markdown & Graphing
     function enhanceMarkdown(container) {
       container.querySelectorAll("blockquote").forEach(bq => {
         if (bq.textContent.includes("FINAL ANSWER")) bq.classList.add("final-ans");
@@ -1064,7 +1121,7 @@
               xs.push(x);
               ys.push(Number.isFinite(y) ? y : null);
             }
-            Plotly.newPlot(div, [{ x: xs, y: ys, type: "scatter", mode: "lines", line: { color: "#4285f4", width: 3 } }], {
+            Plotly.newPlot(div, [{ x: xs, y: ys, type: "scatter", mode: "lines", line: { color: "#60a5fa", width: 3 } }], {
               title: { text: cfg.title || "Graph", font: { size: 13 } },
               margin: { t: 34, r: 14, b: 32, l: 38 },
               xaxis: { zeroline: true, gridcolor: "#e5e7eb" },
@@ -1137,20 +1194,20 @@
       scrollBottom();
     }
 
-    function appendAiMsg(mdText, badge = "", spin = false) {
+    function appendAiMsg(mdText, badge = "", floating = false) {
       switchToChatView();
       const streamEl = document.getElementById("chatStream");
       const row = document.createElement("div");
       row.className = "ai-turn";
       row.innerHTML = `
-        <div class="ai-star ${spin ? "spin" : ""}">${MINI_STAR}</div>
+        <div class="ai-emblem-mini ${floating ? "float-active" : ""}">${MINI_ORB}</div>
         <div class="ai-body">
           <div class="ai-badge">${badge}</div>
           <div class="md-out"></div>
         </div>`;
       const mdOut = row.querySelector(".md-out");
       mdOut.innerHTML = marked.parse(mdText);
-      if (!spin) enhanceMarkdown(mdOut);
+      if (!floating) enhanceMarkdown(mdOut);
       streamEl.appendChild(row);
       scrollBottom();
       return row;
@@ -1168,8 +1225,8 @@
       if (overrideText === null) inp.value = "";
       clearImage();
 
-      const aiRow = appendAiMsg("Thinking...", "", true);
-      const starEl = aiRow.querySelector(".ai-star");
+      const aiRow = appendAiMsg("Solving smoothly...", "", true);
+      const orbEl = aiRow.querySelector(".ai-emblem-mini");
       const badgeEl = aiRow.querySelector(".ai-badge");
       const mdOut = aiRow.querySelector(".md-out");
       const bodyEl = aiRow.querySelector(".ai-body");
@@ -1209,7 +1266,7 @@
               mdOut.innerHTML = marked.parse(acc);
               scrollBottom();
             } else if (payload.final) {
-              starEl.classList.remove("spin");
+              orbEl.classList.remove("float-active");
               mdOut.innerHTML = marked.parse(payload.final);
               enhanceMarkdown(mdOut);
               addFollowupChips(bodyEl);
@@ -1217,13 +1274,13 @@
               loadSessions();
               scrollBottom();
             } else if (payload.error) {
-              starEl.classList.remove("spin");
+              orbEl.classList.remove("float-active");
               mdOut.textContent = payload.error;
             }
           }
         }
       } catch (e) {
-        starEl.classList.remove("spin");
+        orbEl.classList.remove("float-active");
         mdOut.textContent = "Connection error: " + e.message;
       }
     }
@@ -1232,4 +1289,4 @@
     checkPdfStatus();
   </script>
 </body>
-</html>
+</html>s
