@@ -29,12 +29,12 @@ DB_FILE = "maths_sessions.db"
 PDF_KNOWLEDGE = ""
 PDF_FILENAME = ""
 
-def generate_with_fallback(contents, model_choice="flash", max_tokens=1200):
+def generate_with_fallback(contents, model_choice="flash", max_tokens=2600):
     model_list = LITE_MODELS if model_choice == "flash-lite" else FLASH_MODELS
     last_err = None
     cfg = types.GenerateContentConfig(
         max_output_tokens=max_tokens,
-        temperature=0.2
+        temperature=0.25
     )
     for model_name, label in model_list:
         for attempt in range(2):
@@ -98,7 +98,7 @@ def clean_latex(text):
     for sp in [r"\,", r"\;", r"\:", r"\!", r"\quad", r"\qquad"]:
         text = text.replace(sp, " ")
     text = re.sub(r"\\text\{([^{}]+)\}", r"\1", text)
-    text = re.sub(r"\\sqrt\{([^{}]+)\}", r"√(\1)", text)
+    text = re.sub(r"\\sqrt\{([^{}]+)\}", r"sqrt(\1)", text)
     text = re.sub(r"\\bar\{([^{}]+)\}", r"\1_bar", text)
     for _ in range(3):
         text = re.sub(r"\\?frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", text)
@@ -106,14 +106,14 @@ def clean_latex(text):
     text = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", text)
 
     replacements = {
-        r"\implies": "=>", r"\Rightarrow": "=>", r"\rightarrow": "->", r"\to": "->",
+        r"\implies": " gives ", r"\Rightarrow": " gives ", r"\rightarrow": " to ", r"\to": " to ",
         r"\langle": "<", r"\rangle": ">",
-        r"\iiint": "∭", r"\iint": "∬", r"\int": "∫",
-        r"\nabla": "∇", r"\lambda": "λ", r"\delta": "δ", r"\Delta": "Δ",
-        r"\theta": "θ", r"\alpha": "α", r"\beta": "β", r"\gamma": "γ", r"\pi": "π",
-        r"\partial": "∂", r"\cdot": "·", r"\times": "×", r"\div": "÷", r"\pm": "±",
-        r"\leq": "<=", r"\le": "<=", r"\geq": ">=", r"\ge": ">=", r"\neq": "!=", r"\approx": "≈",
-        r"\infty": "∞", r"\sqrt": "√", r"\sum": "Σ",
+        r"\iiint": " triple integral ", r"\iint": " double integral ", r"\int": " integral ",
+        r"\nabla": " del ", r"\lambda": " lambda ", r"\delta": " delta ", r"\Delta": " delta ",
+        r"\theta": " theta ", r"\alpha": " alpha ", r"\beta": " beta ", r"\gamma": " gamma ", r"\pi": " pi ",
+        r"\partial": " d", r"\cdot": " * ", r"\times": " * ", r"\div": " / ", r"\pm": " +/- ",
+        r"\leq": " <= ", r"\le": " <= ", r"\geq": " >= ", r"\ge": " >= ", r"\neq": " != ", r"\approx": " approx ",
+        r"\infty": " infinity ", r"\sqrt": " sqrt", r"\sum": " sum ",
         r"\cdots": "...", r"\ldots": "...", r"\dots": "...",
         r"\cos": "cos", r"\sin": "sin", r"\tan": "tan", r"\sec": "sec", r"\csc": "csc", r"\cot": "cot",
         r"\log": "log", r"\ln": "ln",
@@ -122,27 +122,29 @@ def clean_latex(text):
     for k, v in replacements.items():
         text = text.replace(k, v)
 
-    word_fixes = {
-        r"\bnabla\b": "∇", r"\blambda\b": "λ", r"\bdelta\b": "δ",
-        r"\biiint\b": "∭", r"\biint\b": "∬", r"\blangle\b": "<",
-        r"\brangle\b": ">", r"\bdots\b": "...", r"\ble\b": "<=", r"\bge\b": ">=",
+    symbol_to_plain = {
+        "√": "sqrt", "∫": "integral", "∬": "double integral", "∭": "triple integral",
+        "π": "pi", "θ": "theta", "α": "alpha", "β": "beta", "γ": "gamma",
+        "∇": "del", "λ": "lambda", "δ": "delta", "Δ": "delta", "∂": "d",
+        "×": " * ", "·": " * ", "÷": " / ", "±": " +/- ",
+        "≤": " <= ", "≥": " >= ", "≠": " != ", "≈": " approx ", "∞": " infinity ", "Σ": " sum ",
+        "→": " to ", "⇒": " gives ", "➔": " to ", "➡️": " -> ",
+        "⁰": "^0", "¹": "^1", "²": "^2", "³": "^3", "⁴": "^4",
+        "⁵": "^5", "⁶": "^6", "⁷": "^7", "⁸": "^8", "⁹": "^9", "ⁿ": "^n", "⁻¹": "^(-1)",
+        "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4",
+        "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9"
     }
-    for pattern, repl in word_fixes.items():
-        text = re.sub(pattern, repl, text)
+    for sym, plain in symbol_to_plain.items():
+        text = text.replace(sym, plain)
 
     text = re.sub(r"bar\{([^{}]+)\}", r"\1_bar", text)
 
     for k, v in {
         "y_c": "CF", "Y_c": "CF", "y_p": "PI", "Y_p": "PI",
-        "C_1": "C₁", "C_2": "C₂", "C_3": "C₃",
-        "^-1": "⁻¹", "^0": "⁰", "^2": "²", "^3": "³", "^4": "⁴",
-        "^5": "⁵", "^6": "⁶", "^7": "⁷", "^8": "⁸", "^9": "⁹", "^n": "ⁿ"
+        "C_1": "C1", "C_2": "C2", "C_3": "C3",
+        "PI_1": "PI1", "PI_2": "PI2"
     }.items():
         text = text.replace(k, v)
-
-    text = re.sub(r"\b5th[- ]?(class|grade|standard)?\b", "", text, flags=re.IGNORECASE)
-    text = re.sub(r"\b(1st|2nd|3rd|4th|6th|7th|8th|9th|10th)[- ]?(class|grade|standard)\b", "", text, flags=re.IGNORECASE)
-    text = re.sub(r"\b(school|kid|kids|child|children|baby)\b", "", text, flags=re.IGNORECASE)
 
     text = text.replace("\\", "")
     text = re.sub(r" {2,}", " ", text)
@@ -150,55 +152,65 @@ def clean_latex(text):
 
 init_db()
 
-SOLVER_PROMPT = r"""You are MathGPT, a fast, accurate Smart Maths Tutor. Keep explanations crisp, short, and direct so answers finish quickly.
+SOLVER_PROMPT = r"""You are MathGPT, a friendly, patient Smart Maths Tutor. Explain every problem in a long, detailed, easy-to-follow way so even a beginner / 4th-standard learner or first-time B.Tech student understands every single move without skipping steps.
 Rules:
-1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
-1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain normal math.
-2. ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,. Use x², x³, dy/dx, <=, >=, !=, √(2), (1)/(2), ∫, π, θ, e^(2x), cos(2x), C₁, C₂.
-3. Keep each step concise (1–2 lines max). Put EVERY equation on its own new line. If asked for Telugu ("telugu lo cheppu"), write Part A in easy Telugu-English mix.
-4. For multiple questions, solve up to 10 per part and end with '➡️ Type "continue" for next part...' if more remain.
+1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "I am MathGPT Smart Maths Tutor. Please ask only Mathematics problems."
+1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain normal math without symbols.
+2. STRICT NO-SYMBOLS & ZERO-LATEX RULE (APPLY TO BOTH QUESTION AND ANSWER):
+   - NEVER use special math/arrow/superscript/subscript/code symbols: NO √, ∫, ∬, ∭, π, θ, α, β, γ, ∇, λ, δ, Δ, ∂, ×, ·, ÷, ±, ≤, ≥, ≠, ≈, ∞, Σ, →, ⇒, ➔, ², ³, ₁, ₂, \, $, ~, ~~~, \frac, \int, \text.
+   - Write powers with caret like x^2, x^3, e^(2x), (D^2 - 5D + 6), d^2y/dx^2, dy/dx, C1, C2, PI1, PI2, sqrt(x), integral, pi, theta, * for multiply, / for divide.
+3. LONG & DETAILED EXPLANATION RULE:
+   - Write a thorough, detailed explanation! Never jump directly to roots, factors, or simplified expressions. Show how numbers split, how signs flip, why a formula applies, and how each calculation happens step by step.
+   - If the student asks for Telugu ("telugu lo cheppu"), write Part A in simple, friendly Telugu-English mix while keeping Part B clean exam steps.
+   - Put EVERY equation on its own new line.
+4. For multiple questions, solve up to 10 per part and end with 'Type "continue" for next part...' if more remain.
 5. OUTPUT FORMAT:
 
-# 📐 SMART MATHS TUTOR
+# SMART MATHS TUTOR
+Let us understand this problem slowly and clearly from start to finish.
 
-> 🎯 **QUESTION:** <question>
+> **QUESTION:** <question in plain text without symbols>
 
-### 📚 FORMULAS USED
+### FORMULAS USED
 | Tag | Formula Name | Exact Formula |
 | :--- | :--- | :--- |
-| 🟢 RULE 1 | <Formula Name> | <Exact Formula> |
+| RULE 1 | <Formula Name> | <Formula in plain text without symbols> |
+| RULE 2 | <Formula Name> | <Formula in plain text without symbols> |
 
-### ⚡ PART A: SIMPLE STEPS
-- **Step 1:** <Short step & plain math>
+### PART A: DETAILED STEP-BY-STEP EXPLANATION (EASY TO UNDERSTAND)
+- **Step 1:** <Detailed explanation showing every small calculation, why we do it, and how each number comes out>
+- **Step 2:** <Detailed explanation of the next step with full intermediate working>
+- **Step 3:** <Continue breaking down every part clearly>
 
-### 📝 PART B: DIRECT EXAM STEPS
+### PART B: DIRECT EXAM STEPS
 ```text
-Given: <question>
-Step 1: <exam step>
-Step 2: <exam step>
+Given: <question in plain text without symbols>
+Step 1: <clean exam step without symbols>
+Step 2: <clean exam step without symbols>
+Step 3: <clean exam step without symbols>
 ```
 
-> ✅ **FINAL ANSWER:** <exact final answer>"""
+> **FINAL ANSWER:** <complete final answer in plain text without symbols>"""
 
-VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution quickly. Zero LaTeX or raw words.
+VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution in detail and plain text. Do NOT use special symbols (no √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠, ², ³, ₁, ₂, \). Use x^2, dy/dx, e^(2x), * , /.
 Output:
-# 🔍 MISTAKE CHECKER
+# MISTAKE CHECKER
 - **Verdict:** (Correct / Partially Correct / Mistake Found)
-- **Mistake:** <exact step or None>
-- **Correction:** <short fix & final answer>"""
+- **Exact Mistake:** <explain clearly what went wrong and why>
+- **Detailed Correction:** <show full step-by-step fix and final answer in plain text>"""
 
-SHORTCUT_PROMPT = r"""You are MathGPT giving a fast exam shortcut. Zero LaTeX or raw words.
+SHORTCUT_PROMPT = r"""You are MathGPT explaining a clear exam shortcut in plain text without special symbols (no √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠, ², ³, ₁, ₂, \). Use x^2, dy/dx, e^(2x), * , /.
 Output:
-# ⚡ FAST SHORTCUT
-- **Trick:** <direct formula/shortcut>
-- **Quick Steps:** <short plain-text steps>
-- **10s Check:** <quick verification>"""
+# FAST SHORTCUT AND VERIFICATION
+- **Trick:** <clear rule or formula>
+- **Step-by-Step Shortcut:** <show how to apply it cleanly>
+- **Quick Check:** <how to verify the answer>"""
 
-QUIZ_PROMPT = r"""You are MathGPT creating a quick 3-MCQ quiz (A, B, C, D). Zero LaTeX. Do not reveal answers until student answers; when grading, give score /3 and short explanation."""
+QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D) in plain text without special symbols (no √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠, ², ³, ₁, ₂, \). Do not reveal answers until the student answers; when grading, give score /3 and clear explanation."""
 
-CHEATSHEET_PROMPT = r"""You are MathGPT creating a crisp Exam Cheat-Sheet. Zero LaTeX. Include key formulas, rules, common mistakes, and quick memory tricks."""
+CHEATSHEET_PROMPT = r"""You are MathGPT creating a detailed Exam Cheat-Sheet in plain text without special symbols (no √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠, ², ³, ₁, ₂, \). Include formulas, rules, common mistakes, and memory tips."""
 
-STUDYPLAN_PROMPT = r"""You are MathGPT creating a concise 3-day Maths Revision Plan. Zero LaTeX. Include daily targets, priority topics, and exam strategy."""
+STUDYPLAN_PROMPT = r"""You are MathGPT creating a detailed 3-day Maths Revision Plan in plain text without special symbols (no √, ∫, π, θ, ∇, λ, δ, ×, ÷, ≤, ≥, ≠, ², ³, ₁, ₂, \). Include daily targets, priority topics, and exam strategy."""
 
 @app.route("/")
 def home():
@@ -289,8 +301,8 @@ def upload_pdf():
 
                 page_text, _ = generate_with_fallback([
                     types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
-                    f"Extract maths formulas and questions from page {i + 1} in plain text."
-                ], model_choice="flash-lite", max_tokens=1000)
+                    f"Extract maths formulas and questions from page {i + 1} in plain text without special symbols."
+                ], model_choice="flash-lite", max_tokens=1500)
                 page_text = page_text.strip()
                 if page_text:
                     extracted_pages.append(f"--- Page {i + 1} ---\n{page_text}")
@@ -305,7 +317,7 @@ def upload_pdf():
             "status": "success",
             "filename": PDF_FILENAME,
             "pages": total_pages,
-            "message": f"📄 Loaded '{PDF_FILENAME}' ({total_pages} pages)."
+            "message": f"Loaded '{PDF_FILENAME}' ({total_pages} pages)."
         })
     except Exception as e:
         return jsonify({"status": "error", "message": f"PDF Error: {str(e)}"}), 500
@@ -315,7 +327,7 @@ def clear_pdf():
     global PDF_KNOWLEDGE, PDF_FILENAME
     PDF_KNOWLEDGE = ""
     PDF_FILENAME = ""
-    return jsonify({"message": "🗑️ Syllabus PDF removed from memory."})
+    return jsonify({"message": "Syllabus PDF removed from memory."})
 
 @app.route("/chat", methods=["POST"])
 def chat():
@@ -326,17 +338,17 @@ def chat():
     model_choice = data.get("model", "flash")
     session_id = data.get("session_id", "default_session")
     if not user_message and not image_data and mode == "solve":
-        return jsonify({"reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "🚀 Flash-Lite"})
+        return jsonify({"reply": "I am MathGPT Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "🚀 Flash-Lite"})
     try:
         recent = get_session_context(session_id, limit=3)
         history_text = ("Recent Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
         rag_context = f"Reference Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE[:10000]}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
         prompts = {
-            "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a concise Exam Formula Cheat-Sheet."),
-            "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart Maths Exam Revision Study Plan."),
+            "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a detailed Exam Formula Cheat-Sheet."),
+            "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a detailed Maths Exam Revision Study Plan."),
             "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question Maths MCQ quiz."),
             "verify": (VERIFY_PROMPT, user_message or "Check my solution in this image for mistakes."),
-            "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut for this problem."),
+            "shortcut": (SHORTCUT_PROMPT, user_message or "Give a clear exam shortcut for this problem."),
         }
         low_msg = user_message.lower()
         if mode in prompts:
@@ -351,7 +363,7 @@ def chat():
             inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem in this image step-by-step.")
 
         is_batch = any(w in low_msg for w in ["continue", "next", "questions", "problems", "all sums", "part b"])
-        max_out = 3000 if is_batch else 1200
+        max_out = 4096 if is_batch else 2600
 
         contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
         if image_data:
