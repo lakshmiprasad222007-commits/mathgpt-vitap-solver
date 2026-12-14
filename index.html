@@ -12,27 +12,27 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      /* Official Google Gemini Dark Palette */
-      --bg-main: #131314;
-      --bg-glow: #1b2442;
-      --sb-bg: #1e1f20;
-      --sb-surface: #282a2c;
-      --sb-hover: #2d2f31;
-      --sb-active-bg: #004a77;
-      --sb-active-text: #c2e7ff;
-      --border-subtle: #333537;
-      --text-main: #e3e3e3;
-      --text-dim: #c4c7c5;
-      --text-muted: #8e918f;
-      --gem-blue: #a8c7fa;
-      --gem-blue-dark: #062e6f;
+      /* Unified Dashboard Pitch-Black to Midnight-Indigo Glow Palette */
+      --bg-main: #070709;
+      --bg-mid: #0b0e1f;
+      --bg-glow: #131b42;
+      --sb-surface: #171a26;
+      --sb-hover: #1f2436;
+      --sb-active-bg: #192b66;
+      --sb-active-text: #dbeafe;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-main: #f3f4f6;
+      --text-dim: #9ca3af;
+      --text-muted: #6b7280;
+      --gem-blue: #93c5fd;
+      --gem-blue-dark: #0a1433;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       background-color: var(--bg-main);
-      background-image: radial-gradient(ellipse 115% 42% at 50% 100%, var(--bg-glow) 0%, #151722 48%, var(--bg-main) 88%);
+      background-image: radial-gradient(ellipse 115% 48% at 50% 100%, var(--bg-glow) 0%, var(--bg-mid) 52%, var(--bg-main) 92%);
       color: var(--text-main);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       height: 100dvh;
@@ -43,7 +43,7 @@
 
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #3c4043; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
 
     /* Top Header Bar */
     .topbar {
@@ -87,17 +87,19 @@
       display: flex; align-items: center; justify-content: center;
     }
 
-    /* Official Google Gemini Left Drawer (#1e1f20 + #004a77 Active Pill) */
+    /* Left Drawer — Exact Same Dashboard Pitch-Black to Midnight-Indigo Glow */
     .drawer-backdrop {
       display: none; position: fixed; inset: 0;
-      background: rgba(0, 0, 0, 0.58); z-index: 90;
+      background: rgba(0, 0, 0, 0.65); z-index: 90;
     }
     .drawer-backdrop.open { display: block; }
 
     .gem-drawer {
       position: fixed; top: 0; left: 0; bottom: 0;
       width: 296px; max-width: 84vw;
-      background: var(--sb-bg);
+      background-color: var(--bg-main);
+      background-image: radial-gradient(ellipse 140% 48% at 50% 100%, var(--bg-glow) 0%, var(--bg-mid) 52%, var(--bg-main) 92%);
+      border-right: 1px solid var(--border-subtle);
       transform: translateX(-100%);
       transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
       z-index: 100;
@@ -113,7 +115,8 @@
     }
     .gd-search-wrap {
       flex: 1; display: flex; align-items: center; gap: 9px;
-      background: var(--sb-surface); border-radius: 999px; padding: 9px 14px;
+      background: var(--sb-surface); border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 999px; padding: 9px 14px;
     }
     .gd-search-wrap svg { color: var(--text-dim); flex-shrink: 0; }
     .gd-search {
@@ -145,7 +148,7 @@
 
     .gd-divider {
       height: 1px; background: var(--border-subtle);
-      margin: 6px 12px; opacity: 0.65;
+      margin: 6px 12px;
     }
 
     .gd-section-head {
@@ -177,15 +180,15 @@
       background: none; border: none; color: var(--text-dim);
       cursor: pointer; font-size: 12px; padding: 2px 5px; border-radius: 50%;
     }
-    .gd-mini-act:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .gd-mini-act:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
 
     .gd-bottom {
       padding-top: 6px;
-      border-top: 1px solid rgba(255,255,255,0.07);
+      border-top: 1px solid var(--border-subtle);
       display: flex; flex-direction: column; gap: 2px;
     }
     .gd-badge-sub {
-      font-size: 11.5px; color: var(--text-muted); font-weight: 500;
+      font-size: 11.5px; color: var(--text-dim); font-weight: 500;
     }
 
     /* Main Center Area */
@@ -268,31 +271,31 @@
 
     .ai-body table {
       width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px;
-      background: #1a1b1d; border-radius: 10px; overflow: hidden; display: block; overflow-x: auto;
+      background: #10131e; border-radius: 10px; overflow: hidden; display: block; overflow-x: auto;
     }
     .ai-body th, .ai-body td { border: 1px solid var(--border-subtle); padding: 8px 10px; text-align: left; }
     .ai-body th { background: var(--sb-surface); color: var(--gem-blue); }
 
     .code-box-wrap { position: relative; margin: 10px 0; }
     .ai-body pre {
-      background: #0e0f10; color: #e8eaed; padding: 13px 14px; border-radius: 14px;
+      background: #090b10; color: #e8eaed; padding: 13px 14px; border-radius: 14px;
       overflow-x: auto; border: 1px solid var(--border-subtle);
       font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 13px; line-height: 1.55;
       white-space: pre;
     }
     .copy-mini {
-      position: absolute; top: 8px; right: 8px; background: var(--sb-bg);
+      position: absolute; top: 8px; right: 8px; background: var(--sb-surface);
       border: 1px solid var(--border-subtle); color: var(--text-dim);
       font-size: 11px; padding: 3px 8px; border-radius: 6px; cursor: pointer;
     }
     .copy-mini:hover { background: var(--sb-hover); color: #fff; }
 
     .ai-body blockquote {
-      border-left: 3px solid var(--gem-blue); background: var(--sb-bg);
+      border-left: 3px solid var(--gem-blue); background: var(--sb-surface);
       padding: 10px 13px; border-radius: 0 12px 12px 0; margin: 10px 0;
     }
     .ai-body blockquote.final-ans {
-      border-left: 4px solid #81c995; background: #13261b; color: #81c995; font-weight: 600;
+      border-left: 4px solid #81c995; background: #0f241d; color: #81c995; font-weight: 600;
     }
 
     .graph-box {
@@ -303,7 +306,7 @@
     .followup-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
     .f-chip {
       padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border-subtle);
-      background: var(--sb-bg); color: var(--text-main); font-size: 12px; cursor: pointer;
+      background: var(--sb-surface); color: var(--text-main); font-size: 12px; cursor: pointer;
     }
     .f-chip:hover { background: var(--sb-hover); border-color: var(--gem-blue); }
 
@@ -323,7 +326,7 @@
       background: transparent; color: var(--text-dim);
       font-size: 13.5px; font-weight: 500; cursor: pointer; transition: 0.15s;
     }
-    .mode-tab.active { background: var(--sb-surface); color: var(--text-main); }
+    .mode-tab.active { background: #232736; color: var(--text-main); }
 
     .img-attached-pill {
       display: none; align-items: center; gap: 8px;
@@ -334,14 +337,14 @@
     .ask-capsule {
       width: 100%; max-width: 680px;
       height: 62px;
-      background: var(--sb-bg);
+      background: #171a26;
       border-radius: 999px;
       padding: 0 10px 0 18px;
       display: flex; align-items: center; gap: 12px;
-      border: 1px solid rgba(255,255,255,0.06);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
     }
-    .ask-capsule:focus-within { border-color: #474a4d; background: #222325; }
+    .ask-capsule:focus-within { border-color: rgba(147, 197, 253, 0.35); background: #1c2030; }
 
     .plus-btn {
       background: none; border: none; color: var(--text-dim);
@@ -355,7 +358,7 @@
       flex: 1; background: transparent; border: none; outline: none;
       color: var(--text-main); font-size: 16px; font-family: inherit; min-width: 0;
     }
-    .ask-input::placeholder { color: var(--text-muted); }
+    .ask-input::placeholder { color: var(--text-dim); }
 
     .mic-btn {
       background: none; border: none; color: var(--text-dim); cursor: pointer;
@@ -370,20 +373,22 @@
       display: flex; align-items: center; justify-content: center;
       cursor: pointer; flex-shrink: 0; transition: background 0.15s;
     }
-    .live-send-circle:hover { background: #005c94; }
+    .live-send-circle:hover { background: #233c8c; }
     .live-send-circle.ready-send { background: var(--gem-blue); color: var(--gem-blue-dark); }
 
-    /* Google Material Modals */
+    /* Matching Midnight-Indigo Modals */
     .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
       z-index: 999; align-items: center; justify-content: center;
     }
     .modal-box {
-      background: var(--sb-bg); border: 1px solid var(--border-subtle);
+      background-color: #0d101c;
+      background-image: radial-gradient(ellipse 130% 60% at 50% 100%, #151e45 0%, #0d101c 75%);
+      border: 1px solid var(--border-subtle);
       border-radius: 24px; padding: 24px; width: 355px; max-width: 92%;
     }
     .modal-box h3 { font-size: 17px; font-weight: 500; margin-bottom: 6px; color: var(--text-main); }
-    .modal-box p { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; }
+    .modal-box p { font-size: 12.5px; color: var(--text-dim); margin-bottom: 14px; }
     .m-input {
       width: 100%; padding: 11px 14px; border-radius: 12px;
       border: 1px solid var(--border-subtle); background: var(--bg-main);
@@ -404,7 +409,7 @@
 
     .set-row {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.07);
+      padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 13.5px; color: var(--text-main);
     }
     .set-row:last-of-type { border-bottom: none; }
@@ -418,7 +423,7 @@
 </head>
 <body>
 
-  <!-- Official Google Gemini Left Drawer -->
+  <!-- Unified Pitch-Black to Midnight-Indigo Left Drawer -->
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
   <aside class="gem-drawer" id="gemDrawer">
     <div class="gd-top-row">
@@ -436,7 +441,7 @@
       </div>
     </div>
 
-    <!-- New Chat (Monochrome Gemini Edit Icon) -->
+    <!-- New Chat -->
     <button class="gd-nav-item" onclick="newChat()">
       <span class="gd-nav-left">
         <span class="gd-nav-icon">
@@ -451,7 +456,7 @@
 
     <div class="gd-divider"></div>
 
-    <!-- Gems (Clean Monochrome Material Icons) -->
+    <!-- Gems -->
     <div class="gd-section-head"><span>Gems</span></div>
     <div id="modeList">
       <button class="gd-nav-item active" onclick="selectMode('solve', this)">
@@ -526,7 +531,7 @@
     <!-- Recent Cloud Sessions -->
     <div class="gd-section-head"><span>Recent</span></div>
     <div class="gd-scroll" id="sessionsList">
-      <div style="font-size:12.5px;color:#8e918f;padding:8px 14px;">Sign in to save chat history</div>
+      <div style="font-size:12.5px;color:#6b7280;padding:8px 14px;">Sign in to save chat history</div>
     </div>
 
     <!-- Bottom Settings -->
@@ -690,7 +695,7 @@
 
       <div class="set-row">
         <span>తెలుగు Explanation</span>
-        <button class="seg-btn" id="teluguBtn" style="border:1px solid #333537;padding:5px 12px;" onclick="toggleTelugu()">OFF</button>
+        <button class="seg-btn" id="teluguBtn" style="border:1px solid rgba(255,255,255,0.12);padding:5px 12px;" onclick="toggleTelugu()">OFF</button>
       </div>
 
       <div class="set-row">
@@ -985,7 +990,7 @@
       box.innerHTML = "";
       const list = data.sessions || [];
       if (!list.length) {
-        box.innerHTML = `<div style="font-size:12.5px;color:#8e918f;padding:8px 14px;">No recent chats</div>`;
+        box.innerHTML = `<div style="font-size:12.5px;color:#6b7280;padding:8px 14px;">No recent chats</div>`;
         return;
       }
       list.forEach(s => {
