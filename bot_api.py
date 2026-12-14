@@ -73,14 +73,15 @@ def stream_with_fallback(contents, model_choice="flash", max_tokens=2800):
                     contents=contents,
                     config=cfg
                 )
-                yielded_any = False
+                yielded = False
                 for chunk in stream:
-                    txt = getattr(chunk, "text", None) or ""
-                    if txt:
-                        yielded_any = True
-                        yield txt, label
-                if yielded_any:
+                    text = getattr(chunk, "text", None) or ""
+                    if text:
+                        yielded = True
+                        yield text, label
+                if yielded:
                     return
+                break
             except Exception as err:
                 last_err = err
                 err_str = str(err).upper()
@@ -128,9 +129,7 @@ def get_session_context(session_id, limit=3):
     rows.reverse()
     return [f"{r[0]}: {r[1][:350]}" for r in rows]
 
-def clean_latex(text):
-    if not text:
-        return text
+def _clean_segment(text, preserve_spaces=False):
     for sp in [r"\,", r"\;", r"\:", r"\!", r"\quad", r"\qquad"]:
         text = text.replace(sp, " ")
     text = re.sub(r"\\text\{([^{}]+)\}", r"\1", text)
@@ -165,43 +164,62 @@ def clean_latex(text):
         text = re.sub(pattern, repl, text)
 
     text = re.sub(r"bar\{([^{}]+)\}", r"\1_bar", text)
-
     text = re.sub(r"\^\(([^()]+)\)", r"^\1", text)
     text = re.sub(r"\^\{([^{}]+)\}", r"^\1", text)
     text = re.sub(r"_\{([^{}]+)\}", r"_\1", text)
 
-    for k, v in {
-        "y_c": "CF", "Y_c": "CF", "y_p": "PI", "Y_p": "PI",
-        "C_1": "C₁", "C_2": "C₂", "C_3": "C₃",
-        "PI_1": "PI₁", "PI_2": "PI₂",
-        "^-1": "⁻¹", "^0": "⁰", "^1": "¹", "^2": "²", "^3": "³", "^4": "⁴",
-        "^5": "⁵", "^6": "⁶", "^7": "⁷", "^8": "⁸", "^9": "⁹", "^n": "ⁿ",
-        "^2x": "²ˣ", "^3x": "³ˣ", "^ax": "ᵃˣ", "^(-ax)": "⁻ᵃˣ", "^(-2x)": "⁻²ˣ",
-        "_1": "₁", "_2": "₂", "_3": "₃"
-    }.items():
+    # Replace longer powers/subscripts FIRST so ^2x becomes ²ˣ (not ²x)
+    ordered_replacements = [
+        ("y_c", "CF"), ("Y_c", "CF"), ("y_p", "PI"), ("Y_p", "PI"),
+        ("C_1", "C₁"), ("C_2", "C₂"), ("C_3", "C₃"),
+        ("PI_1", "PI₁"), ("PI_2", "PI₂"),
+        ("^-2x", "⁻²ˣ"), ("^-3x", "⁻³ˣ"), ("^-ax", "⁻ᵃˣ"), ("^-x", "⁻ˣ"),
+        ("^2x", "²ˣ"), ("^3x", "³ˣ"), ("^4x", "⁴ˣ"), ("^ax", "ᵃˣ"), ("^mx", "ᵐˣ"),
+        ("^-1", "⁻¹"), ("^0", "⁰"), ("^1", "¹"), ("^2", "²"), ("^3", "³"), ("^4", "⁴"),
+        ("^5", "⁵"), ("^6", "⁶"), ("^7", "⁷"), ("^8", "⁸"), ("^9", "⁹"), ("^n", "ⁿ"), ("^x", "ˣ"),
+        ("_1", "₁"), ("_2", "₂"), ("_3", "₃")
+    ]
+    for k, v in ordered_replacements:
         text = text.replace(k, v)
-
-    text = re.sub(r"(?m)^\s*-{4,}\s*$", "", text)
-    text = re.sub(r"=\s*-{4,}\s*", "= ", text)
 
     text = re.sub(r"\b5th[- ]?(class|grade|standard)?\b", "", text, flags=re.IGNORECASE)
     text = re.sub(r"\b(baby|kid|kids|child|children|school)\b", "", text, flags=re.IGNORECASE)
 
     text = text.replace("\\", "").replace("^", "")
-    text = re.sub(r"\n{3,}", "\n\n", text)
-    text = re.sub(r" {2,}", " ", text)
-    return text.strip()
+    if not preserve_spaces:
+        text = re.sub(r" {2,}", " ", text)
+    return text
+
+def clean_latex(text):
+    if not text:
+        return text
+    # Keep exact spaces inside ```code blocks``` so stacked fractions stay perfectly aligned
+    parts = re.split(r"(```[\s\S]*?```)", text)
+    cleaned = []
+    for part in parts:
+        if part.startswith("```"):
+            cleaned.append(_clean_segment(part, preserve_spaces=True))
+        else:
+            cleaned.append(_clean_segment(part, preserve_spaces=False))
+    result = "".join(cleaned)
+    result = re.sub(r"\n{3,}", "\n\n", result)
+    return result.strip()
 
 init_db()
 
-SOLVER_PROMPT = r"""You are MathGPT, a friendly, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark ` ```text ... ``` ` blocks with clean stacked fractions (numerator on top line, dashes `-------` directly below numerator, denominator below dashes) — NEVER put `-----` after `=` or on full sentences!
+SOLVER_PROMPT = r"""You are MathGPT, a friendly, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark ` ```text ... ``` ` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
 
 STRICT RULES:
 1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
 2. ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,.
 3. STACKED FRACTIONS IN DARK ` ```text ``` ` BOXES:
-   - Always put numerator on top line, dashes `-------` right underneath the numerator only, and denominator on the line below.
-   - NEVER write `PI1 = -------` or `Yp1 = -------` on the same line as dashes.
+   - Align the numerator directly over the dashes `------` and the denominator directly under the dashes `------` using spaces.
+   - Example of correct alignment:
+     ```text
+                 1
+     PI₁ = x × ------ e²ˣ
+               2D - 5
+     ```
    - Use clean notebook math symbols: ×, ÷, ², ³, ₁, ₂, ∫, √, π, θ, =, +.
 4. Never use "5th" or "baby". If asked for Telugu ("telugu lo cheppu"), write PART A explanations in simple Telugu-English mix while keeping PART B clean exam steps.
 5. For multiple questions, solve up to 10 per part and end with '➡️ Type "continue" for next part...' if more remain.
@@ -222,7 +240,7 @@ Hi! I'm MathGPT, your Smart Maths Tutor. Let's solve this step by step.
 ## 🟠⚡ PART A: SIMPLE STEP-BY-STEP SOLUTION (FOR LEARNING)
 ### 1️⃣ 🔵 Step 1: <Step Title>
 - 🔹 **Start:** <starting expression>
-- 🔄 **Move Rule:** <simple rule explanation>
+- 🔄 **Move Rule:** <1 short clear line>
 ```text
            <num1>       <num2>       <num3>
 <term> ×   ------   +   ------   =   ------
@@ -237,13 +255,13 @@ Hi! I'm MathGPT, your Smart Maths Tutor. Let's solve this step by step.
 
 ### 2️⃣ 🔵 Step 2: <Next Step Title>
 - 🔹 **Start:** <expression>
-- 🔄 **Move Rule:** <simple explanation>
+- 🔄 **Move Rule:** <1 short clear line>
 ```text
-           <num>
-PI₁ =      -----
-           <den>
+             <num>
+PI₁ = x ×   ------   e²ˣ
+             <den>
 ```
-- ✂️ **Cancel Top & Bottom:**
+- ✂️ **Simplify:**
 ```text
 <clean simplified expression>
 ```
@@ -270,7 +288,7 @@ Final Answer: <exact final answer>
 ### 📦 FINAL ANSWER BOX
 > ✅ **FINAL ANSWER:** <exact final answer>"""
 
-VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution. Zero LaTeX or raw words and no `---------` dash lines. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
+VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution. Zero LaTeX or raw words. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
 Output:
 # 🔍✅ STEP-BY-STEP MISTAKE CHECKER
 ### 1. 📊 Verdict: (Correct / Partially Correct / Mistake Found)
@@ -278,18 +296,18 @@ Output:
 ### 3. ✅ Corrected Step & Final Answer
 ### 4. 💡 Pro Tip to Avoid This Mistake in Exams"""
 
-SHORTCUT_PROMPT = r"""You are MathGPT teaching fast exam-hall shortcuts. Zero LaTeX or raw words and no `---------` dash lines. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
+SHORTCUT_PROMPT = r"""You are MathGPT teaching fast exam-hall shortcuts. Zero LaTeX or raw words. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
 Output:
 # ⚡🧠 30-SECOND EXAM SHORTCUT & VERIFICATION
 ### 1. 🚀 Fast Trick / Direct Formula
 ### 2. 🧮 Quick Calculation
 ### 3. ✅ How to Verify Your Answer in 10 Seconds"""
 
-QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D). Zero LaTeX and no `---------` dash lines. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √). Do not reveal answers until student submits choices; when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
+QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D). Zero LaTeX. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √). Do not reveal answers until student submits choices; when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
 
-CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Zero LaTeX and no `---------` dash lines. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √)."""
+CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Zero LaTeX. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √)."""
 
-STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX and no `---------` dash lines."""
+STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX."""
 
 def build_prompt_contents(user_message, image_data, mode, session_id):
     recent = get_session_context(session_id, limit=3)
@@ -454,31 +472,34 @@ def chat_stream():
 
     def event_stream():
         if not user_message and not image_data and mode == "solve":
-            msg = "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
-            yield f"data: {json.dumps({'done': True, 'full_reply': msg, 'used_model': '🚀 Flash-Lite'})}\n\n"
+            yield f"data: {json.dumps({'chunk': '🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.', 'used_model': '🚀 Flash-Lite', 'done': True})}\n\n"
             return
         try:
             contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id)
-            chunks = []
-            used_model = "🚀 Flash-Lite"
-            for txt, label in stream_with_fallback(contents, model_choice=model_choice, max_tokens=max_out):
-                used_model = label
-                chunks.append(txt)
-                yield f"data: {json.dumps({'chunk': txt, 'used_model': label})}\n\n"
+            raw_parts = []
+            used_label = "🚀 Flash-Lite"
+            for chunk_text, label in stream_with_fallback(contents, model_choice=model_choice, max_tokens=max_out):
+                raw_parts.append(chunk_text)
+                used_label = label
+                yield f"data: {json.dumps({'chunk': chunk_text, 'used_model': label})}\n\n"
 
-            final_reply = clean_latex("".join(chunks))
+            full_clean = clean_latex("".join(raw_parts))
             user_log = user_message or f"[{mode.upper()} Request]"
             ensure_session(session_id, user_log)
             save_message_to_db(session_id, "Student", user_log)
-            save_message_to_db(session_id, "Assistant", final_reply)
-            yield f"data: {json.dumps({'done': True, 'full_reply': final_reply, 'used_model': used_model})}\n\n"
+            save_message_to_db(session_id, "Assistant", full_clean)
+            yield f"data: {json.dumps({'final': full_clean, 'used_model': used_label, 'done': True})}\n\n"
         except Exception as e:
-            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+            yield f"data: {json.dumps({'error': f'Error: {str(e)}', 'used_model': 'Error', 'done': True})}\n\n"
 
     return Response(
         stream_with_context(event_stream()),
         mimetype="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive"
+        }
     )
 
 @app.route("/chat", methods=["POST"])
