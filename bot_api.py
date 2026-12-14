@@ -15,26 +15,28 @@ CORS(app)
 client = genai.Client(api_key=(os.getenv("GEMINI_API_KEY") or "").strip())
 
 FLASH_MODELS = [
-    ("gemini-3.8-flash", "⚡ Flash"),
+    ("gemini-2.5-flash-lite", "🚀 Flash-Lite"),
+    ("gemini-2.5-flash", "⚡ Flash"),
     ("gemini-3.5-flash-lite", "🚀 Flash-Lite (Auto)"),
-    ("gemini-3.1-flash-lite", "🚀 Flash-Lite (Auto)")
+    ("gemini-3.8-flash", "⚡ Flash (Auto)")
 ]
 
 LITE_MODELS = [
+    ("gemini-2.5-flash-lite", "🚀 Flash-Lite"),
     ("gemini-3.5-flash-lite", "🚀 Flash-Lite"),
-    ("gemini-3.1-flash-lite", "🚀 Flash-Lite")
+    ("gemini-2.5-flash", "⚡ Flash")
 ]
 
 DB_FILE = "maths_sessions.db"
 PDF_KNOWLEDGE = ""
 PDF_FILENAME = ""
 
-def generate_with_fallback(contents, model_choice="flash", max_tokens=2400):
+def generate_with_fallback(contents, model_choice="flash", max_tokens=1200):
     model_list = LITE_MODELS if model_choice == "flash-lite" else FLASH_MODELS
     last_err = None
     cfg = types.GenerateContentConfig(
         max_output_tokens=max_tokens,
-        temperature=0.25
+        temperature=0.2
     )
     for model_name, label in model_list:
         for attempt in range(2):
@@ -52,7 +54,7 @@ def generate_with_fallback(contents, model_choice="flash", max_tokens=2400):
                     break
                 if "503" in err_str or "UNAVAILABLE" in err_str:
                     if attempt == 0:
-                        time.sleep(0.4)
+                        time.sleep(0.25)
                         continue
                     break
                 raise
@@ -83,14 +85,14 @@ def save_message_to_db(session_id, role, message):
     conn.commit()
     conn.close()
 
-def get_session_context(session_id, limit=4):
+def get_session_context(session_id, limit=3):
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
     c.execute("SELECT role, message FROM messages WHERE session_id = ? ORDER BY id DESC LIMIT ?", (session_id, limit))
     rows = c.fetchall()
     conn.close()
     rows.reverse()
-    return [f"{r[0]}: {r[1][:500]}" for r in rows]
+    return [f"{r[0]}: {r[1][:350]}" for r in rows]
 
 def clean_latex(text):
     if not text:
@@ -150,84 +152,55 @@ def clean_latex(text):
 
 init_db()
 
-SOLVER_PROMPT = r"""You are MathGPT, a clear, accurate Smart Maths Tutor for students. Prioritize uploaded PDF methods and formulas if provided. Be concise, crisp, and fast.
+SOLVER_PROMPT = r"""You are MathGPT, a fast, accurate Smart Maths Tutor. Keep explanations crisp, short, and direct so answers finish quickly.
 Rules:
-1. Only answer Mathematics or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
+1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
 1A. For "give questions only" / PDF question extraction without answers, output ONLY clean numbered questions in plain normal math.
-2. STRICTLY ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,. Always write clean readable math: x², x³, dy/dx, <=, >=, !=, √(2), (1)/(2), ∫, π, θ, e^(2x), cos(2x), C₁, C₂.
-3. Standard clear exam methods: For Linear DE -> divide by coeff of dy/dx to get dy/dx + P·y = Q, IF = e^(∫ P dx), y × IF = ∫ (Q × IF) dx + C. Second-order cos(ax)/sin(ax) -> D² = -a², multiply top & bottom by conjugate.
-4. STRUCTURE & STYLE RULES:
-   - FORMULAS USED IN THIS SUM: Include a neat Markdown table showing Tag, Formula Name, and Exact Formula for the sum.
-   - PART A: SIMPLE STEP-BY-STEP SOLUTION (FOR LEARNING): Explain in ultra-simple, crystal-clear everyday action steps with clean plain-text fraction/calculation blocks so anyone grasps every move immediately. Never write the word "5th" or "baby" anywhere.
-   - PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS): Show ONLY clean exam problem-solving steps in a clean plain-text block without extra theory talk.
-   - FINAL ANSWER IN SPECIAL BOX: Put the final answer inside a dedicated special box blockquote at the end.
-   - If the student asks for Telugu ("telugu lo cheppu" / "explain in telugu"), write Part A in easy Telugu-English mix while keeping Part B clean exam steps.
-   - Put EVERY equation on its own new line.
-5. BATCH / MULTIPLE QUESTIONS RULE (MINIMUM 10 QUESTIONS PER PART):
-   - When asked to solve multiple questions, solve 10 questions per part and end with '➡️ Type "continue" for next part...' if more remain.
-6. OUTPUT FORMAT:
+2. ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,. Use x², x³, dy/dx, <=, >=, !=, √(2), (1)/(2), ∫, π, θ, e^(2x), cos(2x), C₁, C₂.
+3. Keep each step concise (1–2 lines max). Put EVERY equation on its own new line. If asked for Telugu ("telugu lo cheppu"), write Part A in easy Telugu-English mix.
+4. For multiple questions, solve up to 10 per part and end with '➡️ Type "continue" for next part...' if more remain.
+5. OUTPUT FORMAT:
 
 # 📐 SMART MATHS TUTOR
-Let's solve this step by step.
 
 > 🎯 **QUESTION:** <question>
 
-### 📚 FORMULAS USED IN THIS SUM
-| 🎨 Tag | 📌 Formula Name | 🧮 Exact Formula |
+### 📚 FORMULAS USED
+| Tag | Formula Name | Exact Formula |
 | :--- | :--- | :--- |
-| 🟢 RULE 1 | <Formula 1 Name> | <Exact Formula 1> |
-| 🔵 RULE 2 | <Formula 2 Name> | <Exact Formula 2> |
+| 🟢 RULE 1 | <Formula Name> | <Exact Formula> |
 
-### ⚡ PART A: SIMPLE STEP-BY-STEP SOLUTION (FOR LEARNING)
-- **Step 1:** <Step Title>
-  - 🔹 **Start:** <starting expression>
-  - 🔄 **Move Rule:** <simple rule explanation>
-    ```text
-    <clean plain-text calculation / fraction step>
-    ```
+### ⚡ PART A: SIMPLE STEPS
+- **Step 1:** <Short step & plain math>
 
-### 📝 PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS)
+### 📝 PART B: DIRECT EXAM STEPS
 ```text
 Given: <question>
-
-Step 1: <exam step 1>
-
-Step 2: <exam step 2>
+Step 1: <exam step>
+Step 2: <exam step>
 ```
 
-### 📦 FINAL ANSWER BOX
 > ✅ **FINAL ANSWER:** <exact final answer>"""
 
-VERIFY_PROMPT = r"""You are MathGPT, a Smart Maths Tutor reviewing a student's solution (text or image). Zero LaTeX or raw words (no \, $, frac, le, nabla, lambda). Use super simple, clear language.
+VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution quickly. Zero LaTeX or raw words.
 Output:
-# 🔍 STEP-BY-STEP MISTAKE CHECKER
-### 1. 📊 Verdict: (Correct / Partially Correct / Mistake Found)
-### 2. ❌ Exact Mistake Location
-### 3. ✅ Corrected Step & Final Answer
-### 4. 💡 Pro Tip to Avoid This Mistake in Exams"""
+# 🔍 MISTAKE CHECKER
+- **Verdict:** (Correct / Partially Correct / Mistake Found)
+- **Mistake:** <exact step or None>
+- **Correction:** <short fix & final answer>"""
 
-SHORTCUT_PROMPT = r"""You are MathGPT, a Smart Maths Tutor teaching fast exam-hall shortcuts and answer verification tricks. Zero LaTeX or raw words (use x², ∫, dy/dx, e^(2x), <=).
+SHORTCUT_PROMPT = r"""You are MathGPT giving a fast exam shortcut. Zero LaTeX or raw words.
 Output:
-# ⚡ 30-SECOND EXAM SHORTCUT & VERIFICATION
-### 1. 🚀 Fast Trick / Direct Formula
-### 2. 🧮 Quick Calculation
-### 3. ✅ How to Verify Your Answer in 10 Seconds"""
+# ⚡ FAST SHORTCUT
+- **Trick:** <direct formula/shortcut>
+- **Quick Steps:** <short plain-text steps>
+- **10s Check:** <quick verification>"""
 
-QUIZ_PROMPT = r"""You are MathGPT, a Smart Maths Tutor creating a 3-MCQ practice quiz (options A, B, C, D). Base on PDF or chat context. Zero LaTeX (use x², ∫, dy/dx, e^(2x)). Do not reveal answers until student submits choices (e.g. 1-A, 2-C, 3-B); when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
+QUIZ_PROMPT = r"""You are MathGPT creating a quick 3-MCQ quiz (A, B, C, D). Zero LaTeX. Do not reveal answers until student answers; when grading, give score /3 and short explanation."""
 
-CHEATSHEET_PROMPT = r"""You are MathGPT, a Smart Maths Tutor creating an Exam Formula Cheat-Sheet. Zero LaTeX (use x², ∫, dy/dx, e^(2x)) and Markdown Tables. If content is very long, split into PART A, PART B, PART C and end with '➡️ Type "continue" for next part...'. Sections:
-# 📑 EXAM FORMULA CHEAT-SHEET
-### 1. 🔑 Must-Know Formulas & Identities
-### 2. 🧠 Key Theorems & Rules
-### 3. ⚠️ Common Exam Traps & Mistakes to Avoid
-### 4. 💡 Quick Memory Tricks"""
+CHEATSHEET_PROMPT = r"""You are MathGPT creating a crisp Exam Cheat-Sheet. Zero LaTeX. Include key formulas, rules, common mistakes, and quick memory tricks."""
 
-STUDYPLAN_PROMPT = r"""You are MathGPT, a Smart Maths Tutor creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX. Sections:
-# 📅 SMART MATHS EXAM REVISION PLAN
-- Day-by-Day Topic Breakdown (Morning Concept Review, Afternoon Problem Practice, Evening Self-Test)
-- High-Weightage Priority Topics to Master First
-- Daily Practice Target (number of problems & quiz checkpoints)
-- Last-Minute Exam Hall Strategy"""
+STUDYPLAN_PROMPT = r"""You are MathGPT creating a concise 3-day Maths Revision Plan. Zero LaTeX. Include daily targets, priority topics, and exam strategy."""
 
 @app.route("/")
 def home():
@@ -318,8 +291,8 @@ def upload_pdf():
 
                 page_text, _ = generate_with_fallback([
                     types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
-                    f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
-                ], model_choice="flash-lite", max_tokens=1500)
+                    f"Extract maths formulas and questions from page {i + 1} in plain text."
+                ], model_choice="flash-lite", max_tokens=1000)
                 page_text = page_text.strip()
                 if page_text:
                     extracted_pages.append(f"--- Page {i + 1} ---\n{page_text}")
@@ -328,13 +301,13 @@ def upload_pdf():
         if not full_text:
             return jsonify({"status": "error", "message": "Could not read content from this PDF."}), 400
 
-        PDF_KNOWLEDGE = clean_latex(full_text[:30000])
+        PDF_KNOWLEDGE = clean_latex(full_text[:25000])
         PDF_FILENAME = file.filename
         return jsonify({
             "status": "success",
             "filename": PDF_FILENAME,
             "pages": total_pages,
-            "message": f"📄 Loaded '{PDF_FILENAME}' ({total_pages} pages). Ask questions, or generate a Quiz, Cheat-Sheet, or Study Plan from this PDF."
+            "message": f"📄 Loaded '{PDF_FILENAME}' ({total_pages} pages)."
         })
     except Exception as e:
         return jsonify({"status": "error", "message": f"PDF Error: {str(e)}"}), 500
@@ -355,17 +328,17 @@ def chat():
     model_choice = data.get("model", "flash")
     session_id = data.get("session_id", "default_session")
     if not user_message and not image_data and mode == "solve":
-        return jsonify({"reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "⚡ Flash"})
+        return jsonify({"reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "🚀 Flash-Lite"})
     try:
-        recent = get_session_context(session_id, limit=4)
+        recent = get_session_context(session_id, limit=3)
         history_text = ("Recent Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
-        rag_context = f"Reference Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE[:15000]}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
+        rag_context = f"Reference Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE[:10000]}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
         prompts = {
             "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a concise Exam Formula Cheat-Sheet."),
             "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart Maths Exam Revision Study Plan."),
             "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question Maths MCQ quiz."),
-            "verify": (VERIFY_PROMPT, user_message or "Check my handwritten solution in this image and point out any mistakes."),
-            "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut and verification trick for this problem."),
+            "verify": (VERIFY_PROMPT, user_message or "Check my solution in this image for mistakes."),
+            "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut for this problem."),
         }
         low_msg = user_message.lower()
         if mode in prompts:
@@ -377,17 +350,17 @@ def chat():
         elif any(k in low_msg for k in ["shortcut", "fast trick", "quick trick"]):
             inst, q_text = SHORTCUT_PROMPT, user_message
         else:
-            inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem shown in this image step-by-step.")
+            inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem in this image step-by-step.")
 
         is_batch = any(w in low_msg for w in ["continue", "next", "questions", "problems", "all sums", "part b"])
-        max_out = 4096 if is_batch else 2200
+        max_out = 3000 if is_batch else 1200
 
         contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
         if image_data:
             raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
             img = Image.open(BytesIO(base64.b64decode(raw_b64))).convert("RGB")
             img_buf = BytesIO()
-            img.save(img_buf, format="JPEG", quality=80)
+            img.save(img_buf, format="JPEG", quality=75)
             contents.append(types.Part.from_bytes(data=img_buf.getvalue(), mime_type="image/jpeg"))
 
         raw_reply, used_model = generate_with_fallback(contents, model_choice=model_choice, max_tokens=max_out)
