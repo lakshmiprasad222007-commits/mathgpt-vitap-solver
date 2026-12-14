@@ -143,7 +143,7 @@
 
     .gd-nav-item {
       display: flex; align-items: center; justify-content: space-between;
-      width: 100%; padding: 10px 14px; border-radius: 999px;
+      width: 100%; padding: 9px 14px; border-radius: 999px;
       border: none; background: transparent; color: var(--text-main);
       font-size: 13.8px; font-weight: 400; cursor: pointer; text-align: left;
       transition: background 0.14s, color 0.14s;
@@ -164,12 +164,12 @@
 
     .gd-divider {
       height: 1px; background: var(--border-subtle);
-      margin: 6px 12px;
+      margin: 5px 12px;
     }
 
     .gd-section-head {
       font-size: 12px; font-weight: 500; color: var(--text-dim);
-      padding: 8px 14px 4px;
+      padding: 6px 14px 4px;
       display: flex; align-items: center; justify-content: space-between;
     }
 
@@ -379,9 +379,9 @@
       flex-shrink: 0;
     }
 
-    .mode-switch-row { display: flex; align-items: center; gap: 8px; }
+    .mode-switch-row { display: flex; align-items: center; gap: 6px; }
     .mode-tab {
-      padding: 7px 18px; border-radius: 999px; border: none;
+      padding: 7px 17px; border-radius: 999px; border: none;
       background: transparent; color: var(--text-dim);
       font-size: 13.5px; font-weight: 500; cursor: pointer; transition: 0.15s;
     }
@@ -435,7 +435,7 @@
     .live-send-circle:hover { background: #233c8c; }
     .live-send-circle.ready-send { background: var(--gem-blue); color: var(--gem-blue-dark); }
 
-    /* Matching Midnight-Indigo Modals */
+    /* Matching Midnight-Indigo Modals & Notes Pad */
     .modal-bg {
       display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
       z-index: 999; align-items: center; justify-content: center;
@@ -444,16 +444,45 @@
       background-color: #0d101c;
       background-image: radial-gradient(ellipse 130% 60% at 50% 100%, #151e45 0%, #0d101c 75%);
       border: 1px solid var(--border-subtle);
-      border-radius: 24px; padding: 24px; width: 355px; max-width: 92%;
+      border-radius: 24px; padding: 22px; width: 365px; max-width: 93%;
     }
-    .modal-box h3 { font-size: 17px; font-weight: 500; margin-bottom: 6px; color: var(--text-main); }
-    .modal-box p { font-size: 12.5px; color: var(--text-dim); margin-bottom: 14px; }
+    .modal-box.notes-wide { width: 460px; max-height: 86vh; display: flex; flex-direction: column; }
+    .modal-box h3 { font-size: 17px; font-weight: 500; margin-bottom: 4px; color: var(--text-main); }
+    .modal-box p { font-size: 12.5px; color: var(--text-dim); margin-bottom: 12px; }
+
     .m-input {
       width: 100%; padding: 11px 14px; border-radius: 12px;
       border: 1px solid var(--border-subtle); background: var(--bg-main);
       color: var(--text-main); font-size: 13.5px; margin-bottom: 10px; outline: none;
+      font-family: inherit;
     }
     .m-input:focus { border-color: var(--gem-blue); }
+    .note-area {
+      width: 100%; min-height: 110px; resize: vertical;
+      padding: 11px 14px; border-radius: 12px;
+      border: 1px solid var(--border-subtle); background: var(--bg-main);
+      color: var(--text-main); font-size: 13.5px; line-height: 1.55;
+      margin-bottom: 10px; outline: none; font-family: inherit;
+    }
+    .note-area:focus { border-color: var(--gem-blue); }
+
+    .saved-notes-list {
+      margin-top: 12px; max-height: 210px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .note-card {
+      background: rgba(23, 26, 38, 0.85); border: 1px solid var(--border-subtle);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .note-card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 600; color: var(--gem-blue); margin-bottom: 4px;
+    }
+    .note-card-body {
+      font-size: 12.5px; color: var(--text-main); white-space: pre-wrap;
+      line-height: 1.45; max-height: 75px; overflow: hidden;
+    }
+
     .m-row { display: flex; gap: 8px; }
     .m-btn {
       flex: 1; padding: 10px; border-radius: 999px; border: none;
@@ -510,6 +539,21 @@
         <span>New chat</span>
       </span>
       <span class="gd-badge-sub" id="streakBadge">0 solved</span>
+    </button>
+
+    <button class="gd-nav-item" onclick="openNotesModal()">
+      <span class="gd-nav-left">
+        <span class="gd-nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+        </span>
+        <span>My Notes</span>
+      </span>
+      <span class="gd-badge-sub" id="notesCountBadge">0</span>
     </button>
 
     <div class="gd-divider"></div>
@@ -698,11 +742,12 @@
     </div>
   </main>
 
-  <!-- Bottom Dock -->
+  <!-- Bottom Dock (Chat | Task | Notes + Ask MathGPT Capsule) -->
   <footer class="bottom-dock">
     <div class="mode-switch-row">
       <button class="mode-tab active" id="tabChat" onclick="switchDockTab('chat')">Chat</button>
       <button class="mode-tab" id="tabTask" onclick="switchDockTab('task')">Task</button>
+      <button class="mode-tab" id="tabNotes" onclick="openNotesModal()">Notes</button>
     </div>
 
     <div class="img-attached-pill" id="imgPreview"></div>
@@ -742,6 +787,24 @@
       </button>
     </div>
   </footer>
+
+  <!-- Quick Notes & Formula Scratchpad Modal -->
+  <div class="modal-bg" id="notesModal" onclick="if(event.target===this) closeNotesModal()">
+    <div class="modal-box notes-wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <h3>📝 Quick Math Notes</h3>
+        <button onclick="downloadAllNotes()" style="background:none;border:none;color:#93c5fd;font-size:12px;cursor:pointer;">⬇ Export .txt</button>
+      </div>
+      <p>Save important formulas, shortcuts &amp; revision points.</p>
+      <input class="m-input" id="noteTitle" type="text" placeholder="Topic / Formula title (e.g., Laplace Rules)" />
+      <textarea class="note-area" id="noteBody" placeholder="Write your formula, shortcut, or exam note here..."></textarea>
+      <div class="m-row">
+        <button class="m-btn" onclick="saveNote()">Save Note</button>
+        <button class="m-btn-alt" onclick="closeNotesModal()">Close</button>
+      </div>
+      <div class="saved-notes-list" id="savedNotesList"></div>
+    </div>
+  </div>
 
   <!-- Settings & Study Tools Modal -->
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettingsModal()">
@@ -824,6 +887,81 @@
     let currentModel = "flash";
     let teluguMode = false;
     let pendingImage = null;
+
+    // Quick Notes Feature
+    function getNotes() {
+      try { return JSON.parse(localStorage.getItem("mathgpt_notes") || "[]"); }
+      catch (e) { return []; }
+    }
+    function setNotes(arr) {
+      localStorage.setItem("mathgpt_notes", JSON.stringify(arr));
+      document.getElementById("notesCountBadge").textContent = arr.length;
+    }
+    function renderNotesList() {
+      const notes = getNotes();
+      document.getElementById("notesCountBadge").textContent = notes.length;
+      const box = document.getElementById("savedNotesList");
+      box.innerHTML = "";
+      if (!notes.length) {
+        box.innerHTML = `<div style="font-size:12px;color:#6b7280;text-align:center;padding:8px;">No saved notes yet.</div>`;
+        return;
+      }
+      notes.forEach((n, idx) => {
+        const card = document.createElement("div");
+        card.className = "note-card";
+        card.innerHTML = `
+          <div class="note-card-head">
+            <span>${n.title}</span>
+            <div style="display:flex;gap:8px;">
+              <button onclick="copyNote(${idx})" style="background:none;border:none;color:#9ca3af;cursor:pointer;font-size:11px;">Copy</button>
+              <button onclick="deleteNote(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:11px;">✕</button>
+            </div>
+          </div>
+          <div class="note-card-body">${n.body}</div>`;
+        box.appendChild(card);
+      });
+    }
+    function openNotesModal(prefillTitle = "", prefillBody = "") {
+      toggleDrawer(false);
+      if (prefillTitle) document.getElementById("noteTitle").value = prefillTitle;
+      if (prefillBody) document.getElementById("noteBody").value = prefillBody;
+      renderNotesList();
+      document.getElementById("notesModal").style.display = "flex";
+    }
+    function closeNotesModal() {
+      document.getElementById("notesModal").style.display = "none";
+    }
+    function saveNote() {
+      const title = document.getElementById("noteTitle").value.trim() || "Math Note";
+      const body = document.getElementById("noteBody").value.trim();
+      if (!body) return alert("Please write a note first.");
+      const notes = getNotes();
+      notes.unshift({ title, body, time: new Date().toLocaleDateString() });
+      setNotes(notes);
+      document.getElementById("noteTitle").value = "";
+      document.getElementById("noteBody").value = "";
+      renderNotesList();
+    }
+    function copyNote(idx) {
+      const n = getNotes()[idx];
+      if (n) navigator.clipboard.writeText(`${n.title}\n${n.body}`);
+    }
+    function deleteNote(idx) {
+      const notes = getNotes();
+      notes.splice(idx, 1);
+      setNotes(notes);
+      renderNotesList();
+    }
+    function downloadAllNotes() {
+      const notes = getNotes();
+      if (!notes.length) return alert("No notes to export.");
+      const txt = notes.map(n => `=== ${n.title} (${n.time}) ===\n${n.body}`).join("\n\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
+      a.download = "MathGPT_Notes.txt";
+      a.click();
+    }
+    renderNotesList();
 
     // Ambient Noise-Cancel / Brown Noise Generator
     let audioCtx = null, noiseNode = null;
@@ -1197,7 +1335,7 @@
       });
     }
 
-    function addFollowupChips(bodyEl) {
+    function addFollowupChips(bodyEl, rawText = "") {
       const row = document.createElement("div");
       row.className = "followup-chips";
       [
@@ -1212,6 +1350,13 @@
         b.onclick = () => sendMessage(prompt, mode);
         row.appendChild(b);
       });
+
+      const saveBtn = document.createElement("button");
+      saveBtn.className = "f-chip";
+      saveBtn.textContent = "📌 Save to Notes";
+      saveBtn.onclick = () => openNotesModal("Solved Problem Note", rawText.slice(0, 600));
+      row.appendChild(saveBtn);
+
       bodyEl.appendChild(row);
     }
 
@@ -1317,7 +1462,7 @@
               orbEl.classList.remove("float-active");
               mdOut.innerHTML = marked.parse(payload.final);
               enhanceMarkdown(mdOut);
-              addFollowupChips(bodyEl);
+              addFollowupChips(bodyEl, payload.final);
               bumpStreak();
               loadSessions();
               scrollBottom();
