@@ -44,7 +44,7 @@
       overflow: hidden;
     }
 
-    /* Top Header (First Screenshot Style) */
+    /* Top Header */
     .topbar {
       height: 56px;
       padding: 0 14px;
@@ -81,7 +81,7 @@
       display: grid; place-items: center;
     }
 
-    /* Slide-Out Drawer (Second Screenshot Style) */
+    /* Slide-Out Drawer */
     .drawer-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 40;
       opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
@@ -162,7 +162,7 @@
       cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
     }
 
-    /* Center Workspace (First Screenshot Style) */
+    /* Center Workspace */
     .chat-area {
       flex: 1; overflow-y: auto; padding: 14px 14px;
       display: flex; flex-direction: column; gap: 14px;
@@ -234,7 +234,7 @@
     }
     .msg.bot pre, .msg.bot code { background: #f1f5f9; color: var(--ans-text); border-radius: 6px; padding: 2px 5px; font-size: 13px; }
 
-    /* Bottom Dock (First Screenshot Style with Microphone) */
+    /* Bottom Dock */
     .bottom-dock {
       padding: 6px 14px 14px 14px;
       display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -263,17 +263,19 @@
     .input-capsule {
       max-width: 780px; width: 100%;
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 28px; padding: 6px 8px 6px 8px;
-      display: flex; align-items: flex-end; gap: 6px; position: relative;
+      border-radius: 28px; padding: 6px 7px 6px 8px;
+      display: flex; align-items: center; gap: 4px; position: relative;
     }
     .input-capsule:focus-within { border-color: rgba(255, 255, 255, 0.25); }
 
     .plus-circle, .mic-btn {
       width: 36px; height: 36px; border-radius: 50%; border: none;
-      background: transparent; color: var(--text); font-size: 20px;
+      background: transparent; color: var(--muted);
       cursor: pointer; display: grid; place-items: center; flex-shrink: 0;
+      transition: 0.15s;
     }
-    .plus-circle:hover, .mic-btn:hover { background: var(--surface-2); }
+    .plus-circle { font-size: 22px; color: var(--text); }
+    .plus-circle:hover, .mic-btn:hover { background: var(--surface-2); color: var(--text); }
     .mic-btn.listening {
       background: rgba(239, 68, 68, 0.22); color: #f87171; animation: pulse 1s infinite;
     }
@@ -293,15 +295,19 @@
     .pop-item:hover { background: var(--surface-2); }
 
     textarea {
-      flex: 1; min-height: 36px; max-height: 110px; padding: 8px 4px;
+      flex: 1; min-height: 36px; max-height: 110px; padding: 8px 6px;
       border: none; background: transparent; color: var(--text);
       font-size: 14px; resize: none; outline: none; line-height: 1.35;
     }
-    .send-circle {
-      height: 36px; padding: 0 14px; border-radius: 999px; border: none;
-      background: var(--accent); color: #ffffff; font-weight: 700; font-size: 12.5px;
-      cursor: pointer; flex-shrink: 0;
+
+    /* Arrow Send Button (↑) */
+    .arrow-send-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: var(--accent); color: #ffffff;
+      cursor: pointer; display: grid; place-items: center; flex-shrink: 0;
+      transition: 0.15s;
     }
+    .arrow-send-btn:hover { background: var(--accent-2); transform: translateY(-1px); }
 
     @media (max-width: 600px) {
       .hero-title { font-size: 22px; }
@@ -426,7 +432,7 @@
     </div>
   </main>
 
-  <!-- Bottom Composer with Microphone -->
+  <!-- Bottom Composer with Microphone & Arrow Send Button -->
   <footer class="bottom-dock">
     <div class="attach-chip" id="attachBanner">
       <span id="attachLabel"></span>
@@ -456,8 +462,21 @@
 
       <button class="plus-circle" onclick="toggleAttachMenu()" title="Attach">+</button>
       <textarea id="msgInput" rows="1" placeholder="Ask MathGPT" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
-      <button class="mic-btn" id="micBtn" onclick="toggleVoiceInput()" title="Voice Input">🎙️</button>
-      <button class="send-circle" onclick="sendMessage()">Send</button>
+
+      <button class="mic-btn" id="micBtn" onclick="toggleVoiceInput()" title="Voice Input">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+          <path d="M5 10v2a7 7 0 0 0 14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="22"></line>
+        </svg>
+      </button>
+
+      <button class="arrow-send-btn" onclick="sendMessage()" title="Send">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="19" x2="12" y2="5"></line>
+          <polyline points="5 12 12 5 19 12"></polyline>
+        </svg>
+      </button>
     </div>
   </footer>
 
