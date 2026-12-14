@@ -14,15 +14,13 @@
     :root {
       --bg-top: #070709;
       --bg-glow: #131b42;
-      --surface-pill: #1e212b;
-      --surface-card: #161821;
-      --surface-hover: #252936;
+      --sb-bg: #17181c;
+      --sb-hover: #24262d;
+      --sb-active: #1d356b;
       --border-subtle: rgba(255, 255, 255, 0.08);
       --text-main: #f3f4f6;
       --text-dim: #9ca3af;
       --text-muted: #6b7280;
-      --blue-accent: #1d3b8b;
-      --blue-bright: #4f86f7;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -42,7 +40,7 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
 
-    /* Top Header Bar (Exact Screenshot Layout) */
+    /* Top Header Bar */
     .topbar {
       height: 60px;
       padding: 0 16px;
@@ -84,91 +82,95 @@
       display: flex; align-items: center; justify-content: center;
     }
 
-    /* Slide-Out Side Drawer (Holds ALL Features Cleanly) */
+    /* Pure Google Gemini Left Drawer (Clean, Borderless List Style) */
     .drawer-backdrop {
       display: none; position: fixed; inset: 0;
-      background: rgba(0, 0, 0, 0.68); z-index: 90;
-      backdrop-filter: blur(2px);
+      background: rgba(0, 0, 0, 0.65); z-index: 90;
     }
     .drawer-backdrop.open { display: block; }
 
-    .side-drawer {
+    .gem-drawer {
       position: fixed; top: 0; left: 0; bottom: 0;
-      width: 300px; max-width: 85vw;
-      background: #11131a;
-      border-right: 1px solid var(--border-subtle);
+      width: 292px; max-width: 84vw;
+      background: var(--sb-bg);
       transform: translateX(-100%);
-      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
       z-index: 100;
       display: flex; flex-direction: column;
-      padding: 14px; gap: 12px;
-      overflow-y: auto;
+      padding: 12px 10px;
+      gap: 4px;
     }
-    .side-drawer.open { transform: translateX(0); }
+    .gem-drawer.open { transform: translateX(0); }
 
-    .drawer-head {
+    .gd-top-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 2px 2px 8px;
+    }
+    .gd-search-wrap {
+      flex: 1; display: flex; align-items: center; gap: 8px;
+      background: #22242b; border-radius: 999px; padding: 8px 13px;
+    }
+    .gd-search-wrap svg { color: var(--text-dim); flex-shrink: 0; }
+    .gd-search {
+      width: 100%; background: transparent; border: none; outline: none;
+      color: var(--text-main); font-size: 13.5px; font-family: inherit;
+    }
+    .gd-search::placeholder { color: var(--text-dim); }
+
+    .gd-nav-item {
       display: flex; align-items: center; justify-content: space-between;
-      padding-bottom: 4px;
-    }
-    .drawer-brand { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-    .streak-tag {
-      font-size: 12px; background: rgba(251, 191, 36, 0.14);
-      color: #fbbf24; padding: 3px 9px; border-radius: 999px; font-weight: 600;
-    }
-
-    .drawer-new-btn {
       width: 100%; padding: 10px 14px; border-radius: 999px;
-      border: 1px solid var(--border-subtle); background: #1c202c;
-      color: var(--text-main); font-size: 13.5px; font-weight: 500;
-      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      border: none; background: transparent; color: var(--text-main);
+      font-size: 13.8px; font-weight: 400; cursor: pointer; text-align: left;
+      transition: background 0.14s;
     }
-    .drawer-new-btn:hover { background: #262b3b; }
-
-    .drawer-section {
-      background: #161923; border: 1px solid var(--border-subtle);
-      border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .sec-label {
-      font-size: 11px; font-weight: 600; text-transform: uppercase;
-      letter-spacing: 0.6px; color: var(--text-dim);
+    .gd-nav-item:hover { background: var(--sb-hover); }
+    .gd-nav-item.active { background: var(--sb-active); color: #dbeafe; font-weight: 500; }
+    .gd-nav-left { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .gd-nav-icon {
+      width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
+      color: #d1d5db; flex-shrink: 0; font-size: 15px;
     }
 
-    .chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
-    .d-pill {
-      padding: 6px 11px; border-radius: 999px;
-      border: 1px solid var(--border-subtle); background: #1e2230;
-      color: var(--text-dim); font-size: 12px; font-weight: 500; cursor: pointer;
-    }
-    .d-pill.active {
-      background: #1d3b8b; color: #dbeafe; border-color: #3b82f6;
+    .gd-divider {
+      height: 1px; background: rgba(255,255,255,0.06);
+      margin: 6px 12px;
     }
 
-    .drawer-search {
-      width: 100%; padding: 8px 12px; border-radius: 999px;
-      border: 1px solid var(--border-subtle); background: #0c0e14;
-      color: var(--text-main); font-size: 12.5px; outline: none;
-    }
-
-    .sessions-box {
-      max-height: 175px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
-    }
-    .sess-item {
+    .gd-section-head {
+      font-size: 12px; font-weight: 500; color: var(--text-dim);
+      padding: 8px 14px 4px;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 7px 10px; border-radius: 10px; cursor: pointer;
-      font-size: 12.5px; color: var(--text-main); gap: 6px;
     }
-    .sess-item:hover, .sess-item.active { background: #232838; }
-    .sess-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sess-btn { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 12px; padding: 2px 4px; }
-    .sess-btn:hover { color: #fff; }
 
-    .tool-row {
-      display: flex; align-items: center; justify-content: space-between;
-      font-size: 12.5px; color: var(--text-main);
+    .gd-scroll {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;
+      padding-right: 2px;
     }
-    .small-action {
-      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-subtle);
-      background: #202433; color: var(--text-main); font-size: 11.5px; cursor: pointer;
+
+    .gd-chat-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 14px; border-radius: 999px; cursor: pointer;
+      font-size: 13.5px; color: #e5e7eb; gap: 6px;
+    }
+    .gd-chat-row:hover { background: var(--sb-hover); }
+    .gd-chat-row.active { background: var(--sb-active); color: #dbeafe; font-weight: 500; }
+    .gd-chat-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gd-chat-acts { display: none; gap: 2px; }
+    .gd-chat-row:hover .gd-chat-acts, .gd-chat-row.active .gd-chat-acts { display: flex; }
+    .gd-mini-act {
+      background: none; border: none; color: var(--text-dim);
+      cursor: pointer; font-size: 12px; padding: 2px 5px; border-radius: 50%;
+    }
+    .gd-mini-act:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+    .gd-bottom {
+      padding-top: 6px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .gd-badge-sub {
+      font-size: 11.5px; color: var(--text-dim);
     }
 
     /* Main Center Area */
@@ -204,7 +206,6 @@
       margin-bottom: 42px;
     }
 
-    /* 3 Minimal Suggestion Lines (Exact Screenshot Style) */
     .suggestion-list {
       width: 100%; max-width: 340px;
       display: flex; flex-direction: column; gap: 22px;
@@ -290,7 +291,7 @@
     }
     .f-chip:hover { background: #242a3b; border-color: #60a5fa; }
 
-    /* Bottom Controls + Floating Capsule (Exact Screenshot Match) */
+    /* Bottom Dock */
     .bottom-dock {
       padding: 6px 14px 16px;
       display: flex;
@@ -300,17 +301,13 @@
       flex-shrink: 0;
     }
 
-    .mode-switch-row {
-      display: flex; align-items: center; gap: 8px;
-    }
+    .mode-switch-row { display: flex; align-items: center; gap: 8px; }
     .mode-tab {
       padding: 7px 18px; border-radius: 999px; border: none;
       background: transparent; color: #d1d5db;
       font-size: 13.5px; font-weight: 500; cursor: pointer; transition: 0.15s;
     }
-    .mode-tab.active {
-      background: #232734; color: #ffffff;
-    }
+    .mode-tab.active { background: #232734; color: #ffffff; }
 
     .img-attached-pill {
       display: none; align-items: center; gap: 8px;
@@ -355,25 +352,25 @@
       width: 44px; height: 44px; border-radius: 50%; border: none;
       background: #192b66; color: #dbeafe;
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; flex-shrink: 0; transition: background 0.15s, transform 0.1s;
+      cursor: pointer; flex-shrink: 0; transition: background 0.15s;
     }
     .live-send-circle:hover { background: #233c8c; }
     .live-send-circle.ready-send { background: #3b82f6; color: #ffffff; }
 
-    /* Cloud Auth Modal */
+    /* Clean Modals (Settings & Cloud Account) */
     .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
       z-index: 999; align-items: center; justify-content: center;
     }
     .modal-box {
-      background: #161923; border: 1px solid var(--border-subtle);
-      border-radius: 22px; padding: 24px; width: 340px; max-width: 92%;
+      background: #1a1c23; border: 1px solid var(--border-subtle);
+      border-radius: 24px; padding: 22px; width: 350px; max-width: 92%;
     }
-    .modal-box h3 { font-size: 17px; margin-bottom: 6px; }
+    .modal-box h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
     .modal-box p { font-size: 12.5px; color: var(--text-dim); margin-bottom: 14px; }
     .m-input {
       width: 100%; padding: 11px 14px; border-radius: 12px;
-      border: 1px solid var(--border-subtle); background: #0c0e14;
+      border: 1px solid var(--border-subtle); background: #101217;
       color: #fff; font-size: 13.5px; margin-bottom: 10px; outline: none;
     }
     .m-row { display: flex; gap: 8px; }
@@ -386,85 +383,99 @@
       border: 1px solid var(--border-subtle); background: transparent;
       color: #e5e7eb; font-weight: 600; cursor: pointer;
     }
+    .set-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 13.5px;
+    }
+    .set-row:last-of-type { border-bottom: none; }
+    .seg-pills { display: flex; gap: 4px; background: #101217; padding: 3px; border-radius: 999px; }
+    .seg-btn {
+      padding: 5px 10px; border-radius: 999px; border: none;
+      background: transparent; color: var(--text-dim); font-size: 11.5px; cursor: pointer;
+    }
+    .seg-btn.active { background: #262a36; color: #fff; font-weight: 500; }
   </style>
 </head>
 <body>
 
-  <!-- Slide-Out Drawer with ALL Study & Cloud Features -->
+  <!-- Clean Google Gemini Left Drawer -->
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
-  <aside class="side-drawer" id="sideDrawer">
-    <div class="drawer-head">
-      <div class="drawer-brand">
-        <span>✦ MathGPT</span>
-        <span class="streak-tag" id="streakBadge">🔥 0</span>
-      </div>
-      <button class="hamburger-btn" onclick="toggleDrawer(false)">✕</button>
-    </div>
-
-    <button class="drawer-new-btn" onclick="newChat()">＋ New Maths Session</button>
-
-    <!-- Level Selector -->
-    <div class="drawer-section">
-      <div class="sec-label">Academic Level</div>
-      <div class="chip-grid" id="levelChips">
-        <button class="d-pill" onclick="setLevel('foundation', this)">Foundation</button>
-        <button class="d-pill active" onclick="setLevel('btech', this)">B.Tech</button>
-        <button class="d-pill" onclick="setLevel('jee', this)">JEE Mains</button>
+  <aside class="gem-drawer" id="gemDrawer">
+    <!-- Top Search & Collapse -->
+    <div class="gd-top-row">
+      <button class="hamburger-btn" title="Close menu" onclick="toggleDrawer(false)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="9" x2="20" y2="9"></line>
+          <line x1="4" y1="15" x2="20" y2="15"></line>
+        </svg>
+      </button>
+      <div class="gd-search-wrap">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input class="gd-search" type="text" placeholder="Search for chats" oninput="loadSessions(this.value)" />
       </div>
     </div>
 
-    <!-- All Tutor Tools -->
-    <div class="drawer-section">
-      <div class="sec-label">Tutor Modes &amp; Language</div>
-      <div class="chip-grid" id="modeChips">
-        <button class="d-pill active" onclick="setMode('solve', this)">Solve</button>
-        <button class="d-pill" onclick="setMode('verify', this)">Check Steps</button>
-        <button class="d-pill" onclick="setMode('shortcut', this)">30s Shortcut</button>
-        <button class="d-pill" onclick="setMode('quiz', this)">MCQ Quiz</button>
-        <button class="d-pill" onclick="setMode('cheatsheet', this)">Formula Sheet</button>
-        <button class="d-pill" onclick="setMode('studyplan', this)">Study Plan</button>
-      </div>
-      <div class="tool-row" style="margin-top:4px;">
-        <span>తెలుగు Explanation</span>
-        <button class="d-pill" id="teluguBtn" onclick="toggleTelugu()">OFF</button>
-      </div>
+    <!-- New Chat -->
+    <button class="gd-nav-item" onclick="newChat()">
+      <span class="gd-nav-left">
+        <span class="gd-nav-icon">✏️</span>
+        <span>New chat</span>
+      </span>
+      <span class="gd-badge-sub" id="streakBadge">🔥 0</span>
+    </button>
+
+    <div class="gd-divider"></div>
+
+    <!-- Gems / Math Modes (Clean Gemini List Style) -->
+    <div class="gd-section-head"><span>Gems</span></div>
+    <div id="modeList">
+      <button class="gd-nav-item active" onclick="selectMode('solve', this)">
+        <span class="gd-nav-left"><span class="gd-nav-icon">✦</span><span>Step-by-Step Solver</span></span>
+      </button>
+      <button class="gd-nav-item" onclick="selectMode('verify', this)">
+        <span class="gd-nav-left"><span class="gd-nav-icon">✓</span><span>Mistake Checker</span></span>
+      </button>
+      <button class="gd-nav-item" onclick="selectMode('shortcut', this)">
+        <span class="gd-nav-left"><span class="gd-nav-icon">⚡</span><span>30s Exam Shortcut</span></span>
+      </button>
+      <button class="gd-nav-item" onclick="selectMode('quiz', this)">
+        <span class="gd-nav-left"><span class="gd-nav-icon">🎯</span><span>MCQ Practice Quiz</span></span>
+      </button>
+      <button class="gd-nav-item" onclick="selectMode('cheatsheet', this)">
+        <span class="gd-nav-left"><span class="gd-nav-icon">∑</span><span>Formula Cheat-Sheet</span></span>
+      </button>
+      <button class="gd-nav-item" onclick="selectMode('studyplan', this)">
+        <span class="gd-nav-left"><span class="gd-nav-icon">🗓️</span><span>3-Day Study Plan</span></span>
+      </button>
     </div>
 
-    <!-- Syllabus PDF & Focus Timer -->
-    <div class="drawer-section">
-      <div class="sec-label">Syllabus PDF &amp; Focus Tools</div>
-      <input type="file" id="pdfInput" accept=".pdf" style="display:none;" onchange="uploadPdf(this)" />
-      <div class="tool-row">
-        <span id="pdfStatus" style="max-width:165px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📄 No PDF</span>
-        <div style="display:flex;gap:4px;">
-          <button class="small-action" onclick="document.getElementById('pdfInput').click()">Upload</button>
-          <button class="small-action" onclick="clearPdf()">✕</button>
-        </div>
-      </div>
-      <div class="tool-row">
-        <span id="pomoText">⏱️ 25:00</span>
-        <div style="display:flex;gap:4px;">
-          <button class="small-action" onclick="togglePomodoro()">▶/⏸</button>
-          <button class="small-action" onclick="resetPomodoro()">↺</button>
-          <button class="small-action" id="audioBtn" onclick="toggleFocusAudio()">🎧</button>
-        </div>
-      </div>
+    <div class="gd-divider"></div>
+
+    <!-- Recent Cloud Sessions -->
+    <div class="gd-section-head"><span>Recent</span></div>
+    <div class="gd-scroll" id="sessionsList">
+      <div style="font-size:12.5px;color:#6b7280;padding:8px 14px;">Sign in to save chat history</div>
     </div>
 
-    <!-- Saved Cloud History -->
-    <div class="drawer-section" style="flex:1;">
-      <div class="sec-label">Saved Cloud Sessions</div>
-      <input class="drawer-search" type="text" placeholder="🔍 Search chats..." oninput="loadSessions(this.value)" />
-      <div class="sessions-box" id="sessionsList">
-        <div style="font-size:12px;color:#6b7280;padding:4px;">Tap profile icon to sign in &amp; sync.</div>
-      </div>
+    <!-- Bottom Settings & Tools (Keeps Sidebar Super Clean) -->
+    <div class="gd-bottom">
+      <button class="gd-nav-item" onclick="openSettingsModal()">
+        <span class="gd-nav-left">
+          <span class="gd-nav-icon">⚙️</span>
+          <span>Settings &amp; study tools</span>
+        </span>
+        <span class="gd-badge-sub" id="activeLevelTag">B.Tech</span>
+      </button>
     </div>
   </aside>
 
-  <!-- Top Bar (Exact Screenshot Layout) -->
+  <!-- Top Bar -->
   <header class="topbar">
     <div class="tb-left">
-      <button class="hamburger-btn" title="Menu & Features" onclick="toggleDrawer(true)">
+      <button class="hamburger-btn" title="Menu" onclick="toggleDrawer(true)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="4" y1="9" x2="20" y2="9"></line>
           <line x1="4" y1="15" x2="20" y2="15"></line>
@@ -489,7 +500,6 @@
   <!-- Main Workspace -->
   <main class="workspace" id="workspace">
     <div class="center-col" id="centerCol">
-      <!-- Exact Gemini Mobile Home View -->
       <div class="home-hero" id="homeHero">
         <div class="gemini-star">
           <svg viewBox="0 0 48 48" fill="none">
@@ -540,12 +550,11 @@
         </div>
       </div>
 
-      <!-- Active Chat Stream (Hidden until first message) -->
       <div class="chat-stream" id="chatStream" style="display:none;"></div>
     </div>
   </main>
 
-  <!-- Bottom Dock (Chat | Task + Ask MathGPT Capsule) -->
+  <!-- Bottom Dock -->
   <footer class="bottom-dock">
     <div class="mode-switch-row">
       <button class="mode-tab active" id="tabChat" onclick="switchDockTab('chat')">Chat</button>
@@ -590,8 +599,50 @@
     </div>
   </footer>
 
+  <!-- Settings & Study Tools Modal -->
+  <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettingsModal()">
+    <div class="modal-box">
+      <h3>Settings &amp; study tools</h3>
+      <p>Customize level, language, syllabus PDF &amp; focus timer.</p>
+
+      <div class="set-row">
+        <span>Level</span>
+        <div class="seg-pills" id="levelSeg">
+          <button class="seg-btn" onclick="setLevel('foundation', 'Foundation', this)">Foundation</button>
+          <button class="seg-btn active" onclick="setLevel('btech', 'B.Tech', this)">B.Tech</button>
+          <button class="seg-btn" onclick="setLevel('jee', 'JEE', this)">JEE</button>
+        </div>
+      </div>
+
+      <div class="set-row">
+        <span>తెలుగు Explanation</span>
+        <button class="seg-btn" id="teluguBtn" style="border:1px solid rgba(255,255,255,0.12);padding:5px 12px;" onclick="toggleTelugu()">OFF</button>
+      </div>
+
+      <div class="set-row">
+        <span id="pdfStatus" style="max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📄 No Syllabus PDF</span>
+        <div style="display:flex;gap:6px;">
+          <input type="file" id="pdfInput" accept=".pdf" style="display:none;" onchange="uploadPdf(this)" />
+          <button class="seg-btn active" onclick="document.getElementById('pdfInput').click()">Upload PDF</button>
+          <button class="seg-btn" onclick="clearPdf()">✕</button>
+        </div>
+      </div>
+
+      <div class="set-row">
+        <span id="pomoText">⏱️ 25:00 Focus</span>
+        <div style="display:flex;gap:6px;">
+          <button class="seg-btn active" onclick="togglePomodoro()">▶/⏸</button>
+          <button class="seg-btn" onclick="resetPomodoro()">↺</button>
+          <button class="seg-btn" id="audioBtn" onclick="toggleFocusAudio()">🎧</button>
+        </div>
+      </div>
+
+      <button class="m-btn-alt" style="width:100%;margin-top:14px;" onclick="closeSettingsModal()">Done</button>
+    </div>
+  </div>
+
   <!-- Cloud Account Modal -->
-  <div class="modal-bg" id="authModal">
+  <div class="modal-bg" id="authModal" onclick="if(event.target===this) closeAuthModal()">
     <div class="modal-box">
       <h3>MathGPT Cloud Sync</h3>
       <p>Sign in to save your solved maths sessions across devices.</p>
@@ -627,9 +678,12 @@
     let pendingImage = null;
 
     function toggleDrawer(open) {
-      document.getElementById("sideDrawer").classList.toggle("open", open);
+      document.getElementById("gemDrawer").classList.toggle("open", open);
       document.getElementById("drawerBackdrop").classList.toggle("open", open);
     }
+
+    function openSettingsModal() { toggleDrawer(false); document.getElementById("settingsModal").style.display = "flex"; }
+    function closeSettingsModal() { document.getElementById("settingsModal").style.display = "none"; }
 
     function updateSendIcon() {
       const hasText = document.getElementById("msgInput").value.trim().length > 0 || Boolean(pendingImage);
@@ -638,7 +692,6 @@
       document.getElementById("actionCircle").classList.toggle("ready-send", hasText);
     }
 
-    // Chat vs Task toggle
     function switchDockTab(tab) {
       document.getElementById("tabChat").classList.toggle("active", tab === "chat");
       document.getElementById("tabTask").classList.toggle("active", tab === "task");
@@ -666,7 +719,7 @@
     function updatePomoUI() {
       const m = String(Math.floor(pomoSec / 60)).padStart(2, "0");
       const s = String(pomoSec % 60).padStart(2, "0");
-      document.getElementById("pomoText").textContent = `⏱️ ${m}:${s}`;
+      document.getElementById("pomoText").textContent = `⏱️ ${m}:${s} Focus`;
     }
     function togglePomodoro() {
       if (pomoInt) { clearInterval(pomoInt); pomoInt = null; return; }
@@ -748,21 +801,35 @@
       else { msg.textContent = ""; closeAuthModal(); syncAuthState(); }
     }
 
-    // Controls
-    function setLevel(lvl, el) {
-      currentLevel = lvl;
-      document.querySelectorAll("#levelChips .d-pill").forEach(b => b.classList.remove("active"));
-      el.classList.add("active");
-    }
-    function setMode(m, el) {
+    // Gems / Modes & Settings
+    function selectMode(m, el) {
       currentMode = m;
-      document.querySelectorAll("#modeChips .d-pill").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll("#modeList .gd-nav-item").forEach(b => b.classList.remove("active"));
+      el.classList.add("active");
+      const hints = {
+        solve: "Ask MathGPT",
+        verify: "Paste or upload your steps to check...",
+        shortcut: "Ask a problem for 30s shortcut...",
+        quiz: "Enter topic for 3-MCQ Quiz...",
+        cheatsheet: "Enter chapter for Formula Sheet...",
+        studyplan: "Enter exam topics for 3-day plan..."
+      };
+      document.getElementById("msgInput").placeholder = hints[m] || "Ask MathGPT";
+      toggleDrawer(false);
+    }
+
+    function setLevel(lvl, label, el) {
+      currentLevel = lvl;
+      document.getElementById("activeLevelTag").textContent = label;
+      document.querySelectorAll("#levelSeg .seg-btn").forEach(b => b.classList.remove("active"));
       el.classList.add("active");
     }
+
     function toggleModel() {
       currentModel = currentModel === "flash" ? "flash-lite" : "flash";
       document.getElementById("modelLabel").textContent = currentModel === "flash" ? "MathGPT Flash" : "MathGPT Lite";
     }
+
     function toggleTelugu() {
       teluguMode = !teluguMode;
       const b = document.getElementById("teluguBtn");
@@ -808,7 +875,7 @@
       try {
         const res = await fetch("/pdf_status");
         const d = await res.json();
-        document.getElementById("pdfStatus").textContent = d.loaded ? "📄 " + d.filename : "📄 No PDF";
+        document.getElementById("pdfStatus").textContent = d.loaded ? "📄 " + d.filename : "📄 No Syllabus PDF";
       } catch (e) {}
     }
     async function uploadPdf(inp) {
@@ -844,16 +911,18 @@
       box.innerHTML = "";
       const list = data.sessions || [];
       if (!list.length) {
-        box.innerHTML = `<div style="font-size:12px;color:#6b7280;padding:4px;">No saved sessions yet.</div>`;
+        box.innerHTML = `<div style="font-size:12.5px;color:#6b7280;padding:8px 14px;">No recent chats</div>`;
         return;
       }
       list.forEach(s => {
         const div = document.createElement("div");
-        div.className = "sess-item" + (s.id === currentSessionId ? " active" : "");
+        div.className = "gd-chat-row" + (s.id === currentSessionId ? " active" : "");
         div.innerHTML = `
-          <span class="sess-name">${s.title}</span>
-          <button class="sess-btn" title="Export TXT" onclick="exportSession(event,'${s.id}')">⬇</button>
-          <button class="sess-btn" title="Delete" onclick="deleteSession(event,'${s.id}')">✕</button>`;
+          <span class="gd-chat-title">${s.title}</span>
+          <div class="gd-chat-acts">
+            <button class="gd-mini-act" title="Export TXT" onclick="exportSession(event,'${s.id}')">⬇</button>
+            <button class="gd-mini-act" title="Delete" onclick="deleteSession(event,'${s.id}')">✕</button>
+          </div>`;
         div.onclick = () => openSession(s.id);
         box.appendChild(div);
       });
