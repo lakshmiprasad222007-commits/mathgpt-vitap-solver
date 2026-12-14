@@ -44,41 +44,67 @@
       overflow: hidden;
     }
 
-    /* Top Header */
+    /* Top Header matching screenshot */
     .topbar {
-      height: 56px;
+      height: 58px;
       padding: 0 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       flex-shrink: 0;
     }
-    .top-left, .top-right { display: flex; align-items: center; gap: 8px; }
-    .icon-btn {
+    .top-left { display: flex; align-items: center; gap: 14px; position: relative; }
+    .top-right { display: flex; align-items: center; gap: 14px; }
+
+    .menu-btn {
       width: 36px; height: 36px; border-radius: 50%; border: none;
-      background: transparent; color: var(--text); font-size: 20px;
+      background: transparent; color: var(--text); font-size: 21px;
       cursor: pointer; display: grid; place-items: center; transition: 0.15s;
     }
-    .icon-btn:hover { background: var(--surface); }
-    .brand-title { font-size: 17px; font-weight: 600; color: var(--text); letter-spacing: 0.2px; }
+    .menu-btn:hover { background: var(--surface); }
 
-    .model-pill-group {
-      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 999px; padding: 2px; gap: 2px;
+    .brand-trigger {
+      background: transparent; border: none; color: var(--text);
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 18px; font-weight: 500; cursor: pointer; padding: 4px 6px; border-radius: 10px;
     }
-    .model-btn {
-      border: none; background: transparent; color: var(--muted);
-      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-      cursor: pointer; white-space: nowrap;
+    .brand-trigger:hover { background: var(--surface); }
+    .brand-sub-pill {
+      font-size: 13px; color: var(--muted); font-weight: 400;
+      display: inline-flex; align-items: center; gap: 3px;
     }
-    .model-btn.active { background: var(--surface-2); color: var(--text); }
 
-    .new-circle-btn {
+    .model-dropdown {
+      position: absolute; top: 44px; left: 48px;
+      background: var(--drawer-bg); border: 1px solid var(--border);
+      border-radius: 14px; padding: 6px; display: none; flex-direction: column; gap: 4px;
+      z-index: 35; min-width: 175px; box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+    }
+    .model-dropdown.open { display: flex; }
+    .model-opt {
+      padding: 8px 12px; border-radius: 10px; border: none; background: transparent;
+      color: var(--text); font-size: 13px; text-align: left; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .model-opt:hover, .model-opt.active { background: var(--surface-2); font-weight: 600; }
+
+    /* Dotted Circle New Chat Button */
+    .dotted-new-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1.8px dotted rgba(255, 255, 255, 0.55);
+      background: transparent; color: var(--text);
+      cursor: pointer; display: grid; place-items: center; transition: 0.15s;
+    }
+    .dotted-new-btn:hover { background: var(--surface); border-color: var(--text); }
+
+    /* Right Profile Badge ('P') */
+    .profile-badge {
       width: 34px; height: 34px; border-radius: 50%;
-      border: 1px solid var(--border); background: var(--surface);
-      color: var(--text); font-size: 18px; cursor: pointer;
-      display: grid; place-items: center;
+      background: #6d4c3d; color: #ffffff;
+      font-size: 15px; font-weight: 600;
+      display: grid; place-items: center; cursor: pointer;
+      user-select: none; flex-shrink: 0;
     }
 
     /* Slide-Out Drawer */
@@ -300,7 +326,6 @@
       font-size: 14px; resize: none; outline: none; line-height: 1.35;
     }
 
-    /* Arrow Send Button (↑) */
     .arrow-send-btn {
       width: 36px; height: 36px; border-radius: 50%; border: none;
       background: var(--accent); color: #ffffff;
@@ -320,15 +345,32 @@
   <!-- Top Header -->
   <header class="topbar">
     <div class="top-left">
-      <button class="icon-btn" onclick="toggleDrawer()" aria-label="Menu">=</button>
-      <span class="brand-title">MathGPT</span>
-    </div>
-    <div class="top-right">
-      <div class="model-pill-group">
-        <button class="model-btn active" id="btnFlash" onclick="setModel('flash')">⚡ Flash</button>
-        <button class="model-btn" id="btnLite" onclick="setModel('flash-lite')">🚀 Lite</button>
+      <button class="menu-btn" onclick="toggleDrawer()" aria-label="Menu">=</button>
+      <button class="brand-trigger" onclick="toggleModelDropdown()" title="Switch Engine">
+        <span>MathGPT</span>
+        <span class="brand-sub-pill" id="topModelLabel">Flash ⌄</span>
+      </button>
+
+      <div class="model-dropdown" id="modelDropdown">
+        <button class="model-opt active" id="optFlash" onclick="setModel('flash')">
+          <span>⚡ Flash</span>
+          <span>✓</span>
+        </button>
+        <button class="model-opt" id="optLite" onclick="setModel('flash-lite')">
+          <span>🚀 Flash-Lite</span>
+          <span></span>
+        </button>
       </div>
-      <button class="new-circle-btn" onclick="newChat()" title="New Chat">+</button>
+    </div>
+
+    <div class="top-right">
+      <button class="dotted-new-btn" onclick="newChat()" title="New Chat">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+      </button>
+      <div class="profile-badge" onclick="toggleDrawer()" title="Prasad • Study Studio">P</div>
     </div>
   </header>
 
@@ -338,8 +380,8 @@
     <div class="drawer-header">
       <span class="drawer-title">MathGPT</span>
       <div class="drawer-top-actions">
-        <button class="icon-btn" style="width:32px; height:32px; font-size:15px;" onclick="toggleSearchBar()" title="Search">🔍</button>
-        <button class="icon-btn" style="width:32px; height:32px; font-size:15px;" onclick="toggleDrawer()" title="Close">✕</button>
+        <button class="menu-btn" style="width:32px; height:32px; font-size:15px;" onclick="toggleSearchBar()" title="Search">🔍</button>
+        <button class="menu-btn" style="width:32px; height:32px; font-size:15px;" onclick="toggleDrawer()" title="Close">✕</button>
       </div>
     </div>
 
@@ -405,7 +447,7 @@
     <div class="sessions-list" id="sessionList"></div>
 
     <div class="drawer-footer">
-      <button class="icon-btn" style="width:36px; height:36px; font-size:17px;" onclick="document.body.classList.toggle('light')" title="Theme">⚙️</button>
+      <button class="menu-btn" style="width:36px; height:36px; font-size:17px;" onclick="document.body.classList.toggle('light')" title="Theme">⚙️</button>
       <button class="chat-pill-btn" onclick="newChat(); toggleDrawer();">✏️ Chat</button>
     </div>
   </aside>
@@ -432,7 +474,7 @@
     </div>
   </main>
 
-  <!-- Bottom Composer with Microphone & Arrow Send Button -->
+  <!-- Bottom Composer -->
   <footer class="bottom-dock">
     <div class="attach-chip" id="attachBanner">
       <span id="attachLabel"></span>
@@ -493,6 +535,10 @@
       document.getElementById("drawerBackdrop").classList.toggle("open");
     }
 
+    function toggleModelDropdown() {
+      document.getElementById("modelDropdown").classList.toggle("open");
+    }
+
     function toggleSearchBar() {
       const wrap = document.getElementById("drawerSearchWrap");
       wrap.classList.toggle("open");
@@ -512,6 +558,9 @@
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".plus-circle") && !e.target.closest(".pop-menu")) {
         document.getElementById("attachMenu").classList.remove("open");
+      }
+      if (!e.target.closest(".brand-trigger") && !e.target.closest(".model-dropdown")) {
+        document.getElementById("modelDropdown").classList.remove("open");
       }
     });
 
@@ -718,8 +767,13 @@
 
     function setModel(model) {
       selectedModel = model;
-      document.getElementById("btnFlash").classList.toggle("active", model === "flash");
-      document.getElementById("btnLite").classList.toggle("active", model === "flash-lite");
+      const isFlash = model === "flash";
+      document.getElementById("topModelLabel").textContent = (isFlash ? "Flash" : "Lite") + " ⌄";
+      document.getElementById("optFlash").classList.toggle("active", isFlash);
+      document.getElementById("optLite").classList.toggle("active", !isFlash);
+      document.getElementById("optFlash").lastElementChild.textContent = isFlash ? "✓" : "";
+      document.getElementById("optLite").lastElementChild.textContent = !isFlash ? "✓" : "";
+      document.getElementById("modelDropdown").classList.remove("open");
     }
 
     function handleImage(e) {
