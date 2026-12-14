@@ -29,12 +29,12 @@ DB_FILE = "maths_sessions.db"
 PDF_KNOWLEDGE = ""
 PDF_FILENAME = ""
 
-def generate_with_fallback(contents, model_choice="flash", max_tokens=2800):
+def generate_with_fallback(contents, model_choice="flash", max_tokens=2600):
     model_list = LITE_MODELS if model_choice == "flash-lite" else FLASH_MODELS
     last_err = None
     cfg = types.GenerateContentConfig(
         max_output_tokens=max_tokens,
-        temperature=0.25
+        temperature=0.2
     )
     for model_name, label in model_list:
         for attempt in range(2):
@@ -130,121 +130,155 @@ def clean_latex(text):
 
     text = re.sub(r"bar\{([^{}]+)\}", r"\1_bar", text)
 
-    # Convert caret powers and subscripts into clean notebook Unicode/HTML
-    text = re.sub(r"\^\(([^()]+)\)", r"^\1", text)
-    text = re.sub(r"\^\{([^{}]+)\}", r"^\1", text)
-    text = re.sub(r"_\{([^{}]+)\}", r"_\1", text)
-
     for k, v in {
         "y_c": "CF", "Y_c": "CF", "y_p": "PI", "Y_p": "PI",
         "C_1": "C₁", "C_2": "C₂", "C_3": "C₃",
-        "PI_1": "PI₁", "PI_2": "PI₂",
         "^-1": "⁻¹", "^0": "⁰", "^1": "¹", "^2": "²", "^3": "³", "^4": "⁴",
-        "^5": "⁵", "^6": "⁶", "^7": "⁷", "^8": "⁸", "^9": "⁹", "^n": "ⁿ",
-        "^2x": "²ˣ", "^3x": "³ˣ", "^ax": "ᵃˣ", "^(-ax)": "⁻ᵃˣ", "^(-2x)": "⁻²ˣ",
-        "_1": "₁", "_2": "₂", "_3": "₃"
+        "^5": "⁵", "^6": "⁶", "^7": "⁷", "^8": "⁸", "^9": "⁹", "^n": "ⁿ"
     }.items():
         text = text.replace(k, v)
-
-    # Remove stray dash-only lines like "---------" or "PI1 = ---------"
-    text = re.sub(r"(?m)^\s*-{4,}\s*$", "", text)
-    text = re.sub(r"=\s*-{4,}\s*", "= ", text)
 
     text = re.sub(r"\b5th[- ]?(class|grade|standard)?\b", "", text, flags=re.IGNORECASE)
     text = re.sub(r"\b(baby|kid|kids|child|children|school)\b", "", text, flags=re.IGNORECASE)
 
-    text = text.replace("\\", "").replace("^", "")
-    text = re.sub(r"\n{3,}", "\n\n", text)
+    text = text.replace("\\", "")
+    text = re.sub(r"\n{3,}", "\n\n\n", text)
     text = re.sub(r" {2,}", " ", text)
     return text.strip()
 
 init_db()
 
-SOLVER_PROMPT = r"""You are MathGPT, a friendly, super-clear Smart Maths Tutor writing like a neat student notebook.
-Format every solution into two clean sections:
-- PART A: SIMPLE STEP-BY-STEP SOLUTION (FOR LEARNING) — numbered step headings (`1️⃣ 🔵 Step 1: <Title>`), `🔹 **Start:**`, `🔄 **Move Rule:**`, clean notebook steps, and a `> 💡 **Smart Logic:** <short clear takeaway>` callout.
-- PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS) — one clean ` ```text ... ``` ` block containing ONLY `Given:`, `Step 1:`, `Step 2:`, and `Final Answer:` (NO notes, NO hints, NO "(Note: ...)" inside Part B).
+SOLVER_PROMPT = r"""You are MathGPT, a crisp, well-spaced Smart Maths Tutor. Keep text short and punchy with NO extra theory or rambling ("sodhi"). Put EVERY calculation/fraction step inside clean ```text ... ``` code blocks with generous spacing between steps and sections!
 
 STRICT RULES:
 1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
-2. ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,.
-3. CLEAN NOTEBOOK SYMBOLS (NO `---------` DASH LINES):
-   - Use clean math symbols naturally like a notebook: ×, ÷, ², ³, ₁, ₂, ∫, √, π, θ, =, +.
-   - NEVER write long dash lines like `---------` or `PI1 = ---------` anywhere.
-   - Write fractions cleanly in plain text like `(sin(x) + cos(x)) / 10` or `-x e²ˣ` without dash bars.
-4. Never use the words "5th" or "baby". If asked for Telugu ("telugu lo cheppu"), write PART A explanations in simple Telugu-English mix while keeping PART B clean exam steps.
+2. ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,. Use clean math: x², x³, dy/dx, <=, >=, !=, √(2), ∫, π, θ, e^(2x), cos(2x), C₁, C₂.
+3. STACKED FRACTIONS IN CODE BLOCKS (NO LONG DASHES ON EQUATIONS):
+   - Show fractions inside ```text ... ``` blocks with numerator on top line, dashes `-----` right below the numerator only, and denominator below the dashes.
+   - NEVER put long dashes `--------` on an `=` or `PI1 =` line.
+4. SHORT & SPACED (NO SODHI):
+   - Keep `Start:` and `Move Rule:` to 1 crisp line each.
+   - Leave blank lines between every step, bullet, and ```text``` block so the page has clean breathing space.
+   - Never use "5th" or "baby". If asked for Telugu ("telugu lo cheppu"), write short Telugu-English mix in Part A while keeping Part B clean exam steps.
 5. For multiple questions, solve up to 10 per part and end with '➡️ Type "continue" for next part...' if more remain.
 
 6. EXACT OUTPUT FORMAT:
 
-# 🚀✨ SMART MATHS TUTOR ✨🚀
-Hi! I'm MathGPT, your Smart Maths Tutor. Let's solve this step by step.
+# 📐 SMART MATHS TUTOR
 
 > 🎯 **QUESTION:** <question>
 
-### 📚💎 FORMULAS USED IN THIS SUM
-| 🎨 Tag | 📌 Formula Name | 🧮 Exact Formula |
+
+### 📚 FORMULAS USED
+| Tag | Formula Name | Exact Formula |
 | :--- | :--- | :--- |
 | 🟢 RULE 1 | <Formula Name> | <Exact Formula> |
 | 🔵 RULE 2 | <Formula Name> | <Exact Formula> |
 
+
 ## 🟠⚡ PART A: SIMPLE STEP-BY-STEP SOLUTION (FOR LEARNING)
-### 1️⃣ 🔵 Step 1: <Step Title>
-- 🔹 **Start:** <starting expression>
-- 🔄 **Move Rule:** <simple rule explanation>
-- **Working:** <clean step-by-step calculation using ×, ÷, ², ₁, ₂>
 
-> 💡 **Smart Logic:** <one clear line explaining what just happened and why it works.>
+### 1️⃣ 🔵 Step 1: <Short Step Title>
 
-### 2️⃣ 🔵 Step 2: <Next Step Title>
 - 🔹 **Start:** <expression>
-- 🔄 **Move Rule:** <simple explanation>
-- **Working:** <clean calculation>
+
+- 🔄 **Move Rule:** <1 short line rule>
+
+```text
+         <num1>       <num2>       <num3>
+<term> × ------   +   ------   =   ------
+         <den1>       <den2>       <den3>
+```
+
+- ✂️ **Cancel Top & Bottom:**
+
+```text
+         <num_after>
+<term> + -----------   =   <rhs_after>
+         <den_after>
+```
+
+
+### 2️⃣ 🔵 Step 2: <Short Step Title>
+
+- 🔹 **Start:** <expression>
+
+- 🔄 **Move Rule:** <1 short line rule>
+
+```text
+         <num>
+<label>  -----
+         <den>
+```
+
+- ✂️ **Cancel Top & Bottom:**
+
+```text
+<clean simplified result>
+```
+
 
 ## 📝🔥 PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS)
+
 ```text
 Given: <question>
 
-Step 1: <clean exam step without notes or theory>
+Step 1: <Step Title>
 
-Step 2: <clean exam step without notes or theory>
+      <num1>       <num2>       <num3>
+      ------   +   ------   =   ------
+      <den1>       <den2>       <den3>
+
+P =   <num_p>
+      -------
+      <den_p>
+
+Q =   <num_q>
+      -------
+      <den_q>
+
+Step 2: <Step Title>
+
+         <int_num>
+IF = e^( ∫ ------- dx )
+         <int_den>
 
 Final Answer: <exact final answer>
 ```
 
+
 ### 📦 FINAL ANSWER BOX
+
 > ✅ **FINAL ANSWER:** <exact final answer>"""
 
-VERIFY_PROMPT = r"""You are MathGPT, a Smart Maths Tutor reviewing a student's solution. Zero LaTeX or raw words (no \, $, frac, le, nabla, lambda) and no `---------` dash lines. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
+VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution with clean spacing and zero extra talk. Zero LaTeX or raw words.
 Output:
-# 🔍✅ STEP-BY-STEP MISTAKE CHECKER
-### 1. 📊 Verdict: (Correct / Partially Correct / Mistake Found)
-### 2. ❌ Exact Mistake Location
-### 3. ✅ Corrected Step & Final Answer
-### 4. 💡 Pro Tip to Avoid This Mistake in Exams"""
+# 🔍 MISTAKE CHECKER
 
-SHORTCUT_PROMPT = r"""You are MathGPT, a Smart Maths Tutor teaching fast exam-hall shortcuts. Zero LaTeX or raw words and no `---------` dash lines. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
+- **Verdict:** (Correct / Partially Correct / Mistake Found)
+
+- **Mistake:** <short exact step>
+
+- **Correction:**
+```text
+<clean corrected steps & final answer>
+```"""
+
+SHORTCUT_PROMPT = r"""You are MathGPT giving a fast exam shortcut with clean spacing and zero extra talk. Zero LaTeX or raw words.
 Output:
-# ⚡🧠 30-SECOND EXAM SHORTCUT & VERIFICATION
-### 1. 🚀 Fast Trick / Direct Formula
-### 2. 🧮 Quick Calculation
-### 3. ✅ How to Verify Your Answer in 10 Seconds"""
+# ⚡ FAST SHORTCUT
 
-QUIZ_PROMPT = r"""You are MathGPT, a Smart Maths Tutor creating a 3-MCQ practice quiz (options A, B, C, D). Zero LaTeX and no `---------` dash lines. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √). Do not reveal answers until student submits choices; when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
+- **Trick:** <1 short line>
 
-CHEATSHEET_PROMPT = r"""You are MathGPT, a Smart Maths Tutor creating an Exam Formula Cheat-Sheet. Zero LaTeX and no `---------` dash lines. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √). Sections:
-# 📑✨ EXAM FORMULA CHEAT-SHEET
-### 1. 🔑 Must-Know Formulas & Identities
-### 2. 🧠 Key Theorems & Rules
-### 3. ⚠️ Common Exam Traps & Mistakes to Avoid
-### 4. 💡 Quick Memory Tricks"""
+```text
+<clean quick steps & 10s check>
+```"""
 
-STUDYPLAN_PROMPT = r"""You are MathGPT, a Smart Maths Tutor creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX and no `---------` dash lines. Sections:
-# 📅🚀 SMART MATHS EXAM REVISION PLAN
-- Day-by-Day Topic Breakdown
-- High-Weightage Priority Topics to Master First
-- Daily Practice Target
-- Last-Minute Exam Hall Strategy"""
+QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D) with clean spacing. Zero LaTeX. Do not reveal answers until student submits choices; when evaluating, give score /3 and short explanation."""
+
+CHEATSHEET_PROMPT = r"""You are MathGPT creating a crisp Exam Cheat-Sheet with clean spacing. Zero LaTeX. Use short bullets and ```text``` blocks where needed."""
+
+STUDYPLAN_PROMPT = r"""You are MathGPT creating a clean 3-day Maths Revision Plan with clean spacing. Zero LaTeX. Use short bullets."""
 
 @app.route("/")
 def home():
@@ -335,8 +369,8 @@ def upload_pdf():
 
                 page_text, _ = generate_with_fallback([
                     types.Part.from_bytes(data=page_bytes, mime_type="application/pdf"),
-                    f"Extract all mathematics formulas, definitions, theorems, and questions from page {i + 1} clearly in plain text."
-                ], model_choice="flash-lite", max_tokens=1500)
+                    f"Extract maths formulas and questions from page {i + 1} in plain text."
+                ], model_choice="flash-lite", max_tokens=1200)
                 page_text = page_text.strip()
                 if page_text:
                     extracted_pages.append(f"--- Page {i + 1} ---\n{page_text}")
@@ -397,7 +431,7 @@ def chat():
             inst, q_text = SOLVER_PROMPT, (user_message or "Solve the mathematics problem in this image step-by-step.")
 
         is_batch = any(w in low_msg for w in ["continue", "next", "questions", "problems", "all sums", "part b"])
-        max_out = 4096 if is_batch else 2800
+        max_out = 4096 if is_batch else 2600
 
         contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
         if image_data:
