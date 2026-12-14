@@ -1,4 +1,4 @@
-import os, base64, sqlite3, time, re, json
+import os, base64, time, re, json
 from datetime import datetime
 from io import BytesIO
 from PIL import Image
@@ -8,11 +8,18 @@ from flask_cors import CORS
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from supabase import create_client, Client
 
 load_dotenv()
 app = Flask(__name__)
 CORS(app)
 client = genai.Client(api_key=(os.getenv("GEMINI_API_KEY") or "").strip())
+
+SUPABASE_URL = (os.getenv("SUPABASE_URL") or "").strip()
+SUPABASE_KEY = (os.getenv("SUPABASE_KEY") or "").strip()
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY) if (SUPABASE_URL and SUPABASE_KEY) else None
+
+BT = "`" * 3
 
 FLASH_MODELS = [
     ("gemini-3.5-flash-lite", "🚀 Flash-Lite"),
@@ -25,7 +32,6 @@ LITE_MODELS = [
     ("gemini-3.1-flash-lite", "🚀 Flash-Lite")
 ]
 
-DB_FILE = "maths_sessions.db"
 PDF_KNOWLEDGE = ""
 PDF_FILENAME = ""
 
@@ -110,39 +116,66 @@ def stream_with_fallback(contents, model_choice="flash", max_tokens=2800):
                 raise
     raise last_err or RuntimeError("All models failed.")
 
-def init_db():
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL)")
-    c.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, role TEXT NOT NULL, message TEXT NOT NULL, timestamp TEXT NOT NULL)")
-    conn.commit()
-    conn.close()
+def get_current_user_id():
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer ") or not supabase:
+        return None
+    token = auth_header.split(" ", 1)[1].strip()
+    if not token:
+        return None
+    try:
+        res = supabase.auth.get_user(token)
+        return res.user.id if (res and res.user) else None
+    except Exception:
+        return None
 
-def ensure_session(session_id, first_message):
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("SELECT id FROM sessions WHERE id = ?", (session_id,))
-    if not c.fetchone():
-        title = (first_message[:34] + "...") if len(first_message) > 34 else first_message
-        c.execute("INSERT INTO sessions VALUES (?, ?, ?)", (session_id, title.strip() or "New Maths Session", datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-    conn.commit()
-    conn.close()
+def ensure_session(session_id, first_message, user_id=None):
+    if not supabase or not user_id:
+        return
+    try:
+        res = supabase.table("sessions").select("id").eq("id", session_id).execute()
+        if not res.data:
+            title = (first_message[:34] + "...") if len(first_message) > 34 else first_message
+            supabase.table("sessions").insert({
+                "id": session_id,
+                "user_id": user_id,
+                "title": title.strip() or "New Maths Session"
+            }).execute()
+    except Exception as e:
+        print("ensure_session error:", e)
 
-def save_message_to_db(session_id, role, message):
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("INSERT INTO messages (session_id, role, message, timestamp) VALUES (?, ?, ?, ?)", (session_id, role, message, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
-    conn.commit()
-    conn.close()
+def save_message_to_db(session_id, role, message, user_id=None):
+    if not supabase or not user_id:
+        return
+    try:
+        supabase.table("messages").insert({
+            "session_id": session_id,
+            "user_id": user_id,
+            "role": role,
+            "message": message
+        }).execute()
+    except Exception as e:
+        print("save_message_to_db error:", e)
 
-def get_session_context(session_id, limit=3):
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("SELECT role, message FROM messages WHERE session_id = ? ORDER BY id DESC LIMIT ?", (session_id, limit))
-    rows = c.fetchall()
-    conn.close()
-    rows.reverse()
-    return [f"{r[0]}: {r[1][:350]}" for r in rows]
+def get_session_context(session_id, limit=3, user_id=None):
+    if not supabase or not user_id:
+        return []
+    try:
+        res = (
+            supabase.table("messages")
+            .select("role, message")
+            .eq("session_id", session_id)
+            .eq("user_id", user_id)
+            .order("id", desc=True)
+            .limit(limit)
+            .execute()
+        )
+        rows = res.data or []
+        rows.reverse()
+        return [f"{r['role']}: {r['message'][:350]}" for r in rows]
+    except Exception as e:
+        print("get_session_context error:", e)
+        return []
 
 def _clean_segment(text, preserve_spaces=False):
     for sp in [r"\,", r"\;", r"\:", r"\!", r"\quad", r"\qquad"]:
@@ -183,7 +216,6 @@ def _clean_segment(text, preserve_spaces=False):
     text = re.sub(r"\^\{([^{}]+)\}", r"^\1", text)
     text = re.sub(r"_\{([^{}]+)\}", r"_\1", text)
 
-    # Replace longer powers/subscripts FIRST so ^2x becomes ²ˣ (not ²x)
     ordered_replacements = [
         ("y_c", "CF"), ("Y_c", "CF"), ("y_p", "PI"), ("Y_p", "PI"),
         ("C_1", "C₁"), ("C_2", "C₂"), ("C_3", "C₃"),
@@ -208,11 +240,12 @@ def _clean_segment(text, preserve_spaces=False):
 def clean_latex(text):
     if not text:
         return text
-    # Keep exact spaces inside ```code blocks``` so stacked fractions stay perfectly aligned
-    parts = re.split(r"(```[\s\S]*?```)", text)
+    parts = re.split(r"(" + BT + r"[\s\S]*?" + BT + r")", text)
     cleaned = []
     for part in parts:
-        if part.startswith("```"):
+        if part.startswith(BT + "graph"):
+            cleaned.append(part)
+        elif part.startswith(BT):
             cleaned.append(_clean_segment(part, preserve_spaces=True))
         else:
             cleaned.append(_clean_segment(part, preserve_spaces=False))
@@ -220,34 +253,36 @@ def clean_latex(text):
     result = re.sub(r"\n{3,}", "\n\n", result)
     return result.strip()
 
-init_db()
-
-SOLVER_PROMPT = r"""You are MathGPT, a friendly, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark ` ```text ... ``` ` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
+SOLVER_PROMPT = r"""You are MathGPT, a friendly, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark ` ___BT___text ... ___BT___ ` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
 
 STRICT RULES:
 1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer", "explain simpler", "similar"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
 2. ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,.
 3. SHOW EVERY SINGLE FORMULA — EVEN TINY BASIC ONES (FOR ALL TOPICS):
-   - NEVER assume the student remembers basic formulas!
-   - Top table `FORMULAS & BASIC RULES USED` must list EVERY main formula AND every small helper rule used in the sum (e.g., `(a ± b)²`, `a² - b²`, `d/dx(xⁿ) = n xⁿ⁻¹`, `d/dx(c) = 0`, `∫ xⁿ dx = xⁿ⁺¹/(n+1)`, `∫ (1/x) dx = log|x|`, `sin²θ + cos²θ = 1`, determinant cofactor signs `(+ - +)`, matrix row-op rules, Laplace standard formulas, `P(A ∪ B)`, Boolean laws, sign rules like `(-) × (-) = (+)`).
-   - ALSO, inside EVERY step in PART A, include `📌 **Formula Here:** <exact small/basic formula used right here>` directly above the ` ```text ` calculation box.
+  - NEVER assume the student remembers basic formulas!
+  - Top table `FORMULAS & BASIC RULES USED` must list EVERY main formula AND every small helper rule used in the sum (e.g., `(a ± b)²`, `a² - b²`, `d/dx(xⁿ) = n xⁿ⁻¹`, `d/dx(c) = 0`, `∫ xⁿ dx = xⁿ⁺¹/(n+1)`, `∫ (1/x) dx = log|x|`, `sin²θ + cos²θ = 1`, determinant cofactor signs `(+ - +)`, matrix row-op rules, Laplace standard formulas, `P(A ∪ B)`, Boolean laws, sign rules like `(-) × (-) = (+)`).
+  - ALSO, inside EVERY step in PART A, include `📌 **Formula Here:** <exact small/basic formula used right here>` directly above the ` ___BT___text ` calculation box.
 4. UNIVERSAL ZERO STEP-SKIPPING (EVERY MATHS TOPIC IN PART A):
-   - Applies to ALL topics: Algebra, Differentiation, Integration, Matrices, Determinants, Eigenvalues, Laplace/Fourier, Trigonometry, Limits, Vectors, Probability, Boolean Algebra, Aptitude, Differential Equations.
-   - NEVER jump directly to a derivative, integral, determinant value, row-reduced matrix, factored bracket, trig simplification, or reduced fraction!
-   - Inside each ` ```text ` box, show every tiny arithmetic move line-by-line:
-     • Differentiation/Integration: show each term separately.
-     • Matrices/Determinants: show each element multiplication & sign (`a×d - b×c`, every row-op calculation).
-     • Algebra/Factoring/Fractions: show middle-term split, LCM, cross-multiplication, cancellation, and sign flips.
-     • Limits/Trig/Laplace/Probability: show exact substitution and identity replacement step-by-step.
-   - Keep text outside code boxes short and crisp (NO long paragraphs).
-5. STACKED FRACTIONS IN DARK ` ```text ``` ` BOXES:
-   - Align numerator directly over `------` and denominator directly under `------` using spaces.
-   - ALWAYS write powers inline using Unicode superscripts (`x²`, `x³`, `e²ˣ`, `6x²y`) — NEVER put exponents like `2` or `3` floating on a separate line above a variable!
-   - Use clean notebook math symbols: ×, ÷, ², ³, ₁, ₂, ∫, √, π, θ, =, +.
+  - Applies to ALL topics: Algebra, Differentiation, Integration, Matrices, Determinants, Eigenvalues, Laplace/Fourier, Trigonometry, Limits, Vectors, Probability, Boolean Algebra, Aptitude, Differential Equations.
+  - NEVER jump directly to a derivative, integral, determinant value, row-reduced matrix, factored bracket, trig simplification, or reduced fraction!
+  - Inside each ` ___BT___text ` box, show every tiny arithmetic move line-by-line:
+    - Differentiation/Integration: show each term separately.
+    - Matrices/Determinants: show each element multiplication & sign (`a×d - b×c`, every row-op calculation).
+    - Algebra/Factoring/Fractions: show middle-term split, LCM, cross-multiplication, cancellation, and sign flips.
+    - Limits/Trig/Laplace/Probability: show exact substitution and identity replacement step-by-step.
+  - Keep text outside code boxes short and crisp (NO long paragraphs).
+5. STACKED FRACTIONS IN DARK ` ___BT___text___BT___ ` BOXES:
+  - Align numerator directly over `------` and denominator directly under `------` using spaces.
+  - ALWAYS write powers inline using Unicode superscripts (`x²`, `x³`, `e²ˣ`, `6x²y`) — NEVER put exponents like `2` or `3` floating on a separate line above a variable!
+  - Use clean notebook math symbols: ×, ÷, ², ³, ₁, ₂, ∫, √, π, θ, =, +.
 6. Never use "5th" or "baby". If asked for Telugu ("telugu lo cheppu"), write PART A explanations in simple Telugu-English mix while keeping PART B clean exam steps.
 7. For multiple questions, solve up to 10 per part and end with '➡️ Type "continue" for next part...' if more remain.
+8. AUTO-GRAPHING: If the problem involves a plottable 2D function y = f(x) (quadratic, cubic, sin/cos, exp, log, limits, area), add this exact block at the VERY END after FINAL ANSWER BOX using pure JS math syntax (`x*x`, `Math.pow(x,3)`, `Math.sin(x)`, `Math.cos(x)`, `Math.exp(x)`, `Math.log(x)`, `Math.sqrt(x)` — NEVER `^`):
+___BT___graph
+{"expr": "x*x - 4*x + 3", "title": "y = x² - 4x + 3", "xmin": -2, "xmax": 6}
+___BT___
 
-8. EXACT OUTPUT FORMAT:
+9. EXACT OUTPUT FORMAT:
 
 # 🚀✨ SMART MATHS TUTOR ✨🚀
 Hi! I'm MathGPT, your Smart Maths Tutor. Let's solve this step by step.
@@ -266,28 +301,28 @@ Hi! I'm MathGPT, your Smart Maths Tutor. Let's solve this step by step.
 - 🔹 **Start:** <starting expression>
 - 📌 **Formula Here:** <exact main or tiny basic formula used in this step>
 - 🔄 **Move Rule:** <1 short clear line>
-```text
+___BT___text
 <show EVERY micro-calculation line-by-line — zero skipping>
-```
+___BT___
 - ✂️ **Simplify / Result:**
-```text
+___BT___text
 <clean stacked fraction or simplified result>
-```
+___BT___
 
 ### 2️⃣ 🔵 Step 2: <Next Step Title>
 - 🔹 **Start:** <expression>
 - 📌 **Formula Here:** <exact main or tiny basic formula used in this step>
 - 🔄 **Move Rule:** <1 short clear line>
-```text
+___BT___text
 <show EVERY micro-calculation line-by-line — zero skipping>
-```
+___BT___
 - ✂️ **Simplify / Result:**
-```text
+___BT___text
 <clean stacked fraction or simplified result>
-```
+___BT___
 
 ## 📝🔥 PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS)
-```text
+___BT___text
 Given: <question>
 
 Step 1: <Step Title>
@@ -297,10 +332,10 @@ Step 2: <Step Title>
 <clean direct exam steps — no notes or theory>
 
 Final Answer: <exact final answer>
-```
+___BT___
 
 ### 📦 FINAL ANSWER BOX
-> ✅ **FINAL ANSWER:** <exact final answer>"""
+> ✅ **FINAL ANSWER:** <exact final answer>""".replace("___BT___", BT)
 
 VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution. Zero LaTeX or raw words. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
 Output:
@@ -323,8 +358,8 @@ CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Ze
 
 STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX."""
 
-def build_prompt_contents(user_message, image_data, mode, session_id, level="btech"):
-    recent = get_session_context(session_id, limit=3)
+def build_prompt_contents(user_message, image_data, mode, session_id, level="btech", user_id=None):
+    recent = get_session_context(session_id, limit=3, user_id=user_id)
     history_text = ("Recent Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
     rag_context = f"Reference Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE[:10000]}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
     level_note = LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"])
@@ -366,58 +401,124 @@ def home():
 
 @app.route("/sessions", methods=["GET"])
 def list_sessions():
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("SELECT id, title, created_at FROM sessions ORDER BY rowid DESC")
-    rows = c.fetchall()
-    conn.close()
-    return jsonify({"sessions": [{"id": r[0], "title": r[1], "created_at": r[2]} for r in rows]})
+    user_id = get_current_user_id()
+    if not supabase or not user_id:
+        return jsonify({"sessions": []})
+    try:
+        res = (
+            supabase.table("sessions")
+            .select("id, title, created_at")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return jsonify({"sessions": res.data or []})
+    except Exception as e:
+        print("list_sessions error:", e)
+        return jsonify({"sessions": []})
 
 @app.route("/sessions/search", methods=["GET"])
 def search_sessions():
+    user_id = get_current_user_id()
+    if not supabase or not user_id:
+        return jsonify({"sessions": []})
     q = request.args.get("q", "").strip()
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    if not q:
-        c.execute("SELECT id, title, created_at FROM sessions ORDER BY rowid DESC")
-    else:
-        p = f"%{q}%"
-        c.execute("SELECT DISTINCT s.id, s.title, s.created_at FROM sessions s LEFT JOIN messages m ON s.id = m.session_id WHERE s.title LIKE ? OR m.message LIKE ? ORDER BY s.rowid DESC", (p, p))
-    rows = c.fetchall()
-    conn.close()
-    return jsonify({"sessions": [{"id": r[0], "title": r[1], "created_at": r[2]} for r in rows]})
+    try:
+        if not q:
+            res = (
+                supabase.table("sessions")
+                .select("id, title, created_at")
+                .eq("user_id", user_id)
+                .order("created_at", desc=True)
+                .execute()
+            )
+            return jsonify({"sessions": res.data or []})
+
+        pat = f"%{q}%"
+        s_res = (
+            supabase.table("sessions")
+            .select("id")
+            .eq("user_id", user_id)
+            .ilike("title", pat)
+            .execute()
+        )
+        m_res = (
+            supabase.table("messages")
+            .select("session_id")
+            .eq("user_id", user_id)
+            .ilike("message", pat)
+            .execute()
+        )
+        matched_ids = list({r["id"] for r in (s_res.data or [])} | {r["session_id"] for r in (m_res.data or [])})
+        if not matched_ids:
+            return jsonify({"sessions": []})
+
+        final_res = (
+            supabase.table("sessions")
+            .select("id, title, created_at")
+            .eq("user_id", user_id)
+            .in_("id", matched_ids)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return jsonify({"sessions": final_res.data or []})
+    except Exception as e:
+        print("search_sessions error:", e)
+        return jsonify({"sessions": []})
 
 @app.route("/sessions/<session_id>", methods=["GET"])
 def get_session_messages(session_id):
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("SELECT role, message, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC", (session_id,))
-    rows = c.fetchall()
-    conn.close()
-    return jsonify({"messages": [{"role": r[0], "message": r[1], "timestamp": r[2]} for r in rows]})
+    user_id = get_current_user_id()
+    if not supabase or not user_id:
+        return jsonify({"messages": []})
+    try:
+        res = (
+            supabase.table("messages")
+            .select("role, message, timestamp")
+            .eq("session_id", session_id)
+            .eq("user_id", user_id)
+            .order("id", desc=False)
+            .execute()
+        )
+        return jsonify({"messages": res.data or []})
+    except Exception as e:
+        print("get_session_messages error:", e)
+        return jsonify({"messages": []})
 
 @app.route("/sessions/<session_id>/export", methods=["GET"])
 def export_session(session_id):
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("SELECT role, message, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC", (session_id,))
-    rows = c.fetchall()
-    conn.close()
-    if not rows:
-        return jsonify({"error": "Session not found or empty."}), 404
-    lines = [f"[{r[2]}] {r[0]}:\n{r[1]}\n{'='*50}" for r in rows]
-    content = "\n\n".join(lines)
-    return Response(content, mimetype="text/plain", headers={"Content-Disposition": f"attachment;filename=mathgpt_{session_id}.txt"})
+    user_id = get_current_user_id()
+    if not supabase or not user_id:
+        return jsonify({"error": "Login required to export session."}), 401
+    try:
+        res = (
+            supabase.table("messages")
+            .select("role, message, timestamp")
+            .eq("session_id", session_id)
+            .eq("user_id", user_id)
+            .order("id", desc=False)
+            .execute()
+        )
+        rows = res.data or []
+        if not rows:
+            return jsonify({"error": "Session not found or empty."}), 404
+        lines = [f"[{r.get('timestamp', '')}] {r['role']}:\n{r['message']}\n{'='*50}" for r in rows]
+        content = "\n\n".join(lines)
+        return Response(content, mimetype="text/plain", headers={"Content-Disposition": f"attachment;filename=mathgpt_{session_id}.txt"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/sessions/<session_id>", methods=["DELETE"])
 def delete_session(session_id):
-    conn = sqlite3.connect(DB_FILE)
-    c = conn.cursor()
-    c.execute("DELETE FROM messages WHERE session_id = ?", (session_id,))
-    c.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
-    conn.commit()
-    conn.close()
-    return jsonify({"status": "deleted"})
+    user_id = get_current_user_id()
+    if not supabase or not user_id:
+        return jsonify({"status": "unauthorized"}), 401
+    try:
+        supabase.table("messages").delete().eq("session_id", session_id).eq("user_id", user_id).execute()
+        supabase.table("sessions").delete().eq("id", session_id).eq("user_id", user_id).execute()
+        return jsonify({"status": "deleted"})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 @app.route("/pdf_status", methods=["GET"])
 def pdf_status():
@@ -486,13 +587,14 @@ def chat_stream():
     model_choice = data.get("model", "flash")
     level = data.get("level", "btech")
     session_id = data.get("session_id", "default_session")
+    user_id = get_current_user_id()
 
     def event_stream():
         if not user_message and not image_data and mode == "solve":
             yield f"data: {json.dumps({'chunk': '🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.', 'used_model': '🚀 Flash-Lite', 'done': True})}\n\n"
             return
         try:
-            contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id, level=level)
+            contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id, level=level, user_id=user_id)
             raw_parts = []
             used_label = "🚀 Flash-Lite"
             for chunk_text, label in stream_with_fallback(contents, model_choice=model_choice, max_tokens=max_out):
@@ -502,9 +604,9 @@ def chat_stream():
 
             full_clean = clean_latex("".join(raw_parts))
             user_log = user_message or f"[{mode.upper()} Request]"
-            ensure_session(session_id, user_log)
-            save_message_to_db(session_id, "Student", user_log)
-            save_message_to_db(session_id, "Assistant", full_clean)
+            ensure_session(session_id, user_log, user_id=user_id)
+            save_message_to_db(session_id, "Student", user_log, user_id=user_id)
+            save_message_to_db(session_id, "Assistant", full_clean, user_id=user_id)
             yield f"data: {json.dumps({'final': full_clean, 'used_model': used_label, 'done': True})}\n\n"
         except Exception as e:
             yield f"data: {json.dumps({'error': f'Error: {str(e)}', 'used_model': 'Error', 'done': True})}\n\n"
@@ -528,16 +630,17 @@ def chat():
     model_choice = data.get("model", "flash")
     level = data.get("level", "btech")
     session_id = data.get("session_id", "default_session")
+    user_id = get_current_user_id()
     if not user_message and not image_data and mode == "solve":
         return jsonify({"reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "🚀 Flash-Lite"})
     try:
-        contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id, level=level)
+        contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id, level=level, user_id=user_id)
         raw_reply, used_model = generate_with_fallback(contents, model_choice=model_choice, max_tokens=max_out)
         reply = clean_latex(raw_reply)
         user_log = user_message or f"[{mode.upper()} Request]"
-        ensure_session(session_id, user_log)
-        save_message_to_db(session_id, "Student", user_log)
-        save_message_to_db(session_id, "Assistant", reply)
+        ensure_session(session_id, user_log, user_id=user_id)
+        save_message_to_db(session_id, "Student", user_log, user_id=user_id)
+        save_message_to_db(session_id, "Assistant", reply, user_id=user_id)
         return jsonify({"reply": reply, "used_model": used_model})
     except Exception as e:
         return jsonify({"reply": f"Error: {str(e)}", "used_model": "Error"}), 500
