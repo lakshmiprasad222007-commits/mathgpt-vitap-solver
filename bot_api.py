@@ -15,16 +15,14 @@ CORS(app)
 client = genai.Client(api_key=(os.getenv("GEMINI_API_KEY") or "").strip())
 
 FLASH_MODELS = [
-    ("gemini-2.5-flash-lite", "🚀 Flash-Lite"),
-    ("gemini-2.5-flash", "⚡ Flash"),
-    ("gemini-3.5-flash-lite", "🚀 Flash-Lite (Auto)"),
-    ("gemini-3.8-flash", "⚡ Flash (Auto)")
+    ("gemini-3.5-flash-lite", "🚀 Flash-Lite"),
+    ("gemini-3.8-flash", "⚡ Flash"),
+    ("gemini-3.1-flash-lite", "🚀 Flash-Lite (Auto)")
 ]
 
 LITE_MODELS = [
-    ("gemini-2.5-flash-lite", "🚀 Flash-Lite"),
     ("gemini-3.5-flash-lite", "🚀 Flash-Lite"),
-    ("gemini-2.5-flash", "⚡ Flash")
+    ("gemini-3.1-flash-lite", "🚀 Flash-Lite")
 ]
 
 DB_FILE = "maths_sessions.db"
