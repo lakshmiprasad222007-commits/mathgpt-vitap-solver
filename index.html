@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MathGPT • Smart Maths Tutor</title>
+  <title>MathGPT</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     :root {
-      --bg: #0b0c10;
-      --drawer-bg: #121318;
-      --surface: #17181f;
-      --surface-2: #20222b;
+      --bg: #08090c;
+      --drawer-bg: #0d0e12;
+      --surface: #16181f;
+      --surface-2: #222530;
       --border: rgba(255, 255, 255, 0.11);
-      --text: #f3f4f6;
+      --text: #f5f6f8;
       --muted: #9ca3af;
       --accent: #3b82f6;
       --accent-2: #60a5fa;
@@ -35,7 +35,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
     body {
       background:
-        radial-gradient(circle at 50% 68%, rgba(59, 130, 246, 0.11), transparent 48%),
+        radial-gradient(circle at 50% 72%, rgba(37, 99, 235, 0.14), transparent 52%),
         var(--bg);
       color: var(--text);
       display: flex;
@@ -44,33 +44,24 @@
       overflow: hidden;
     }
 
-    /* Clean Top Header (First Screenshot Style) */
+    /* Top Header (First Screenshot Style) */
     .topbar {
       height: 56px;
       padding: 0 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-shrink: 0;
-      background: transparent;
     }
-    .top-left, .top-right { display: flex; align-items: center; gap: 10px; }
-    .menu-btn {
-      width: 38px; height: 38px; border-radius: 50%; border: none;
+    .top-left, .top-right { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
       background: transparent; color: var(--text); font-size: 20px;
       cursor: pointer; display: grid; place-items: center; transition: 0.15s;
     }
-    .menu-btn:hover { background: var(--surface); }
-
-    .brand-wrap { display: flex; align-items: center; gap: 8px; }
-    .brand-mark {
-      width: 28px; height: 28px; border-radius: 9px;
-      background: linear-gradient(135deg, var(--accent), #8b5cf6);
-      color: #fff; font-weight: 800; font-size: 14px;
-      display: grid; place-items: center;
-    }
-    .brand-name { font-size: 16px; font-weight: 600; color: var(--text); letter-spacing: 0.2px; }
+    .icon-btn:hover { background: var(--surface); }
+    .brand-title { font-size: 17px; font-weight: 600; color: var(--text); letter-spacing: 0.2px; }
 
     .model-pill-group {
       display: inline-flex; background: var(--surface); border: 1px solid var(--border);
@@ -86,84 +77,100 @@
     .new-circle-btn {
       width: 34px; height: 34px; border-radius: 50%;
       border: 1px solid var(--border); background: var(--surface);
-      color: var(--text); font-size: 18px; font-weight: 600;
-      cursor: pointer; display: grid; place-items: center;
+      color: var(--text); font-size: 18px; cursor: pointer;
+      display: grid; place-items: center;
     }
-    .new-circle-btn:hover { border-color: var(--accent-2); }
 
     /* Slide-Out Drawer (Second Screenshot Style) */
     .drawer-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.62); z-index: 40;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 40;
       opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
     }
     .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
 
     .drawer {
       position: fixed; top: 0; left: 0; bottom: 0;
-      width: 310px; max-width: 85vw;
+      width: 315px; max-width: 88vw;
       background: var(--drawer-bg); border-right: 1px solid var(--border);
       z-index: 50; transform: translateX(-100%); transition: transform 0.24s ease;
-      display: flex; flex-direction: column; padding: 14px; gap: 10px; overflow-y: auto;
+      display: flex; flex-direction: column; padding: 14px; gap: 8px; overflow-y: auto;
     }
     .drawer.open { transform: translateX(0); }
 
-    .drawer-top {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding-bottom: 6px;
+    .drawer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 2px 4px 8px 4px;
     }
-    .drawer-brand { font-size: 18px; font-weight: 700; color: var(--text); }
-    .drawer-search-row { display: flex; align-items: center; gap: 8px; }
+    .drawer-title { font-size: 20px; font-weight: 500; color: var(--text); }
+    .drawer-top-actions { display: flex; align-items: center; gap: 4px; }
+
+    .drawer-search-wrap { display: none; padding-bottom: 6px; }
+    .drawer-search-wrap.open { display: block; }
     .drawer-search {
-      flex: 1; padding: 8px 12px; border-radius: 999px;
+      width: 100%; padding: 8px 12px; border-radius: 12px;
       border: 1px solid var(--border); background: var(--surface);
       color: var(--text); font-size: 13px; outline: none;
     }
-    .drawer-search:focus { border-color: var(--accent-2); }
 
-    .drawer-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    .nav-item {
+      padding: 10px 10px; border-radius: 12px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 14.5px; color: var(--text); transition: 0.12s;
+      background: transparent; border: none; width: 100%; text-align: left;
     }
-    .drawer-label {
-      font-size: 11px; font-weight: 700; color: var(--muted);
-      text-transform: uppercase; letter-spacing: 0.6px;
+    .nav-item:hover { background: var(--surface); }
+    .nav-left { display: flex; align-items: center; gap: 12px; }
+    .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+    .nav-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .sub-panel {
+      display: none; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; margin: 2px 0 6px 0;
+      flex-direction: column; gap: 8px;
     }
-    .row-flex { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+    .sub-panel.open { display: flex; }
     .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip-btn {
       border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; cursor: pointer; transition: 0.15s;
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; cursor: pointer;
     }
-    .chip-btn:hover { border-color: var(--accent-2); }
-    .chip-btn.active {
-      background: var(--accent); color: #ffffff; border-color: var(--accent); font-weight: 600;
+    .chip-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+
+    .drawer-section-label {
+      font-size: 13px; font-weight: 500; color: var(--muted);
+      padding: 10px 10px 4px 10px;
     }
-    .timer-val { font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; font-size: 14px; }
 
-    .drawer-divider { height: 1px; background: var(--border); margin: 2px 0; }
-
-    .sessions-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
+    .sessions-list { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; min-height: 90px; }
     .session-row {
-      padding: 8px 10px; border-radius: 10px; cursor: pointer;
+      padding: 9px 10px; border-radius: 10px; cursor: pointer;
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      font-size: 13px; color: var(--text); transition: 0.12s;
+      font-size: 13.5px; color: var(--text);
     }
-    .session-row:hover, .session-row.active { background: var(--surface-2); }
+    .session-row:hover, .session-row.active { background: var(--surface); }
     .session-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
-    .trash-btn {
-      background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 4px;
-    }
+    .trash-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; }
     .trash-btn:hover { color: #f87171; }
+
+    .drawer-footer {
+      padding-top: 8px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .chat-pill-btn {
+      background: var(--accent); color: #fff; border: none;
+      padding: 9px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+    }
 
     /* Center Workspace (First Screenshot Style) */
     .chat-area {
-      flex: 1; overflow-y: auto; padding: 16px 14px;
+      flex: 1; overflow-y: auto; padding: 14px 14px;
       display: flex; flex-direction: column; gap: 14px;
     }
     .center-hero {
-      margin: auto; max-width: 600px; width: 100%;
-      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px;
-      padding: 12px;
+      margin: auto; max-width: 560px; width: 100%;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;
+      padding: 10px;
     }
     .sparkle-mark {
       font-size: 26px;
@@ -174,17 +181,16 @@
     .hero-title {
       font-size: 26px; font-weight: 500; color: var(--text); letter-spacing: -0.3px;
     }
-    .hero-sub { font-size: 13px; color: var(--muted); }
     .suggest-list {
-      width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 8px; text-align: left;
+      width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; text-align: left;
     }
     .suggest-item {
-      padding: 10px 14px; border-radius: 14px;
-      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border);
+      padding: 11px 14px; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border);
       color: var(--text); font-size: 13px; cursor: pointer;
       display: flex; align-items: center; gap: 10px; transition: 0.15s;
     }
-    .suggest-item:hover { background: var(--surface); border-color: rgba(255,255,255,0.22); }
+    .suggest-item:hover { background: var(--surface); }
 
     .msg {
       max-width: 840px; width: 100%; margin: 0 auto; padding: 14px 16px;
@@ -228,7 +234,7 @@
     }
     .msg.bot pre, .msg.bot code { background: #f1f5f9; color: var(--ans-text); border-radius: 6px; padding: 2px 5px; font-size: 13px; }
 
-    /* Bottom Floating Composer (First Screenshot Style) */
+    /* Bottom Dock (First Screenshot Style with Microphone) */
     .bottom-dock {
       padding: 6px 14px 14px 14px;
       display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -243,12 +249,12 @@
 
     .mode-pills-row {
       display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto;
-      max-width: 780px; width: 100%; justify-content: center; padding-bottom: 2px;
+      max-width: 780px; width: 100%; justify-content: center;
     }
     .mode-chip {
       border: 1px solid var(--border); background: var(--surface); color: var(--muted);
-      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      cursor: pointer; white-space: nowrap; transition: 0.15s;
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
     }
     .mode-chip.active {
       background: var(--surface-2); color: var(--text); border-color: rgba(255, 255, 255, 0.28);
@@ -257,17 +263,21 @@
     .input-capsule {
       max-width: 780px; width: 100%;
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 26px; padding: 6px 8px 6px 10px;
-      display: flex; align-items: flex-end; gap: 8px; position: relative;
+      border-radius: 28px; padding: 6px 8px 6px 8px;
+      display: flex; align-items: flex-end; gap: 6px; position: relative;
     }
     .input-capsule:focus-within { border-color: rgba(255, 255, 255, 0.25); }
 
-    .plus-circle {
-      width: 34px; height: 34px; border-radius: 50%; border: none;
-      background: transparent; color: var(--text); font-size: 22px;
+    .plus-circle, .mic-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: transparent; color: var(--text); font-size: 20px;
       cursor: pointer; display: grid; place-items: center; flex-shrink: 0;
     }
-    .plus-circle:hover { background: var(--surface-2); }
+    .plus-circle:hover, .mic-btn:hover { background: var(--surface-2); }
+    .mic-btn.listening {
+      background: rgba(239, 68, 68, 0.22); color: #f87171; animation: pulse 1s infinite;
+    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 
     .pop-menu {
       position: absolute; bottom: 54px; left: 6px;
@@ -283,16 +293,15 @@
     .pop-item:hover { background: var(--surface-2); }
 
     textarea {
-      flex: 1; min-height: 34px; max-height: 110px; padding: 7px 4px;
+      flex: 1; min-height: 36px; max-height: 110px; padding: 8px 4px;
       border: none; background: transparent; color: var(--text);
       font-size: 14px; resize: none; outline: none; line-height: 1.35;
     }
     .send-circle {
-      height: 34px; padding: 0 14px; border-radius: 999px; border: none;
+      height: 36px; padding: 0 14px; border-radius: 999px; border: none;
       background: var(--accent); color: #ffffff; font-weight: 700; font-size: 12.5px;
       cursor: pointer; flex-shrink: 0;
     }
-    .send-circle:hover { background: var(--accent-2); }
 
     @media (max-width: 600px) {
       .hero-title { font-size: 22px; }
@@ -302,14 +311,11 @@
 </head>
 <body>
 
-  <!-- Clean Top Header -->
+  <!-- Top Header -->
   <header class="topbar">
     <div class="top-left">
-      <button class="menu-btn" onclick="toggleDrawer()" aria-label="Menu">☰</button>
-      <div class="brand-wrap">
-        <span class="brand-mark">π</span>
-        <span class="brand-name">MathGPT</span>
-      </div>
+      <button class="icon-btn" onclick="toggleDrawer()" aria-label="Menu">=</button>
+      <span class="brand-title">MathGPT</span>
     </div>
     <div class="top-right">
       <div class="model-pill-group">
@@ -323,36 +329,40 @@
   <!-- Slide-Out Drawer -->
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer()"></div>
   <aside class="drawer" id="studyDrawer">
-    <div class="drawer-top">
-      <span class="drawer-brand">MathGPT</span>
-      <button class="menu-btn" style="width:32px; height:32px; font-size:15px;" onclick="toggleDrawer()">✕</button>
+    <div class="drawer-header">
+      <span class="drawer-title">MathGPT</span>
+      <div class="drawer-top-actions">
+        <button class="icon-btn" style="width:32px; height:32px; font-size:15px;" onclick="toggleSearchBar()" title="Search">🔍</button>
+        <button class="icon-btn" style="width:32px; height:32px; font-size:15px;" onclick="toggleDrawer()" title="Close">✕</button>
+      </div>
     </div>
 
-    <div class="drawer-search-row">
-      <input class="drawer-search" id="searchInput" placeholder="🔍 Search chats..." oninput="searchSessions()" />
+    <div class="drawer-search-wrap" id="drawerSearchWrap">
+      <input class="drawer-search" id="searchInput" placeholder="Search chats..." oninput="searchSessions()" />
     </div>
 
     <!-- Streak & Timer -->
-    <div class="drawer-card">
-      <div class="drawer-label">Study Studio</div>
-      <div class="row-flex">
+    <button class="nav-item" onclick="togglePanel('panelTimer')">
+      <span class="nav-left"><span class="nav-icon">⏱️</span><span>Focus Timer &amp; Streak</span></span>
+      <span class="nav-meta" id="timerDisplay">25:00</span>
+    </button>
+    <div class="sub-panel" id="panelTimer">
+      <div style="display:flex; justify-content:space-between; font-size:12px;">
         <span id="streakText">🔥 1 Day Streak</span>
         <span id="solvedText" style="color:var(--ok); font-weight:700;">✅ 0/20 Today</span>
       </div>
-      <div class="drawer-divider"></div>
-      <div class="row-flex">
-        <span id="timerModeLabel">⏱️ Focus</span>
-        <span class="timer-val" id="timerDisplay">25:00</span>
-      </div>
       <div class="chip-row">
         <button class="chip-btn" id="timerStartBtn" onclick="toggleTimer()">▶ Start</button>
-        <button class="chip-btn" onclick="switchTimerMode()">🔄 Break / Focus</button>
+        <button class="chip-btn" onclick="switchTimerMode()">🔄 Focus / Break</button>
       </div>
     </div>
 
-    <!-- Level, Telugu & Sound -->
-    <div class="drawer-card">
-      <div class="drawer-label">Level & Focus Sound</div>
+    <!-- Level, Telugu & Focus Audio -->
+    <button class="nav-item" onclick="togglePanel('panelStudio')">
+      <span class="nav-left"><span class="nav-icon">🎧</span><span>Level, Sound &amp; Telugu</span></span>
+      <span class="nav-meta" id="levelBadge">Exam</span>
+    </button>
+    <div class="sub-panel" id="panelStudio">
       <div class="chip-row">
         <button class="chip-btn" id="lvlEasy" onclick="setLevel('easy')">🟢 Easy</button>
         <button class="chip-btn active" id="lvlStandard" onclick="setLevel('standard')">🟡 Exam</button>
@@ -363,56 +373,60 @@
         <button class="chip-btn" id="sndCafe" onclick="setSound('cafe')">☕ Cafe</button>
         <button class="chip-btn active" id="sndOff" onclick="setSound('off')">🔇 Off</button>
       </div>
-      <div class="row-flex" style="margin-top:2px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
         <span>🗣️ Telugu Logic</span>
         <button class="chip-btn" id="teluguToggle" onclick="toggleTelugu()">OFF</button>
       </div>
     </div>
 
-    <!-- PDF & Theme -->
-    <div class="drawer-card">
-      <div class="drawer-label">Notes PDF & Display</div>
-      <div id="pdfStatusText" style="font-size:12px; color:var(--muted);">No PDF loaded</div>
+    <!-- PDF & Export -->
+    <button class="nav-item" onclick="togglePanel('panelPdf')">
+      <span class="nav-left"><span class="nav-icon">📄</span><span>Notes PDF &amp; Export</span></span>
+      <span class="nav-meta" id="pdfMiniStatus">None</span>
+    </button>
+    <div class="sub-panel" id="panelPdf">
       <div class="chip-row">
         <label class="chip-btn" style="cursor:pointer;">
-          📄 Upload PDF
+          📤 Upload PDF
           <input type="file" id="drawerPdfInput" accept=".pdf" hidden onchange="uploadPDF(event)" />
         </label>
-        <button class="chip-btn" onclick="clearPDF()">🗑️ Clear</button>
-        <button class="chip-btn" onclick="document.body.classList.toggle('light')">🌓 Theme</button>
-        <button class="chip-btn" onclick="exportCurrentSession()">📥 .txt</button>
+        <button class="chip-btn" onclick="clearPDF()">🗑️ Clear PDF</button>
+        <button class="chip-btn" onclick="exportCurrentSession()">📥 Notes (.txt)</button>
       </div>
     </div>
 
-    <div class="drawer-divider"></div>
-    <div class="drawer-label">Recent Chats</div>
+    <div class="drawer-section-label">Chats</div>
     <div class="sessions-list" id="sessionList"></div>
+
+    <div class="drawer-footer">
+      <button class="icon-btn" style="width:36px; height:36px; font-size:17px;" onclick="document.body.classList.toggle('light')" title="Theme">⚙️</button>
+      <button class="chat-pill-btn" onclick="newChat(); toggleDrawer();">✏️ Chat</button>
+    </div>
   </aside>
 
   <!-- Main Chat Area -->
   <main class="chat-area" id="chatBox">
     <div class="center-hero" id="centerHero">
       <div class="sparkle-mark">✦</div>
-      <h1 class="hero-title">Ready when you are.</h1>
-      <p class="hero-sub">Smart step-by-step maths tutor with PDF notes &amp; photo solver.</p>
+      <h1 class="hero-title">Ask MathGPT anything</h1>
       <div class="suggest-list">
         <button class="suggest-item" onclick="fillPrompt('Solve: dy/dx + y·tan(x) = sec(x)')">
           <span>📐</span>
-          <span>Solve linear differential equation step-by-step</span>
+          <span>Differential equation practice</span>
         </button>
-        <button class="suggest-item" onclick="fillPrompt('Give me a 3-question quiz on integration and derivatives')">
+        <button class="suggest-item" onclick="fillPrompt('Give me a 3-question quiz on integration')">
           <span>🎯</span>
-          <span>Practice with a quick 3-question maths quiz</span>
+          <span>3-question maths quiz</span>
         </button>
         <button class="suggest-item" onclick="fillPrompt('Create a 3-day maths exam revision plan')">
           <span>📅</span>
-          <span>Build a focused maths exam revision plan</span>
+          <span>Maths exam revision plan</span>
         </button>
       </div>
     </div>
   </main>
 
-  <!-- Bottom Composer -->
+  <!-- Bottom Composer with Microphone -->
   <footer class="bottom-dock">
     <div class="attach-chip" id="attachBanner">
       <span id="attachLabel"></span>
@@ -442,6 +456,7 @@
 
       <button class="plus-circle" onclick="toggleAttachMenu()" title="Attach">+</button>
       <textarea id="msgInput" rows="1" placeholder="Ask MathGPT" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="mic-btn" id="micBtn" onclick="toggleVoiceInput()" title="Voice Input">🎙️</button>
       <button class="send-circle" onclick="sendMessage()">Send</button>
     </div>
   </footer>
@@ -459,6 +474,18 @@
       document.getElementById("drawerBackdrop").classList.toggle("open");
     }
 
+    function toggleSearchBar() {
+      const wrap = document.getElementById("drawerSearchWrap");
+      wrap.classList.toggle("open");
+      if (wrap.classList.contains("open")) {
+        document.getElementById("searchInput").focus();
+      }
+    }
+
+    function togglePanel(id) {
+      document.getElementById(id).classList.toggle("open");
+    }
+
     function toggleAttachMenu() {
       document.getElementById("attachMenu").classList.toggle("open");
     }
@@ -470,7 +497,7 @@
     });
 
     function autoResize(el) {
-      el.style.height = "34px";
+      el.style.height = "36px";
       el.style.height = Math.min(el.scrollHeight, 110) + "px";
     }
 
@@ -487,6 +514,48 @@
       btn.classList.add("active");
     }
 
+    /* Voice Input (Microphone) */
+    let recognition = null;
+    let isListening = false;
+
+    function toggleVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Voice typing is not supported in this browser. Please try Chrome.");
+        return;
+      }
+      const micBtn = document.getElementById("micBtn");
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+      recognition = new SpeechRecognition();
+      recognition.lang = teluguEnabled ? "te-IN" : "en-IN";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.classList.add("listening");
+      };
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        const inp = document.getElementById("msgInput");
+        inp.value = (inp.value ? inp.value + " " : "") + transcript;
+        autoResize(inp);
+        inp.focus();
+      };
+      recognition.onerror = () => {
+        isListening = false;
+        micBtn.classList.remove("listening");
+      };
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.classList.remove("listening");
+      };
+      recognition.start();
+    }
+
     /* Pomodoro Timer */
     let timerIsFocus = true;
     let timerSeconds = 25 * 60;
@@ -496,7 +565,6 @@
       const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
       const s = String(timerSeconds % 60).padStart(2, "0");
       document.getElementById("timerDisplay").textContent = `${m}:${s}`;
-      document.getElementById("timerModeLabel").textContent = timerIsFocus ? "⏱️ Focus" : "☕ Break";
     }
 
     function toggleTimer() {
@@ -566,6 +634,8 @@
       document.getElementById("lvlEasy").classList.toggle("active", lvl === "easy");
       document.getElementById("lvlStandard").classList.toggle("active", lvl === "standard");
       document.getElementById("lvlHard").classList.toggle("active", lvl === "hard");
+      const labels = { easy: "Easy", standard: "Exam", hard: "Hard" };
+      document.getElementById("levelBadge").textContent = labels[lvl] || "Exam";
     }
 
     function toggleTelugu() {
@@ -658,7 +728,7 @@
       if (!file) return;
       const fd = new FormData();
       fd.append("file", file);
-      document.getElementById("pdfStatusText").textContent = "⏳ Loading PDF...";
+      document.getElementById("pdfMiniStatus").textContent = "⏳...";
       const res = await fetch("/upload_pdf", { method: "POST", body: fd });
       const data = await res.json();
       appendMessage("Assistant", data.message || data.error || "PDF loaded.");
@@ -673,12 +743,12 @@
     async function refreshPDFStatus() {
       const res = await fetch("/pdf_status");
       const data = await res.json();
-      const el = document.getElementById("pdfStatusText");
+      const el = document.getElementById("pdfMiniStatus");
       if (data.loaded) {
-        el.textContent = "📄 " + data.filename;
+        el.textContent = "Ready";
         el.style.color = "var(--ok)";
       } else {
-        el.textContent = "No PDF loaded";
+        el.textContent = "None";
         el.style.color = "var(--muted)";
       }
     }
@@ -688,8 +758,7 @@
       document.getElementById("chatBox").innerHTML = `
         <div class="center-hero" id="centerHero">
           <div class="sparkle-mark">✦</div>
-          <h1 class="hero-title">New study session</h1>
-          <p class="hero-sub">Type a maths problem or attach an image / PDF below.</p>
+          <h1 class="hero-title">Ask MathGPT anything</h1>
         </div>`;
       loadSessions();
     }
@@ -765,7 +834,7 @@
 
       appendMessage("Student", rawText || `[${currentMode.toUpperCase()} Image]`);
       input.value = "";
-      input.style.height = "34px";
+      input.style.height = "36px";
       const imgToSend = attachedImage;
       clearAttachments();
 
