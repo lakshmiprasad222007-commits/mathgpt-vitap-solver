@@ -29,6 +29,21 @@ DB_FILE = "maths_sessions.db"
 PDF_KNOWLEDGE = ""
 PDF_FILENAME = ""
 
+LEVEL_INSTRUCTIONS = {
+    "foundation": (
+        "LEVEL: FOUNDATION (SUPER SIMPLE). Explain even tough B.Tech/JEE problems like teaching a complete beginner. "
+        "Use tiny real-life analogies, show every micro-calculation, and never skip a single arithmetic step."
+    ),
+    "btech": (
+        "LEVEL: B.TECH UNIVERSITY EXAM. Keep PART A super clear with micro-steps and PART B formatted strictly "
+        "like a full-marks 10-mark university exam answer sheet."
+    ),
+    "jee": (
+        "LEVEL: JEE MAINS / COMPETITIVE. In PART A show the conceptual trick, and in PART B give the fastest "
+        "30-second shortcut, option-elimination tip, and common exam trap to avoid."
+    )
+}
+
 def generate_with_fallback(contents, model_choice="flash", max_tokens=2800):
     model_list = LITE_MODELS if model_choice == "flash-lite" else FLASH_MODELS
     last_err = None
@@ -210,7 +225,7 @@ init_db()
 SOLVER_PROMPT = r"""You are MathGPT, a friendly, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark ` ```text ... ``` ` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
 
 STRICT RULES:
-1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
+1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer", "explain simpler", "similar"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
 2. ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,.
 3. SHOW EVERY SINGLE FORMULA — EVEN TINY BASIC ONES (FOR ALL TOPICS):
    - NEVER assume the student remembers basic formulas!
@@ -307,10 +322,12 @@ CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Ze
 
 STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX."""
 
-def build_prompt_contents(user_message, image_data, mode, session_id):
+def build_prompt_contents(user_message, image_data, mode, session_id, level="btech"):
     recent = get_session_context(session_id, limit=3)
     history_text = ("Recent Context:\n" + "\n".join(recent) + "\n\n") if recent else ""
     rag_context = f"Reference Notes PDF ({PDF_FILENAME}):\n\"\"\"\n{PDF_KNOWLEDGE[:10000]}\n\"\"\"\n\n" if PDF_KNOWLEDGE else ""
+    level_note = LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"])
+
     prompts = {
         "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a concise Exam Formula Cheat-Sheet."),
         "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart Maths Exam Revision Study Plan."),
@@ -333,7 +350,7 @@ def build_prompt_contents(user_message, image_data, mode, session_id):
     is_batch = any(w in low_msg for w in ["continue", "next", "questions", "problems", "all sums", "part b"])
     max_out = 4096 if is_batch else 2800
 
-    contents = [f"{inst}\n\n{rag_context}{history_text}Student Input: {q_text}"]
+    contents = [f"{inst}\n\n{level_note}\n\n{rag_context}{history_text}Student Input: {q_text}"]
     if image_data:
         raw_b64 = image_data.split(",")[1] if "," in image_data else image_data
         img = Image.open(BytesIO(base64.b64decode(raw_b64))).convert("RGB")
@@ -466,6 +483,7 @@ def chat_stream():
     image_data = data.get("image", None)
     mode = data.get("mode", "solve")
     model_choice = data.get("model", "flash")
+    level = data.get("level", "btech")
     session_id = data.get("session_id", "default_session")
 
     def event_stream():
@@ -473,7 +491,7 @@ def chat_stream():
             yield f"data: {json.dumps({'chunk': '🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.', 'used_model': '🚀 Flash-Lite', 'done': True})}\n\n"
             return
         try:
-            contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id)
+            contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id, level=level)
             raw_parts = []
             used_label = "🚀 Flash-Lite"
             for chunk_text, label in stream_with_fallback(contents, model_choice=model_choice, max_tokens=max_out):
@@ -507,11 +525,12 @@ def chat():
     image_data = data.get("image", None)
     mode = data.get("mode", "solve")
     model_choice = data.get("model", "flash")
+    level = data.get("level", "btech")
     session_id = data.get("session_id", "default_session")
     if not user_message and not image_data and mode == "solve":
         return jsonify({"reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "🚀 Flash-Lite"})
     try:
-        contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id)
+        contents, max_out = build_prompt_contents(user_message, image_data, mode, session_id, level=level)
         raw_reply, used_model = generate_with_fallback(contents, model_choice=model_choice, max_tokens=max_out)
         reply = clean_latex(raw_reply)
         user_log = user_message or f"[{mode.upper()} Request]"
