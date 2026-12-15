@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#050811" />
+  <meta name="theme-color" content="#04060d" />
   <title>MathX — AI Math Tutor</title>
 
-  <!-- Premium Google Fonts: Inter + JetBrains Mono -->
+  <!-- Premium Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -20,7 +20,6 @@
     :root {
       --bg-obsidian: #04060d;
       --bg-midnight: #0a1022;
-      --surface: rgba(15, 23, 42, 0.65);
       --border: rgba(148, 163, 184, 0.14);
       --accent: #38bdf8;
       --accent-indigo: #6366f1;
@@ -50,7 +49,7 @@
     /* Thin Custom Scrollbar */
     ::-webkit-scrollbar { width: 4px; }
     ::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.22);
+      background: rgba(148, 163, 184, 0.2);
       border-radius: 4px;
     }
 
@@ -75,7 +74,6 @@
       letter-spacing: -0.02em;
     }
 
-    /* Glowing 3D MathX Ring Logo */
     .logo-ring {
       width: 28px;
       height: 28px;
@@ -89,7 +87,6 @@
       color: var(--accent);
     }
 
-    /* Coach Mode vs Direct Solve Toggle */
     .mode-switch {
       display: flex;
       background: rgba(15, 23, 42, 0.85);
@@ -117,7 +114,7 @@
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
 
-    /* Chat Container */
+    /* Chat Area */
     .chat-area {
       flex: 1;
       overflow-y: auto;
@@ -130,7 +127,6 @@
       gap: 18px;
     }
 
-    /* Empty Hero State */
     .hero {
       margin: auto 0;
       text-align: center;
@@ -186,7 +182,7 @@
 
     .chip:hover { border-color: rgba(56, 189, 248, 0.45); }
 
-    /* Message Bubbles */
+    /* Messages */
     .msg {
       display: flex;
       flex-direction: column;
@@ -220,17 +216,17 @@
       font-family: 'JetBrains Mono', monospace;
     }
 
-    /* 2. Final Answer Highlight Box */
+    /* Final Answer Highlight Box */
     .final-answer-card {
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.10), rgba(99, 102, 241, 0.08));
       border-left: 3px solid #38bdf8;
       border-radius: 12px;
       padding: 12px 16px;
-      margin-top: 12px;
+      margin-top: 10px;
       font-weight: 500;
     }
 
-    /* 3. Smooth Skeleton Shimmer Loader */
+    /* Smooth Skeleton Shimmer Loader */
     .shimmer-wrap {
       display: flex;
       flex-direction: column;
@@ -241,7 +237,7 @@
     .shimmer-line {
       height: 12px;
       border-radius: 6px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(56,189,248,0.16) 50%, rgba(255,255,255,0.04) 75%);
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(56,189,248,0.14) 50%, rgba(255,255,255,0.04) 75%);
       background-size: 200% 100%;
       animation: shimmer 1.4s infinite linear;
     }
@@ -256,7 +252,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Bottom Floating Input Wrapper */
+    /* Premium Glass Input Capsule */
     .input-dock {
       position: fixed;
       bottom: 0;
@@ -266,15 +262,14 @@
       background: linear-gradient(to top, var(--bg-obsidian) 65%, transparent);
     }
 
-    /* 1. Premium Glass Input Capsule */
     .chat-input-capsule {
       max-width: 780px;
       margin: 0 auto;
       display: flex;
       align-items: flex-end;
       gap: 8px;
-      padding: 8px 10px 8px 14px;
-      background: rgba(13, 19, 35, 0.78);
+      padding: 8px 10px 8px 16px;
+      background: rgba(13, 19, 35, 0.75);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(148, 163, 184, 0.16);
@@ -317,45 +312,29 @@
       transition: background 0.2s, color 0.2s, transform 0.12s;
     }
 
-    .icon-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
-
     .send-btn {
       background: linear-gradient(135deg, #38bdf8, #6366f1);
       color: #030712;
       font-weight: 700;
     }
 
-    /* 4. Button Press Micro-Interaction */
-    button:active { transform: scale(0.96); }
-
-    .preview-tag {
-      max-width: 780px;
-      margin: 0 auto 6px;
-      font-size: 0.78rem;
-      color: var(--accent);
-      display: none;
-      align-items: center;
-      gap: 8px;
-      padding-left: 8px;
-    }
+    button:active { transform: scale(0.97); }
   </style>
 </head>
 <body>
 
-  <!-- Top Bar -->
   <header class="topbar">
     <div class="brand">
       <div class="logo-ring">X</div>
       <span>MathX</span>
     </div>
 
-    <div class="mode-switch" role="group" aria-label="Tutor Mode">
+    <div class="mode-switch">
       <button class="mode-btn active" id="btnSolve" onclick="setMode('solve')">Direct Solve</button>
       <button class="mode-btn" id="btnCoach" onclick="setMode('coach')">Coach Mode</button>
     </div>
   </header>
 
-  <!-- Main Chat Feed -->
   <main class="chat-area" id="chatArea">
     <div class="hero" id="heroScreen">
       <div class="hero-orb">∫x</div>
@@ -370,22 +349,9 @@
     </div>
   </main>
 
-  <!-- Floating Glass Input Capsule -->
   <div class="input-dock">
-    <div class="preview-tag" id="filePreview">
-      <span id="fileName"></span>
-      <button class="icon-btn" style="width:20px;height:20px;font-size:11px;" onclick="clearFile()">✕</button>
-    </div>
-
     <div class="chat-input-capsule">
-      <input type="file" id="fileInput" accept="image/*,.pdf" hidden onchange="handleFile(event)" />
-      <button class="icon-btn" title="Upload Photo or PDF" onclick="document.getElementById('fileInput').click()">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
-        </svg>
-      </button>
-
-      <textarea id="promptInput" rows="1" placeholder="Ask any math problem or upload photo..." onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
+      <textarea id="promptInput" rows="1" placeholder="Ask any math problem..." onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
 
       <button class="icon-btn send-btn" title="Send" onclick="sendMessage()">
         <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -396,11 +362,9 @@
   </div>
 
   <script>
-    // Replace with your live Render backend URL
-    const API_URL = "https://mathgpt-pro.onrender.com/chat";
-
+    // Uses the same domain where index.html is hosted (no hardcoded URL mismatch)
+    const API_ENDPOINT = "/chat";
     let currentMode = "solve";
-    let attachedFile = null;
 
     function setMode(mode) {
       currentMode = mode;
@@ -426,20 +390,6 @@
       sendMessage();
     }
 
-    function handleFile(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      attachedFile = file;
-      document.getElementById("fileName").textContent = "📎 " + file.name;
-      document.getElementById("filePreview").style.display = "flex";
-    }
-
-    function clearFile() {
-      attachedFile = null;
-      document.getElementById("fileInput").value = "";
-      document.getElementById("filePreview").style.display = "none";
-    }
-
     function renderMath(el) {
       if (window.renderMathInElement) {
         renderMathInElement(el, {
@@ -453,7 +403,6 @@
     }
 
     function formatBotReply(text) {
-      // Highlight "Final Answer:" line inside the glowing card
       return text
         .replace(/\n/g, "<br>")
         .replace(/(Final Answer[:\-].*?)(<br>|$)/gi, '<div class="final-answer-card">$1</div>');
@@ -462,7 +411,7 @@
     async function sendMessage() {
       const input = document.getElementById("promptInput");
       const query = input.value.trim();
-      if (!query && !attachedFile) return;
+      if (!query) return;
 
       if (navigator.vibrate) navigator.vibrate(10);
 
@@ -471,16 +420,14 @@
 
       const chatArea = document.getElementById("chatArea");
 
-      // User Message Bubble
       const userDiv = document.createElement("div");
       userDiv.className = "msg user";
-      userDiv.textContent = query || `Uploaded: ${attachedFile.name}`;
+      userDiv.textContent = query;
       chatArea.appendChild(userDiv);
 
       input.value = "";
       input.style.height = "auto";
 
-      // Bot Skeleton Shimmer Bubble
       const botDiv = document.createElement("div");
       botDiv.className = "msg bot";
       botDiv.innerHTML = `
@@ -493,20 +440,23 @@
       chatArea.appendChild(botDiv);
       chatArea.scrollTop = chatArea.scrollHeight;
 
-      try {
-        const formData = new FormData();
-        formData.append("message", query);
-        formData.append("mode", currentMode);
-        if (attachedFile) formData.append("file", attachedFile);
-        clearFile();
+      const finalPrompt = currentMode === "coach"
+        ? `[Coach Mode: Give only the next small hint, do not give the full answer yet] ${query}`
+        : query;
 
-        const res = await fetch(API_URL, { method: "POST", body: formData });
+      try {
+        const res = await fetch(API_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: finalPrompt, prompt: finalPrompt, query: finalPrompt })
+        });
         const data = await res.json();
 
-        botDiv.innerHTML = formatBotReply(data.reply || data.response || "No response received.");
+        const replyText = data.reply || data.response || data.answer || "No response received.";
+        botDiv.innerHTML = formatBotReply(replyText);
         renderMath(botDiv);
       } catch (err) {
-        botDiv.innerHTML = `<span style="color:#f87171;">Server waking up or network error. Please try again in a few seconds.</span>`;
+        botDiv.innerHTML = `<span style="color:#f87171;">Server waking up or network error. Please try again.</span>`;
       }
 
       chatArea.scrollTop = chatArea.scrollHeight;
