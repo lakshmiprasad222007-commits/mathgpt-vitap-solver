@@ -6,37 +6,32 @@
   <title>MathGPT</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      /* Same Obsidian & Midnight Blue palette — higher luminance & richer depth */
-      --bg-main: #11182b;
-      --bg-mid: #17254a;
-      --bg-glow: #25418f;
-      --bg-top-aura: rgba(56, 189, 248, 0.14);
-      --sb-surface: rgba(30, 43, 82, 0.72);
-      --sb-hover: rgba(44, 63, 117, 0.85);
-      --sb-active-bg: #2648a6;
-      --sb-active-text: #f0f9ff;
-      --border-subtle: rgba(147, 197, 253, 0.22);
-      --border-glow: rgba(125, 211, 252, 0.42);
-      --text-main: #f8fafc;
-      --text-dim: #dbeafe;
-      --text-muted: #93c5fd;
-      --gem-blue: #7dd3fc;
-      --gem-blue-dark: #071126;
+      --bg-main: #0c0e14;
+      --bg-mid: #111630;
+      --bg-glow: #1c2963;
+      --sb-surface: #1e2233;
+      --sb-hover: #272d42;
+      --sb-active-bg: #223b8a;
+      --sb-active-text: #e0f2fe;
+      --border-subtle: rgba(255, 255, 255, 0.11);
+      --text-main: #f9fafb;
+      --text-dim: #b4bcc8;
+      --text-muted: #7c8594;
+      --gem-blue: #93c5fd;
+      --gem-blue-dark: #0a1433;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       background-color: var(--bg-main);
-      background-image:
-        radial-gradient(ellipse 90% 42% at 50% 0%, var(--bg-top-aura) 0%, transparent 70%),
-        radial-gradient(ellipse 130% 62% at 50% 100%, var(--bg-glow) 0%, var(--bg-mid) 48%, var(--bg-main) 92%);
+      background-image: radial-gradient(ellipse 118% 52% at 50% 100%, var(--bg-glow) 0%, var(--bg-mid) 52%, var(--bg-main) 92%);
       color: var(--text-main);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       height: 100dvh;
@@ -47,63 +42,42 @@
 
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(147, 197, 253, 0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
 
-    /* Frosted Glass Top Header Bar */
+    /* Top Header Bar */
     .topbar {
-      height: 62px;
+      height: 60px;
       padding: 0 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-shrink: 0;
       z-index: 20;
-      background: rgba(17, 24, 43, 0.55);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(147, 197, 253, 0.12);
     }
-    .tb-left { display: flex; align-items: center; gap: 10px; }
+    .tb-left { display: flex; align-items: center; gap: 12px; }
     .hamburger-btn {
-      width: 38px; height: 38px; border-radius: 50%; border: 1px solid transparent;
+      width: 38px; height: 38px; border-radius: 50%; border: none;
       background: transparent; color: var(--text-dim); cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      transition: all 0.18s ease;
     }
-    .hamburger-btn:hover {
-      background: var(--sb-hover);
-      border-color: var(--border-subtle);
-      color: #ffffff;
-    }
+    .hamburger-btn:hover { background: var(--sb-hover); color: var(--text-main); }
 
     .model-dropdown {
-      background: rgba(30, 43, 82, 0.55);
-      border: 1px solid rgba(147, 197, 253, 0.2);
-      color: var(--text-main);
-      font-size: 15.5px; font-weight: 600; cursor: pointer;
-      display: flex; align-items: center; gap: 7px; padding: 7px 13px;
-      border-radius: 999px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      transition: all 0.18s ease;
+      background: transparent; border: none; color: var(--text-main);
+      font-size: 16.5px; font-weight: 500; cursor: pointer;
+      display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+      border-radius: 10px;
     }
-    .model-dropdown:hover {
-      background: var(--sb-hover);
-      border-color: var(--border-glow);
-    }
-    .model-dropdown span.chevron { font-size: 12px; color: var(--gem-blue); }
+    .model-dropdown:hover { background: var(--sb-surface); }
+    .model-dropdown span.chevron { font-size: 12px; color: var(--text-dim); }
 
     .tb-right { display: flex; align-items: center; gap: 10px; }
     .temp-chat-btn {
-      width: 36px; height: 36px; border-radius: 50%; border: 1px solid transparent;
-      background: rgba(30, 43, 82, 0.45); color: var(--text-dim); cursor: pointer;
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: transparent; color: var(--text-dim); cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      transition: all 0.18s ease;
     }
-    .temp-chat-btn:hover {
-      background: var(--sb-hover);
-      border-color: var(--border-subtle);
-      color: #ffffff;
-    }
+    .temp-chat-btn:hover { background: var(--sb-surface); color: var(--text-main); }
 
     .noise-shield-pill {
       display: none;
@@ -111,9 +85,9 @@
       gap: 6px;
       padding: 6px 12px;
       border-radius: 999px;
-      border: 1px solid var(--border-glow);
-      background: rgba(38, 72, 166, 0.65);
-      color: #f0f9ff;
+      border: 1px solid rgba(147, 197, 253, 0.28);
+      background: rgba(34, 59, 138, 0.6);
+      color: #e0f2fe;
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
@@ -123,33 +97,25 @@
     }
 
     .profile-circle {
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 1px solid rgba(147, 197, 253, 0.45);
-      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #6366f1 100%);
-      color: #ffffff;
-      font-size: 14px; font-weight: 700; cursor: pointer;
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: #5c4542; color: #fce0d8;
+      font-size: 14px; font-weight: 600; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      transition: transform 0.16s ease;
     }
-    .profile-circle:hover { transform: scale(1.06); }
 
-    /* Left Drawer — Luminous Midnight Glass */
+    /* Left Drawer — Matching Dashboard Glow */
     .drawer-backdrop {
       display: none; position: fixed; inset: 0;
-      background: rgba(7, 12, 26, 0.68);
-      backdrop-filter: blur(4px);
-      z-index: 90;
+      background: rgba(0, 0, 0, 0.65); z-index: 90;
     }
     .drawer-backdrop.open { display: block; }
 
     .gem-drawer {
       position: fixed; top: 0; left: 0; bottom: 0;
-      width: 298px; max-width: 84vw;
+      width: 296px; max-width: 84vw;
       background-color: var(--bg-main);
-      background-image: radial-gradient(ellipse 140% 58% at 50% 100%, var(--bg-glow) 0%, var(--bg-mid) 50%, var(--bg-main) 92%);
+      background-image: radial-gradient(ellipse 140% 52% at 50% 100%, var(--bg-glow) 0%, var(--bg-mid) 52%, var(--bg-main) 92%);
       border-right: 1px solid var(--border-subtle);
-      box-shadow: 12px 0 40px rgba(7, 12, 26, 0.65);
       transform: translateX(-100%);
       transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
       z-index: 100;
@@ -165,41 +131,35 @@
     }
     .gd-search-wrap {
       flex: 1; display: flex; align-items: center; gap: 9px;
-      background: var(--sb-surface); border: 1px solid var(--border-subtle);
+      background: var(--sb-surface); border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 999px; padding: 9px 14px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
-    .gd-search-wrap svg { color: var(--gem-blue); flex-shrink: 0; }
+    .gd-search-wrap svg { color: var(--text-dim); flex-shrink: 0; }
     .gd-search {
       width: 100%; background: transparent; border: none; outline: none;
       color: var(--text-main); font-size: 13.5px; font-family: inherit;
     }
-    .gd-search::placeholder { color: var(--text-muted); }
+    .gd-search::placeholder { color: var(--text-dim); }
 
     .gd-nav-item {
       display: flex; align-items: center; justify-content: space-between;
       width: 100%; padding: 9px 14px; border-radius: 999px;
-      border: 1px solid transparent; background: transparent; color: var(--text-main);
+      border: none; background: transparent; color: var(--text-main);
       font-size: 13.8px; font-weight: 400; cursor: pointer; text-align: left;
-      transition: all 0.15s ease;
+      transition: background 0.14s, color 0.14s;
     }
-    .gd-nav-item:hover {
-      background: var(--sb-hover);
-      border-color: rgba(147, 197, 253, 0.15);
-    }
+    .gd-nav-item:hover { background: var(--sb-hover); }
     .gd-nav-item.active {
-      background: linear-gradient(135deg, #2648a6 0%, #1d367d 100%);
-      color: #ffffff;
+      background: var(--sb-active-bg);
+      color: var(--sb-active-text);
       font-weight: 500;
-      border-color: rgba(125, 211, 252, 0.35);
-      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
-    .gd-nav-item.active .gd-nav-icon { color: var(--gem-blue); }
+    .gd-nav-item.active .gd-nav-icon { color: var(--sb-active-text); }
 
     .gd-nav-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
     .gd-nav-icon {
       width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
-      color: var(--text-muted); flex-shrink: 0;
+      color: var(--text-dim); flex-shrink: 0;
     }
 
     .gd-divider {
@@ -208,8 +168,7 @@
     }
 
     .gd-section-head {
-      font-size: 12px; font-weight: 600; color: var(--gem-blue);
-      letter-spacing: 0.3px;
+      font-size: 12px; font-weight: 500; color: var(--text-dim);
       padding: 6px 14px 4px;
       display: flex; align-items: center; justify-content: space-between;
     }
@@ -227,7 +186,7 @@
     .gd-chat-row:hover { background: var(--sb-hover); }
     .gd-chat-row.active {
       background: var(--sb-active-bg);
-      color: #ffffff;
+      color: var(--sb-active-text);
       font-weight: 500;
     }
     .gd-chat-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -237,7 +196,7 @@
       background: none; border: none; color: var(--text-dim);
       cursor: pointer; font-size: 12px; padding: 2px 5px; border-radius: 50%;
     }
-    .gd-mini-act:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+    .gd-mini-act:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
 
     .gd-bottom {
       padding-top: 6px;
@@ -245,12 +204,12 @@
       display: flex; flex-direction: column; gap: 2px;
     }
     .gd-badge-sub {
-      font-size: 11.5px; color: var(--gem-blue); font-weight: 600;
+      font-size: 11.5px; color: var(--text-dim); font-weight: 500;
     }
 
     /* Main Center Area */
     .workspace {
-      flex: 1; overflow-y: auto; padding: 12px 20px 16px;
+      flex: 1; overflow-y: auto; padding: 10px 20px 16px;
       display: flex; flex-direction: column;
     }
     .center-col {
@@ -258,96 +217,68 @@
       flex: 1; display: flex; flex-direction: column;
     }
 
-    /* Hero Emblem + Luminous Glass Styling */
+    /* Hero Emblem + Smooth Floating Animation */
     .home-hero {
       margin: auto 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 14px 8px 8px;
+      padding: 16px 8px 8px;
     }
 
     .math-float-emblem {
-      width: 82px; height: 82px;
-      margin-bottom: 22px;
+      width: 74px; height: 74px;
+      margin-bottom: 20px;
       display: flex; align-items: center; justify-content: center;
-      border-radius: 26px;
-      background: radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.34), rgba(139, 92, 246, 0.18) 60%, rgba(23, 37, 74, 0.75) 100%);
-      border: 1px solid rgba(147, 197, 253, 0.42);
-      box-shadow:
-        0 14px 40px rgba(56, 189, 248, 0.34),
-        0 0 24px rgba(139, 92, 246, 0.22),
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.38);
+      border-radius: 24px;
+      background: radial-gradient(circle at 30% 25%, rgba(96, 165, 250, 0.28), rgba(16, 185, 129, 0.12) 65%, transparent 100%);
+      box-shadow: 0 12px 36px rgba(59, 130, 246, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.22);
       animation: gentleFloatUp 4.2s ease-in-out infinite;
       transition: transform 0.35s ease, box-shadow 0.35s ease;
       cursor: pointer;
     }
     .math-float-emblem:hover {
-      box-shadow:
-        0 20px 50px rgba(56, 189, 248, 0.55),
-        0 0 32px rgba(139, 92, 246, 0.35),
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.48);
+      box-shadow: 0 18px 44px rgba(96, 165, 250, 0.44), inset 0 1px 1px rgba(255, 255, 255, 0.3);
     }
 
     @keyframes gentleFloatUp {
-      0% { transform: translateY(6px) scale(0.985); }
-      50% { transform: translateY(-9px) scale(1.035); }
-      100% { transform: translateY(6px) scale(0.985); }
+      0% { transform: translateY(6px) scale(0.98); }
+      50% { transform: translateY(-9px) scale(1.03); }
+      100% { transform: translateY(6px) scale(0.98); }
     }
 
     .hero-greeting {
-      font-size: clamp(28px, 6.4vw, 38px);
-      font-weight: 600;
-      line-height: 1.24;
-      letter-spacing: -0.5px;
-      background: linear-gradient(180deg, #ffffff 15%, #dbeafe 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      max-width: 390px;
-      margin-bottom: 34px;
-      filter: drop-shadow(0 4px 20px rgba(56, 189, 248, 0.22));
+      font-size: clamp(27px, 6.2vw, 36px);
+      font-weight: 400;
+      line-height: 1.25;
+      letter-spacing: -0.4px;
+      color: var(--text-main);
+      max-width: 360px;
+      margin-bottom: 38px;
     }
     .calm-sub {
       display: none;
       font-size: 13.5px;
-      color: var(--gem-blue);
-      margin-top: -20px;
+      color: #93c5fd;
+      margin-top: -24px;
       margin-bottom: 32px;
       opacity: 0.95;
     }
 
-    /* Premium Frosted Glass Suggestion Cards */
     .suggestion-list {
-      width: 100%; max-width: 390px;
-      display: flex; flex-direction: column; gap: 12px;
+      width: 100%; max-width: 340px;
+      display: flex; flex-direction: column; gap: 22px;
       text-align: left;
     }
     .sug-row {
-      display: flex; align-items: center; gap: 14px;
-      padding: 13px 16px;
-      border-radius: 18px;
-      background: rgba(30, 44, 82, 0.52);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(147, 197, 253, 0.2);
-      box-shadow: 0 6px 20px rgba(9, 15, 34, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      cursor: pointer; color: #f8fafc; font-size: 14.2px; font-weight: 500;
-      transition: all 0.2s ease;
+      display: flex; align-items: center; gap: 16px;
+      cursor: pointer; color: var(--text-main); font-size: 14.5px;
+      transition: opacity 0.15s, transform 0.15s;
     }
-    .sug-row:hover {
-      background: rgba(38, 60, 115, 0.72);
-      border-color: rgba(125, 211, 252, 0.48);
-      transform: translateY(-2px);
-      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24);
-    }
+    .sug-row:hover { opacity: 0.9; transform: translateX(3px); }
     .sug-icon {
-      width: 34px; height: 34px;
-      border-radius: 11px;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(125, 211, 252, 0.28);
-      color: var(--gem-blue);
-      flex-shrink: 0;
+      width: 22px; height: 22px; color: var(--text-dim); flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
     }
 
@@ -373,45 +304,40 @@
     }
     .user-bubble {
       align-self: flex-end; max-width: 82%;
-      background: linear-gradient(135deg, rgba(38, 66, 140, 0.85), rgba(29, 46, 94, 0.9));
-      color: #ffffff;
-      border: 1px solid rgba(147, 197, 253, 0.32);
-      box-shadow: 0 6px 20px rgba(9, 15, 34, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-      padding: 12px 16px; border-radius: 20px 20px 6px 20px;
+      background: var(--sb-surface); color: var(--text-main);
+      padding: 11px 16px; border-radius: 20px 20px 6px 20px;
       font-size: 14.5px; line-height: 1.55; word-wrap: break-word;
     }
     .user-bubble img { max-width: 220px; border-radius: 12px; display: block; margin-bottom: 8px; }
 
     .ai-turn { display: flex; gap: 12px; align-items: flex-start; width: 100%; }
     .ai-emblem-mini {
-      width: 30px; height: 30px; flex-shrink: 0; margin-top: 2px;
+      width: 28px; height: 28px; flex-shrink: 0; margin-top: 2px;
       display: flex; align-items: center; justify-content: center;
-      border-radius: 10px; background: rgba(56, 189, 248, 0.18);
-      border: 1px solid rgba(125, 211, 252, 0.34);
-      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
+      border-radius: 9px; background: rgba(96, 165, 250, 0.15);
     }
     .ai-emblem-mini.float-active svg {
       animation: gentleFloatUp 2.6s ease-in-out infinite;
     }
 
     .ai-body { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.7; color: var(--text-main); }
-    .ai-badge { font-size: 11px; color: var(--gem-blue); font-weight: 500; margin-bottom: 4px; }
+    .ai-badge { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
     .ai-body h1 { font-size: 17.5px; font-weight: 600; color: var(--gem-blue); margin: 10px 0 6px; }
-    .ai-body h2 { font-size: 15px; font-weight: 600; color: #fde047; margin: 14px 0 6px; }
+    .ai-body h2 { font-size: 15px; font-weight: 600; color: #fdd663; margin: 14px 0 6px; }
     .ai-body h3 { font-size: 14px; font-weight: 600; color: var(--sb-active-text); margin: 10px 0 5px; }
     .ai-body p { margin: 6px 0; }
     .ai-body ul, .ai-body ol { padding-left: 20px; margin: 6px 0; }
 
     .ai-body table {
       width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px;
-      background: rgba(23, 37, 74, 0.72); border-radius: 12px; overflow: hidden; display: block; overflow-x: auto;
+      background: #141929; border-radius: 10px; overflow: hidden; display: block; overflow-x: auto;
     }
     .ai-body th, .ai-body td { border: 1px solid var(--border-subtle); padding: 8px 10px; text-align: left; }
-    .ai-body th { background: rgba(38, 72, 166, 0.55); color: var(--gem-blue); }
+    .ai-body th { background: var(--sb-surface); color: var(--gem-blue); }
 
     .code-box-wrap { position: relative; margin: 10px 0; }
     .ai-body pre {
-      background: #0b1121; color: #f1f5f9; padding: 13px 14px; border-radius: 14px;
+      background: #0d1018; color: #f1f5f9; padding: 13px 14px; border-radius: 14px;
       overflow-x: auto; border: 1px solid var(--border-subtle);
       font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 13px; line-height: 1.55;
       white-space: pre;
@@ -428,7 +354,7 @@
       padding: 10px 13px; border-radius: 0 12px 12px 0; margin: 10px 0;
     }
     .ai-body blockquote.final-ans {
-      border-left: 4px solid #34d399; background: rgba(16, 56, 48, 0.75); color: #6ee7b7; font-weight: 600;
+      border-left: 4px solid #81c995; background: #122b23; color: #81c995; font-weight: 600;
     }
 
     .graph-box {
@@ -440,13 +366,12 @@
     .f-chip {
       padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border-subtle);
       background: var(--sb-surface); color: var(--text-main); font-size: 12px; cursor: pointer;
-      transition: all 0.16s ease;
     }
-    .f-chip:hover { background: var(--sb-hover); border-color: var(--gem-blue); transform: translateY(-1px); }
+    .f-chip:hover { background: var(--sb-hover); border-color: var(--gem-blue); }
 
-    /* Bottom Dock — Frosted Glass Switcher + Luminous Capsule */
+    /* Bottom Dock */
     .bottom-dock {
-      padding: 6px 14px 18px;
+      padding: 6px 14px 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -454,122 +379,81 @@
       flex-shrink: 0;
     }
 
-    .mode-switch-row {
-      display: flex; align-items: center; gap: 4px;
-      padding: 4px;
-      border-radius: 999px;
-      background: rgba(23, 35, 68, 0.72);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(147, 197, 253, 0.2);
-      box-shadow: 0 4px 18px rgba(8, 13, 28, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    }
+    .mode-switch-row { display: flex; align-items: center; gap: 6px; }
     .mode-tab {
-      padding: 6px 18px; border-radius: 999px; border: 1px solid transparent;
+      padding: 7px 17px; border-radius: 999px; border: none;
       background: transparent; color: var(--text-dim);
-      font-size: 13.5px; font-weight: 500; cursor: pointer; transition: all 0.18s ease;
+      font-size: 13.5px; font-weight: 500; cursor: pointer; transition: 0.15s;
     }
-    .mode-tab:hover { color: #ffffff; }
-    .mode-tab.active {
-      background: linear-gradient(135deg, #274bb0 0%, #1d3782 100%);
-      color: #ffffff;
-      border-color: rgba(125, 211, 252, 0.42);
-      box-shadow: 0 3px 14px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    }
+    .mode-tab:hover { color: var(--text-main); }
+    .mode-tab.active { background: #2b3145; color: #ffffff; }
 
     .img-attached-pill {
       display: none; align-items: center; gap: 8px;
       background: var(--sb-surface); color: var(--gem-blue); font-size: 12px;
-      padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border-subtle);
+      padding: 4px 12px; border-radius: 999px;
     }
 
     .ask-capsule {
       width: 100%; max-width: 680px;
       height: 62px;
-      background: rgba(29, 43, 82, 0.82);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background: #1e2233;
       border-radius: 999px;
       padding: 0 10px 0 18px;
       display: flex; align-items: center; gap: 12px;
-      border: 1px solid rgba(147, 197, 253, 0.34);
-      box-shadow:
-        0 10px 32px rgba(8, 13, 28, 0.55),
-        0 0 24px rgba(37, 99, 235, 0.16),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.2);
-      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
     }
-    .ask-capsule:focus-within {
-      border-color: rgba(125, 211, 252, 0.68);
-      background: rgba(35, 52, 99, 0.9);
-      box-shadow:
-        0 12px 36px rgba(37, 99, 235, 0.32),
-        0 0 28px rgba(56, 189, 248, 0.22),
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.28);
-    }
+    .ask-capsule:focus-within { border-color: rgba(147, 197, 253, 0.42); background: #24293d; }
 
     .plus-btn {
       background: none; border: none; color: var(--text-dim);
       font-size: 26px; font-weight: 300; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      width: 34px; height: 34px; border-radius: 50%;
-      transition: all 0.16s ease;
+      width: 32px; height: 32px; border-radius: 50%;
     }
-    .plus-btn:hover { background: rgba(147, 197, 253, 0.18); color: #ffffff; }
+    .plus-btn:hover { background: var(--sb-hover); color: var(--text-main); }
 
     .ask-input {
       flex: 1; background: transparent; border: none; outline: none;
-      color: #ffffff; font-size: 16px; font-family: inherit; min-width: 0;
+      color: var(--text-main); font-size: 16px; font-family: inherit; min-width: 0;
     }
-    .ask-input::placeholder { color: rgba(219, 234, 254, 0.72); }
+    .ask-input::placeholder { color: var(--text-dim); }
 
     .mic-btn {
       background: none; border: none; color: var(--text-dim); cursor: pointer;
       width: 36px; height: 36px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
-      transition: all 0.16s ease;
     }
-    .mic-btn:hover { background: rgba(147, 197, 253, 0.18); color: #ffffff; }
+    .mic-btn:hover { background: var(--sb-hover); color: var(--text-main); }
 
     .live-send-circle {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 1px solid rgba(186, 230, 253, 0.45);
-      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #0ea5e9 100%);
-      color: #ffffff;
-      box-shadow: 0 4px 18px rgba(37, 99, 235, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      width: 44px; height: 44px; border-radius: 50%; border: none;
+      background: var(--sb-active-bg); color: var(--sb-active-text);
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; flex-shrink: 0; transition: transform 0.15s, box-shadow 0.15s;
+      cursor: pointer; flex-shrink: 0; transition: background 0.15s;
     }
-    .live-send-circle:hover {
-      transform: scale(1.06);
-      box-shadow: 0 6px 24px rgba(56, 189, 248, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-    }
-    .live-send-circle.ready-send {
-      background: linear-gradient(135deg, #38bdf8 0%, #60a5fa 50%, #818cf8 100%);
-      color: var(--gem-blue-dark);
-    }
+    .live-send-circle:hover { background: #2b49a8; }
+    .live-send-circle.ready-send { background: var(--gem-blue); color: var(--gem-blue-dark); }
 
-    /* Matching Luminous Midnight-Blue Modals & Notes Pad */
+    /* Matching Midnight-Indigo Modals & Notes Pad */
     .modal-bg {
-      display: none; position: fixed; inset: 0;
-      background: rgba(7, 12, 26, 0.74);
-      backdrop-filter: blur(6px);
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
       z-index: 999; align-items: center; justify-content: center;
     }
     .modal-box {
-      background-color: #131c36;
-      background-image: radial-gradient(ellipse 130% 60% at 50% 100%, #223c85 0%, #131c36 75%);
-      border: 1px solid rgba(147, 197, 253, 0.28);
-      box-shadow: 0 20px 50px rgba(6, 10, 22, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      background-color: #111524;
+      background-image: radial-gradient(ellipse 130% 60% at 50% 100%, #1c2963 0%, #111524 75%);
+      border: 1px solid var(--border-subtle);
       border-radius: 24px; padding: 22px; width: 365px; max-width: 93%;
     }
     .modal-box.notes-wide { width: 460px; max-height: 86vh; display: flex; flex-direction: column; }
-    .modal-box h3 { font-size: 17px; font-weight: 600; margin-bottom: 4px; color: var(--text-main); }
+    .modal-box h3 { font-size: 17px; font-weight: 500; margin-bottom: 4px; color: var(--text-main); }
     .modal-box p { font-size: 12.5px; color: var(--text-dim); margin-bottom: 12px; }
 
     .m-input {
       width: 100%; padding: 11px 14px; border-radius: 12px;
-      border: 1px solid var(--border-subtle); background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle); background: var(--bg-main);
       color: var(--text-main); font-size: 13.5px; margin-bottom: 10px; outline: none;
       font-family: inherit;
     }
@@ -577,7 +461,7 @@
     .note-area {
       width: 100%; min-height: 110px; resize: vertical;
       padding: 11px 14px; border-radius: 12px;
-      border: 1px solid var(--border-subtle); background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle); background: var(--bg-main);
       color: var(--text-main); font-size: 13.5px; line-height: 1.55;
       margin-bottom: 10px; outline: none; font-family: inherit;
     }
@@ -588,7 +472,7 @@
       display: flex; flex-direction: column; gap: 8px;
     }
     .note-card {
-      background: rgba(30, 43, 82, 0.85); border: 1px solid var(--border-subtle);
+      background: rgba(30, 34, 51, 0.9); border: 1px solid var(--border-subtle);
       border-radius: 12px; padding: 10px 12px;
     }
     .note-card-head {
@@ -603,8 +487,7 @@
     .m-row { display: flex; gap: 8px; }
     .m-btn {
       flex: 1; padding: 10px; border-radius: 999px; border: none;
-      background: linear-gradient(135deg, #38bdf8, #60a5fa);
-      color: var(--gem-blue-dark); font-weight: 600; cursor: pointer;
+      background: var(--gem-blue); color: var(--gem-blue-dark); font-weight: 600; cursor: pointer;
     }
     .m-btn-alt {
       flex: 1; padding: 10px; border-radius: 999px;
@@ -615,21 +498,21 @@
 
     .set-row {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 11px 0; border-bottom: 1px solid var(--border-subtle);
+      padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.09);
       font-size: 13.5px; color: var(--text-main);
     }
     .set-row:last-of-type { border-bottom: none; }
-    .seg-pills { display: flex; gap: 3px; background: rgba(15, 23, 42, 0.75); padding: 3px; border-radius: 999px; }
+    .seg-pills { display: flex; gap: 3px; background: var(--bg-main); padding: 3px; border-radius: 999px; }
     .seg-btn {
       padding: 5px 11px; border-radius: 999px; border: none;
       background: transparent; color: var(--text-dim); font-size: 12px; cursor: pointer;
     }
-    .seg-btn.active { background: var(--sb-active-bg); color: #ffffff; font-weight: 500; }
+    .seg-btn.active { background: var(--sb-active-bg); color: var(--sb-active-text); font-weight: 500; }
   </style>
 </head>
 <body>
 
-  <!-- Unified Obsidian to Midnight-Blue Left Drawer -->
+  <!-- Unified Obsidian to Midnight-Indigo Left Drawer -->
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
   <aside class="gem-drawer" id="gemDrawer">
     <div class="gd-top-row">
@@ -749,7 +632,7 @@
 
     <div class="gd-section-head"><span>Recent</span></div>
     <div class="gd-scroll" id="sessionsList">
-      <div style="font-size:12.5px;color:#93c5fd;padding:8px 14px;">Sign in to save chat history</div>
+      <div style="font-size:12.5px;color:#7c8594;padding:8px 14px;">Sign in to save chat history</div>
     </div>
 
     <div class="gd-bottom">
@@ -788,7 +671,7 @@
         <span id="noiseShieldText">🔇 Tap for Noise Shield</span>
       </button>
       <button class="temp-chat-btn" title="New Quick Chat" onclick="newChat()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3">
           <circle cx="12" cy="12" r="9"></circle>
         </svg>
       </button>
@@ -800,29 +683,23 @@
   <main class="workspace" id="workspace">
     <div class="center-col" id="centerCol">
       <div class="home-hero" id="homeHero">
-        <!-- Luminous Iridescent Glass Math Orbit Emblem -->
+        <!-- Custom Attractive Floating Math Orbit Emblem -->
         <div class="math-float-emblem" title="MathGPT — Float to focus">
-          <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+          <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
             <defs>
               <linearGradient id="mOrb1" x1="6" y1="8" x2="42" y2="40" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#38bdf8"/>
-                <stop offset="50%" stop-color="#818cf8"/>
-                <stop offset="100%" stop-color="#c084fc"/>
+                <stop offset="0%" stop-color="#60a5fa"/>
+                <stop offset="55%" stop-color="#a78bfa"/>
+                <stop offset="100%" stop-color="#34d399"/>
               </linearGradient>
-              <linearGradient id="mOrb2" x1="10" y1="38" x2="38" y2="10" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#2dd4bf"/>
-                <stop offset="55%" stop-color="#60a5fa"/>
-                <stop offset="100%" stop-color="#a78bfa"/>
+              <linearGradient id="mOrb2" x1="12" y1="36" x2="36" y2="12" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#34d399"/>
+                <stop offset="100%" stop-color="#60a5fa"/>
               </linearGradient>
-              <radialGradient id="pearlCore" cx="42%" cy="38%" r="55%">
-                <stop offset="0%" stop-color="#ffffff"/>
-                <stop offset="65%" stop-color="#dbeafe"/>
-                <stop offset="100%" stop-color="#7dd3fc"/>
-              </radialGradient>
             </defs>
-            <ellipse cx="24" cy="24" rx="18.5" ry="8.8" transform="rotate(-28 24 24)" stroke="url(#mOrb1)" stroke-width="2.6"/>
-            <ellipse cx="24" cy="24" rx="18.5" ry="8.8" transform="rotate(28 24 24)" stroke="url(#mOrb2)" stroke-width="2.6"/>
-            <circle cx="24" cy="24" r="5" fill="url(#pearlCore)"/>
+            <ellipse cx="24" cy="24" rx="18" ry="8.5" transform="rotate(-28 24 24)" stroke="url(#mOrb1)" stroke-width="2.4"/>
+            <ellipse cx="24" cy="24" rx="18" ry="8.5" transform="rotate(28 24 24)" stroke="url(#mOrb2)" stroke-width="2.4"/>
+            <circle cx="24" cy="24" r="4.5" fill="#f9fafb"/>
           </svg>
         </div>
 
@@ -832,7 +709,7 @@
         <div class="suggestion-list">
           <div class="sug-row" onclick="sendMessage('Solve dy/dx + 2y = e³ˣ step by step')">
             <div class="sug-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
                 <rect x="3" y="3" width="18" height="18" rx="4"></rect>
                 <circle cx="8.5" cy="8.5" r="1.5"></circle>
                 <path d="M21 15l-5-5L5 21"></path>
@@ -843,8 +720,8 @@
 
           <div class="sug-row" onclick="sendMessage('Plot y = x² - 4x + 3 and find its roots')">
             <div class="sug-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18l6-6-6-6"></path>
               </svg>
             </div>
             <span>Plot y = x² - 4x + 3 &amp; find roots</span>
@@ -852,7 +729,7 @@
 
           <div class="sug-row" onclick="sendMessage('Find eigenvalues of matrix [[2, 1], [1, 2]]')">
             <div class="sug-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
                 <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
               </svg>
@@ -899,7 +776,7 @@
       </button>
 
       <button class="live-send-circle" id="actionCircle" title="Send" onclick="sendMessage()">
-        <svg id="liveWaveIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+        <svg id="liveWaveIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
           <path d="M9 18V6"></path>
           <path d="M13 15V9"></path>
           <path d="M17 19V5"></path>
@@ -917,7 +794,7 @@
     <div class="modal-box notes-wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
         <h3>📝 Quick Math Notes</h3>
-        <button onclick="downloadAllNotes()" style="background:none;border:none;color:#7dd3fc;font-size:12px;cursor:pointer;">⬇ Export .txt</button>
+        <button onclick="downloadAllNotes()" style="background:none;border:none;color:#93c5fd;font-size:12px;cursor:pointer;">⬇ Export .txt</button>
       </div>
       <p>Save important formulas, shortcuts &amp; revision points.</p>
       <input class="m-input" id="noteTitle" type="text" placeholder="Topic / Formula title (e.g., Laplace Rules)" />
@@ -938,7 +815,7 @@
 
       <div class="set-row">
         <span>Calm &amp; Noise-Free Mode</span>
-        <button class="seg-btn" id="calmBtn" style="border:1px solid rgba(147,197,253,0.25);padding:5px 12px;" onclick="toggleDistractionFree()">OFF</button>
+        <button class="seg-btn" id="calmBtn" style="border:1px solid rgba(255,255,255,0.14);padding:5px 12px;" onclick="toggleDistractionFree()">OFF</button>
       </div>
 
       <div class="set-row">
@@ -952,7 +829,7 @@
 
       <div class="set-row">
         <span>తెలుగు Explanation</span>
-        <button class="seg-btn" id="teluguBtn" style="border:1px solid rgba(147,197,253,0.25);padding:5px 12px;" onclick="toggleTelugu()">OFF</button>
+        <button class="seg-btn" id="teluguBtn" style="border:1px solid rgba(255,255,255,0.14);padding:5px 12px;" onclick="toggleTelugu()">OFF</button>
       </div>
 
       <div class="set-row">
@@ -988,7 +865,7 @@
         <button class="m-btn" onclick="handleAuth('login')">Sign in</button>
         <button class="m-btn-alt" onclick="handleAuth('signup')">Sign up</button>
       </div>
-      <p id="authMsg" style="color:#fde047;margin-top:10px;margin-bottom:0;"></p>
+      <p id="authMsg" style="color:#fcd34d;margin-top:10px;margin-bottom:0;"></p>
       <button class="m-btn-alt" style="width:100%;margin-top:10px;border:none;" onclick="closeAuthModal()">Close</button>
     </div>
   </div>
@@ -999,9 +876,9 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const MINI_ORB = `<svg width="18" height="18" viewBox="0 0 48 48" fill="none">
-      <ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(-28 24 24)" stroke="#38bdf8" stroke-width="2.8"/>
-      <ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(28 24 24)" stroke="#818cf8" stroke-width="2.8"/>
-      <circle cx="24" cy="24" r="4.5" fill="#f8fafc"/>
+      <ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(-28 24 24)" stroke="#60a5fa" stroke-width="2.8"/>
+      <ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(28 24 24)" stroke="#34d399" stroke-width="2.8"/>
+      <circle cx="24" cy="24" r="4.5" fill="#f9fafb"/>
     </svg>`;
 
     let currentAccessToken = null;
@@ -1028,7 +905,7 @@
       const box = document.getElementById("savedNotesList");
       box.innerHTML = "";
       if (!notes.length) {
-        box.innerHTML = `<div style="font-size:12px;color:#93c5fd;text-align:center;padding:8px;">No saved notes yet.</div>`;
+        box.innerHTML = `<div style="font-size:12px;color:#7c8594;text-align:center;padding:8px;">No saved notes yet.</div>`;
         return;
       }
       notes.forEach((n, idx) => {
@@ -1038,7 +915,7 @@
           <div class="note-card-head">
             <span>${n.title}</span>
             <div style="display:flex;gap:8px;">
-              <button onclick="copyNote(${idx})" style="background:none;border:none;color:#dbeafe;cursor:pointer;font-size:11px;">Copy</button>
+              <button onclick="copyNote(${idx})" style="background:none;border:none;color:#b4bcc8;cursor:pointer;font-size:11px;">Copy</button>
               <button onclick="deleteNote(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:11px;">✕</button>
             </div>
           </div>
@@ -1359,7 +1236,7 @@
       box.innerHTML = "";
       const list = data.sessions || [];
       if (!list.length) {
-        box.innerHTML = `<div style="font-size:12.5px;color:#93c5fd;padding:8px 14px;">No recent chats</div>`;
+        box.innerHTML = `<div style="font-size:12.5px;color:#7c8594;padding:8px 14px;">No recent chats</div>`;
         return;
       }
       list.forEach(s => {
@@ -1432,7 +1309,7 @@
               xs.push(x);
               ys.push(Number.isFinite(y) ? y : null);
             }
-            Plotly.newPlot(div, [{ x: xs, y: ys, type: "scatter", mode: "lines", line: { color: "#38bdf8", width: 3 } }], {
+            Plotly.newPlot(div, [{ x: xs, y: ys, type: "scatter", mode: "lines", line: { color: "#60a5fa", width: 3 } }], {
               title: { text: cfg.title || "Graph", font: { size: 13 } },
               margin: { t: 34, r: 14, b: 32, l: 38 },
               xaxis: { zeroline: true, gridcolor: "#e5e7eb" },
