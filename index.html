@@ -14,7 +14,90 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  /* Live Animated Rainbow Glow Theme (High Readability + Full Rainbow Feel) */
+@property --angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
 
+@keyframes spinRainbow {
+  to { --angle: 360deg; }
+}
+
+:root {
+  --rainbow: linear-gradient(
+    90deg,
+    #38bdf8,
+    #818cf8,
+    #e879f9,
+    #fb7185,
+    #fbbf24,
+    #34d399,
+    #38bdf8
+  );
+}
+
+/* 1. Full Screen Outer Rainbow Edge Glow */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  border: 2px solid transparent;
+  background: var(--rainbow) border-box;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) padding-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.75;
+}
+
+/* 2. Greeting Text ("What's next, Lakshmi Prasad?") */
+h1, .hero h1 {
+  background: var(--rainbow);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* 3. Atom Logo Rainbow Aura */
+.logo-box, .hero-icon, .atom-logo {
+  border: 2px solid transparent !important;
+  background:
+    linear-gradient(#0b1120, #0b1120) padding-box,
+    conic-gradient(from var(--angle), #38bdf8, #e879f9, #fbbf24, #34d399, #38bdf8) border-box !important;
+  animation: spinRainbow 4s linear infinite;
+  box-shadow: 0 0 24px rgba(232, 121, 249, 0.35) !important;
+}
+
+/* 4. Ask MathGPT Input Bar Rotating Rainbow Border */
+.input-wrapper, .search-bar, .chat-input-capsule, .prompt-box {
+  border: 2px solid transparent !important;
+  background:
+    linear-gradient(#0f172a, #0f172a) padding-box,
+    conic-gradient(from var(--angle), #38bdf8, #818cf8, #e879f9, #fb7185, #fbbf24, #34d399, #38bdf8) border-box !important;
+  animation: spinRainbow 5s linear infinite;
+  box-shadow: 0 0 25px rgba(56, 189, 248, 0.25) !important;
+}
+
+/* 5. Active Pill (Chat / Task / Notes) & Voice/Send Button */
+.tab.active, .pill.active, .send-btn, .voice-btn {
+  background: var(--rainbow) !important;
+  color: #020617 !important;
+  font-weight: 700 !important;
+  border: none !important;
+}
+
+/* 6. Bot Answer Card Rainbow Left Accent */
+.msg.bot, .bot-message {
+  border-left: 4px solid transparent !important;
+  background:
+    linear-gradient(#0f172a, #0f172a) padding-box,
+    var(--rainbow) border-box !important;
+}
   <style>
     /* High-Brightness Crisp Theme (Unchanged) */
     html {
