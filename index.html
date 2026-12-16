@@ -16,7 +16,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
   <style>
-    /* Exact High-Brightness Crisp Theme (Unchanged) */
+    /* High-Brightness Crisp Theme (Unchanged) */
     html {
       filter: brightness(1.08) contrast(1.05);
     }
@@ -40,7 +40,7 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
 
-    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 
     /* Top Bar */
@@ -51,8 +51,27 @@
       padding: 12px 16px;
       background: #ffffff;
       border-bottom: 1.5px solid #cbd5e1;
-      z-index: 10;
-      gap: 8px;
+      z-index: 20;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #020617;
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
     }
 
     .brand {
@@ -60,7 +79,7 @@
       align-items: center;
       gap: 8px;
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.08rem;
       color: #020617;
     }
 
@@ -77,102 +96,263 @@
       font-weight: 700;
     }
 
-    .top-actions {
+    .badge-pill {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid #7dd3fc;
+    }
+
+    /* Slide-Out Sidebar (Holds all features once chat starts) */
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.35);
+      display: none;
+      z-index: 40;
+    }
+    .sidebar-overlay.open { display: block; }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: -280px;
+      width: 270px;
+      height: 100%;
+      background: #ffffff;
+      border-right: 1.5px solid #cbd5e1;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: left 0.25s ease;
+      z-index: 50;
+    }
+    .sidebar.open { left: 0; }
+
+    .side-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #64748b;
+      letter-spacing: 0.04em;
+      margin-top: 6px;
+    }
+
+    .side-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      color: #020617;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .side-item.active {
+      background: #e0f2fe;
+      border-color: #0284c7;
+      color: #0369a1;
+    }
+
+    /* HOME DASHBOARD (Photo-Style Layout: Tabs -> Middle Search Bar -> Feature Cards) */
+    .home-hub {
+      flex: 1;
+      overflow-y: auto;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 16px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    /* Top 4 Category Tabs (Like Food / Instamart / Dineout / Scenes) */
+    .cat-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .cat-tab {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .cat-tab.active {
+      border: 2px solid #0284c7;
+      background: #e0f2fe;
+    }
+    .cat-icon { font-size: 1.35rem; }
+    .cat-label { font-size: 0.78rem; font-weight: 700; color: #020617; }
+    .cat-sub {
+      font-size: 0.65rem;
+      font-weight: 700;
+      background: #0284c7;
+      color: #ffffff;
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    /* MIDDLE SEARCH BAR + SIDE MODE TOGGLE BOX (Exact like screenshot) */
+    .middle-search-row {
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
-    /* Mode Switch (Solve vs Coach) */
-    .mode-switch {
+    .middle-search-box {
+      flex: 1;
       display: flex;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      border-radius: 999px;
-      padding: 2px;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 2px solid #0284c7;
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.12);
     }
 
-    .mode-btn {
+    .middle-search-box input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 0.96rem;
+      font-weight: 500;
+      color: #020617;
+    }
+    .middle-search-box input::placeholder { color: #64748b; }
+
+    .coach-square-btn {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      min-width: 58px;
+    }
+    .coach-square-btn.active {
+      border-color: #0284c7;
+      background: #e0f2fe;
+    }
+    .coach-square-btn span:first-child {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #020617;
+    }
+    .coach-dot {
+      margin-top: 3px;
+      width: 24px;
+      height: 12px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      position: relative;
+    }
+    .coach-square-btn.active .coach-dot { background: #0284c7; }
+
+    /* Horizontal Feature Cards (Like the 4 cards below search in photo) */
+    .section-heading {
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #475569;
+      text-transform: uppercase;
+    }
+
+    .feature-cards-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .f-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .f-card:hover { border-color: #0284c7; }
+    .f-card-title { font-size: 0.8rem; font-weight: 700; color: #020617; line-height: 1.25; }
+    .f-card-badge {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    /* Quick Filter Pills (Like "MIN Rs. 100 OFF | FAST DELIVERY") */
+    .filter-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .f-pill {
       border: none;
       background: transparent;
-      color: #475569;
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 999px;
+      padding: 10px 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #0369a1;
       cursor: pointer;
     }
+    .f-pill:first-child { border-right: 1px solid #cbd5e1; }
 
-    .mode-btn.active {
-      background: #0284c7;
-      color: #ffffff;
+    /* ACTIVE CHAT VIEW (Hidden until first question is asked) */
+    .chat-view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      overflow: hidden;
     }
 
-    .clear-btn {
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #334155;
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-
-    /* Chat Area */
     .chat-area {
       flex: 1;
       overflow-y: auto;
-      padding: 18px 14px 125px;
+      padding: 16px 14px 115px;
       max-width: 780px;
       width: 100%;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      background: #f8fafc;
     }
 
-    .hero {
-      margin: auto 0;
-      text-align: center;
-      padding: 16px 8px;
-    }
-
-    .hero h1 {
-      font-size: 1.45rem;
-      font-weight: 700;
-      color: #020617;
-      margin-bottom: 6px;
-    }
-
-    .hero p {
-      color: #475569;
-      font-size: 0.9rem;
-      margin-bottom: 18px;
-    }
-
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .chip {
-      background: #ffffff;
-      border: 1.5px solid #cbd5e1;
-      color: #0f172a;
-      padding: 8px 13px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .chip:hover { border-color: #0284c7; }
-
-    /* Message Bubbles */
     .msg {
       display: flex;
       flex-direction: column;
@@ -199,7 +379,16 @@
       border: 1.5px solid #cbd5e1;
       padding: 15px 16px;
       border-radius: 16px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .final-answer-card {
+      background: #e0f2fe;
+      border-left: 4px solid #0284c7;
+      color: #020617;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-top: 10px;
+      font-weight: 600;
     }
 
     .msg-actions {
@@ -221,18 +410,8 @@
       cursor: pointer;
     }
 
-    .final-answer-card {
-      background: #e0f2fe;
-      border-left: 4px solid #0284c7;
-      color: #020617;
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-top: 10px;
-      font-weight: 600;
-    }
-
-    /* Bottom Input Dock */
-    .input-dock {
+    /* Bottom Chat Input (Only visible in Chat Mode) */
+    .bottom-dock {
       position: fixed;
       bottom: 0;
       left: 0;
@@ -240,20 +419,6 @@
       padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
       background: #ffffff;
       border-top: 1.5px solid #cbd5e1;
-    }
-
-    .file-banner {
-      max-width: 780px;
-      margin: 0 auto 6px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      background: #e0f2fe;
-      color: #0369a1;
-      padding: 5px 12px;
-      border-radius: 10px;
-      font-size: 0.8rem;
-      font-weight: 600;
     }
 
     .chat-input-capsule {
@@ -277,37 +442,27 @@
       font-family: inherit;
       font-size: 0.95rem;
       font-weight: 500;
-      line-height: 1.45;
-      max-height: 120px;
+      max-height: 110px;
       resize: none;
       padding: 5px 0;
     }
 
-    textarea::placeholder { color: #64748b; }
-
-    .tool-btn {
-      width: 36px;
-      height: 36px;
+    .icon-btn {
+      width: 35px;
+      height: 35px;
       border-radius: 50%;
       border: 1px solid #cbd5e1;
       background: #f8fafc;
-      color: #0f172a;
+      color: #020617;
       display: grid;
       place-items: center;
       cursor: pointer;
       flex-shrink: 0;
-      font-size: 0.95rem;
-    }
-
-    .tool-btn.recording {
-      background: #fee2e2;
-      border-color: #ef4444;
-      color: #dc2626;
     }
 
     .send-btn {
-      width: 38px;
-      height: 38px;
+      width: 37px;
+      height: 37px;
       border-radius: 50%;
       border: none;
       background: #0284c7;
@@ -318,135 +473,222 @@
       flex-shrink: 0;
     }
 
-    button:active { transform: scale(0.96); }
+    .file-pill {
+      max-width: 780px;
+      margin: 0 auto 6px;
+      display: none;
+      justify-content: space-between;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    button:active { transform: scale(0.97); }
   </style>
 </head>
 <body>
 
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo-ring">X</div>
-      <span>MathX</span>
+  <!-- Hidden File Input -->
+  <input type="file" id="fileInput" accept="image/*,.pdf" hidden onchange="attachFile(event)" />
+
+  <!-- Slide-Out Sidebar (All features move here when chatting) -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar(false)"></div>
+  <aside class="sidebar" id="sidebar">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div class="brand"><div class="logo-ring">X</div><span>MathX Menu</span></div>
+      <button class="menu-btn" onclick="toggleSidebar(false)">✕</button>
     </div>
 
-    <div class="top-actions">
-      <div class="mode-switch">
-        <button class="mode-btn active" id="btnSolve" onclick="setMode('solve')">Solve</button>
-        <button class="mode-btn" id="btnCoach" onclick="setMode('coach')">Coach</button>
+    <button class="side-item" onclick="resetToHome()">🏠 Home Dashboard</button>
+
+    <div class="side-title">Tutor Mode</div>
+    <button class="side-item active" id="sideSolve" onclick="setMode('solve'); toggleSidebar(false);">⚡ Direct Step-by-Step</button>
+    <button class="side-item" id="sideCoach" onclick="setMode('coach'); toggleSidebar(false);">🧠 Coach Mode (Hints)</button>
+
+    <div class="side-title">Tools &amp; Topics</div>
+    <button class="side-item" onclick="document.getElementById('fileInput').click(); toggleSidebar(false);">📎 Upload Photo / PDF</button>
+    <button class="side-item" onclick="startFromFeature('Solve dy/dx + 2y = e^(3x) step by step'); toggleSidebar(false);">∫ Calculus &amp; Diff Eq</button>
+    <button class="side-item" onclick="startFromFeature('Find eigenvalues of matrix [[2, 1], [1, 2]]'); toggleSidebar(false);">⊞ Matrices &amp; Algebra</button>
+    <button class="side-item" onclick="startFromFeature('Explain Dijkstra shortest path algorithm with step-by-step dry run'); toggleSidebar(false);">🌐 DSA &amp; Discrete Math</button>
+    <button class="side-item" onclick="startFromFeature('Give me a compact formula sheet for Integration and Differentiation'); toggleSidebar(false);">📐 Quick Formula Sheet</button>
+  </aside>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="top-left">
+      <button class="menu-btn" title="Open Features Menu" onclick="toggleSidebar(true)">☰</button>
+      <div class="brand">
+        <div class="logo-ring">X</div>
+        <span>MathX</span>
       </div>
-      <button class="clear-btn" onclick="clearChat()">New</button>
     </div>
+    <span class="badge-pill" id="modeBadge">Direct Solve</span>
   </header>
 
-  <main class="chat-area" id="chatArea">
-    <div class="hero" id="heroScreen">
-      <h1>MathX AI Solver</h1>
-      <p>Type a problem, speak, or upload an exam photo / syllabus PDF</p>
-
-      <div class="chips">
-        <button class="chip" onclick="quickAsk('Solve dy/dx + 2y = e^(3x) step by step')">∫ Differential Eq</button>
-        <button class="chip" onclick="quickAsk('Find eigenvalues of [[2, 1], [1, 2]]')">⊞ Eigenvalues</button>
-        <button class="chip" onclick="quickAsk('Explain Dijkstra shortest path with example')">⚡ DSA Graph</button>
+  <!-- 1. HOME SCREEN (Middle Search Bar + Feature Cards — disappears once you search) -->
+  <section class="home-hub" id="homeHub">
+    <!-- Top 4 Category Tabs -->
+    <div class="cat-tabs">
+      <div class="cat-tab active" onclick="setMode('solve')">
+        <span class="cat-icon">⚡</span>
+        <span class="cat-label">Solve</span>
+      </div>
+      <div class="cat-tab" onclick="setMode('coach')">
+        <span class="cat-sub">Hints</span>
+        <span class="cat-icon">🧠</span>
+        <span class="cat-label">Coach</span>
+      </div>
+      <div class="cat-tab" onclick="document.getElementById('fileInput').click()">
+        <span class="cat-icon">📷</span>
+        <span class="cat-label">Scan PDF</span>
+      </div>
+      <div class="cat-tab" onclick="startFromFeature('Give me important B.Tech exam formulas for Calculus & Matrices')">
+        <span class="cat-icon">📐</span>
+        <span class="cat-label">Formulas</span>
       </div>
     </div>
-  </main>
 
-  <div class="input-dock">
-    <div class="file-banner" id="fileBanner">
-      <span id="fileLabel">📎 file.pdf</span>
-      <button style="border:none;background:none;color:#0369a1;font-weight:700;cursor:pointer;" onclick="removeFile()">✕</button>
-    </div>
+    <!-- MIDDLE SEARCH BAR + COACH TOGGLE BOX -->
+    <div class="middle-search-row">
+      <div class="middle-search-box">
+        <span style="color:#0284c7;font-weight:700;">🔍</span>
+        <input type="text" id="homeSearchInput" placeholder="Ask any math problem..." onkeydown="if(event.key==='Enter') submitFromHome()" />
+        <button style="border:none;background:none;font-size:1.1rem;cursor:pointer;" title="Voice" onclick="startVoice('homeSearchInput')">🎤</button>
+        <button style="border:none;background:#0284c7;color:#fff;border-radius:10px;padding:6px 11px;font-weight:700;cursor:pointer;" onclick="submitFromHome()">→</button>
+      </div>
 
-    <div class="chat-input-capsule">
-      <!-- Image / PDF Upload -->
-      <input type="file" id="fileInput" accept="image/*,.pdf" hidden onchange="attachFile(event)" />
-      <button class="tool-btn" title="Upload Photo or PDF" onclick="document.getElementById('fileInput').click()">📎</button>
-
-      <!-- Voice Input Mic -->
-      <button class="tool-btn" id="micBtn" title="Voice Input" onclick="toggleVoice()">🎤</button>
-
-      <textarea id="promptInput" rows="1" placeholder="Ask math problem..." onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
-
-      <button class="send-btn" title="Send" onclick="sendMessage()">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-          <path d="M5 12h14M12 5l7 7-7 7"/>
-        </svg>
+      <button class="coach-square-btn" id="homeCoachBtn" onclick="toggleCoachMode()">
+        <span>COACH</span>
+        <div class="coach-dot"></div>
       </button>
     </div>
-  </div>
+
+    <div class="section-heading">Quick Exam Solvers</div>
+
+    <!-- 4 Feature Cards Below Search Bar -->
+    <div class="feature-cards-row">
+      <div class="f-card" onclick="startFromFeature('Solve dy/dx + 2y = e^(3x) step by step')">
+        <div class="f-card-title">Differential Equations</div>
+        <div class="f-card-badge">∫ Step-by-Step</div>
+      </div>
+      <div class="f-card" onclick="startFromFeature('Find eigenvalues and eigenvectors of [[2, 1], [1, 2]]')">
+        <div class="f-card-title">Matrix &amp; Vectors</div>
+        <div class="f-card-badge">⊞ 100% Exact</div>
+      </div>
+      <div class="f-card" onclick="startFromFeature('Trace Dijkstra shortest path algorithm with numerical example')">
+        <div class="f-card-title">DSA &amp; Graphs</div>
+        <div class="f-card-badge">⚡ Dry Run</div>
+      </div>
+      <div class="f-card" onclick="startFromFeature('Give me a 1-page compact exam formula sheet for Calculus')">
+        <div class="f-card-title">Exam Revision</div>
+        <div class="f-card-badge">📐 Formula Sheet</div>
+      </div>
+    </div>
+
+    <!-- Bottom 2 Quick Pills -->
+    <div class="filter-pills">
+      <button class="f-pill" onclick="document.getElementById('fileInput').click()">📎 UPLOAD EXAM PAPER / PDF</button>
+      <button class="f-pill" onclick="startFromFeature('Give me 3 practice problems on Integration by Parts')">🎯 PRACTICE QUIZ</button>
+    </div>
+  </section>
+
+  <!-- 2. ACTIVE CHAT SCREEN (Opens automatically once a question is asked; home features hide into sidebar) -->
+  <section class="chat-view" id="chatView">
+    <main class="chat-area" id="chatArea"></main>
+
+    <div class="bottom-dock">
+      <div class="file-pill" id="filePill">
+        <span id="fileName"></span>
+        <button style="border:none;background:none;color:#0369a1;font-weight:700;cursor:pointer;" onclick="clearFile()">✕</button>
+      </div>
+      <div class="chat-input-capsule">
+        <button class="icon-btn" title="Upload Photo/PDF" onclick="document.getElementById('fileInput').click()">📎</button>
+        <button class="icon-btn" title="Voice" onclick="startVoice('chatInput')">🎤</button>
+        <textarea id="chatInput" rows="1" placeholder="Ask follow-up question..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendMessage();}"></textarea>
+        <button class="send-btn" onclick="sendMessage()">→</button>
+      </div>
+    </div>
+  </section>
 
   <script>
     const API_ENDPOINT = "/chat";
     let currentMode = "solve";
-    let selectedFile = null;
+    let attachedFile = null;
 
-    // Keep screen bright & awake
     if ('wakeLock' in navigator) {
       navigator.wakeLock.request('screen').catch(() => {});
     }
 
+    function toggleSidebar(open) {
+      document.getElementById("sidebar").classList.toggle("open", open);
+      document.getElementById("sidebarOverlay").classList.toggle("open", open);
+    }
+
     function setMode(mode) {
       currentMode = mode;
-      document.getElementById("btnSolve").classList.toggle("active", mode === "solve");
-      document.getElementById("btnCoach").classList.toggle("active", mode === "coach");
+      document.getElementById("modeBadge").textContent = mode === "coach" ? "Coach Mode" : "Direct Solve";
+      document.getElementById("homeCoachBtn").classList.toggle("active", mode === "coach");
+      document.getElementById("sideSolve").classList.toggle("active", mode === "solve");
+      document.getElementById("sideCoach").classList.toggle("active", mode === "coach");
     }
 
-    function clearChat() {
-      location.reload();
+    function toggleCoachMode() {
+      setMode(currentMode === "solve" ? "coach" : "solve");
     }
 
-    function autoGrow(el) {
-      el.style.height = "auto";
-      el.style.height = el.scrollHeight + "px";
+    function switchToChatScreen() {
+      document.getElementById("homeHub").style.display = "none";
+      document.getElementById("chatView").style.display = "flex";
     }
 
-    function handleKey(e) {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
+    function resetToHome() {
+      toggleSidebar(false);
+      document.getElementById("chatArea").innerHTML = "";
+      document.getElementById("chatView").style.display = "none";
+      document.getElementById("homeHub").style.display = "flex";
     }
 
-    function quickAsk(text) {
-      document.getElementById("promptInput").value = text;
-      sendMessage();
+    function submitFromHome() {
+      const val = document.getElementById("homeSearchInput").value.trim();
+      if (!val && !attachedFile) return;
+      document.getElementById("homeSearchInput").value = "";
+      switchToChatScreen();
+      processQuery(val);
+    }
+
+    function startFromFeature(promptText) {
+      switchToChatScreen();
+      processQuery(promptText);
     }
 
     function attachFile(e) {
       const file = e.target.files[0];
       if (!file) return;
-      selectedFile = file;
-      document.getElementById("fileLabel").textContent = "📎 " + file.name;
-      document.getElementById("fileBanner").style.display = "flex";
+      attachedFile = file;
+      document.getElementById("fileName").textContent = "📎 " + file.name;
+      document.getElementById("filePill").style.display = "flex";
+      switchToChatScreen();
     }
 
-    function removeFile() {
-      selectedFile = null;
+    function clearFile() {
+      attachedFile = null;
       document.getElementById("fileInput").value = "";
-      document.getElementById("fileBanner").style.display = "none";
+      document.getElementById("filePill").style.display = "none";
     }
 
-    // Voice-to-Text Input
-    function toggleVoice() {
+    function startVoice(targetId) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        alert("Voice input not supported in this browser.");
-        return;
-      }
-      const micBtn = document.getElementById("micBtn");
-      const recognition = new SpeechRecognition();
-      recognition.lang = "en-IN";
-      micBtn.classList.add("recording");
-      recognition.start();
-
-      recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        const input = document.getElementById("promptInput");
-        input.value = (input.value + " " + transcript).trim();
-        autoGrow(input);
+      if (!SpeechRecognition) return alert("Voice input not supported in this browser.");
+      const rec = new SpeechRecognition();
+      rec.lang = "en-IN";
+      rec.start();
+      rec.onresult = (e) => {
+        const target = document.getElementById(targetId);
+        target.value = (target.value + " " + e.results[0][0].transcript).trim();
       };
-      recognition.onend = () => micBtn.classList.remove("recording");
-      recognition.onerror = () => micBtn.classList.remove("recording");
     }
 
     function renderMath(el) {
@@ -461,43 +703,27 @@
       }
     }
 
-    function copyText(btn, rawText) {
-      navigator.clipboard.writeText(rawText);
-      btn.textContent = "✓ Copied";
-      setTimeout(() => (btn.textContent = "📋 Copy"), 1500);
-    }
-
-    function speakText(rawText) {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(rawText.replace(/[$#*]/g, ""));
-      utter.lang = "en-IN";
-      window.speechSynthesis.speak(utter);
-    }
-
     function formatBotReply(text) {
       return text
         .replace(/\n/g, "<br>")
         .replace(/(Final Answer[:\-].*?)(<br>|$)/gi, '<div class="final-answer-card">$1</div>');
     }
 
-    async function sendMessage() {
-      const input = document.getElementById("promptInput");
-      const query = input.value.trim();
-      if (!query && !selectedFile) return;
+    function sendMessage() {
+      const input = document.getElementById("chatInput");
+      const val = input.value.trim();
+      if (!val && !attachedFile) return;
+      input.value = "";
+      processQuery(val);
+    }
 
-      const hero = document.getElementById("heroScreen");
-      if (hero) hero.remove();
-
+    async function processQuery(query) {
       const chatArea = document.getElementById("chatArea");
 
       const userDiv = document.createElement("div");
       userDiv.className = "msg user";
-      userDiv.textContent = query || `Uploaded: ${selectedFile.name}`;
+      userDiv.textContent = query || `Uploaded: ${attachedFile.name}`;
       chatArea.appendChild(userDiv);
-
-      input.value = "";
-      input.style.height = "auto";
 
       const botDiv = document.createElement("div");
       botDiv.className = "msg bot";
@@ -505,47 +731,42 @@
       chatArea.appendChild(botDiv);
       chatArea.scrollTop = chatArea.scrollHeight;
 
-      const finalQuery = currentMode === "coach"
-        ? `[Coach Mode: Give only the next hint, do not reveal full answer yet] ${query}`
+      const finalPrompt = currentMode === "coach"
+        ? `[Coach Mode: Give only the next small hint, do not give the full answer yet] ${query}`
         : query;
 
       try {
         let res;
-        if (selectedFile) {
+        if (attachedFile) {
           const formData = new FormData();
-          formData.append("message", finalQuery);
+          formData.append("message", finalPrompt);
           formData.append("mode", currentMode);
-          formData.append("file", selectedFile);
-          removeFile();
+          formData.append("file", attachedFile);
+          clearFile();
           res = await fetch(API_ENDPOINT, { method: "POST", body: formData });
         } else {
           res = await fetch(API_ENDPOINT, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message: finalQuery, prompt: finalQuery, query: finalQuery, mode: currentMode })
+            body: JSON.stringify({ message: finalPrompt, prompt: finalPrompt, query: finalPrompt, mode: currentMode })
           });
         }
 
         const data = await res.json();
         const replyText = data.reply || data.response || data.answer || "No response received.";
-
         botDiv.innerHTML = formatBotReply(replyText);
 
         const actions = document.createElement("div");
         actions.className = "msg-actions";
-
         const copyBtn = document.createElement("button");
         copyBtn.className = "mini-btn";
         copyBtn.textContent = "📋 Copy";
-        copyBtn.onclick = () => copyText(copyBtn, replyText);
-
-        const readBtn = document.createElement("button");
-        readBtn.className = "mini-btn";
-        readBtn.textContent = "🔊 Listen";
-        readBtn.onclick = () => speakText(replyText);
-
+        copyBtn.onclick = () => {
+          navigator.clipboard.writeText(replyText);
+          copyBtn.textContent = "✓ Copied";
+          setTimeout(() => (copyBtn.textContent = "📋 Copy"), 1500);
+        };
         actions.appendChild(copyBtn);
-        actions.appendChild(readBtn);
         botDiv.appendChild(actions);
 
         renderMath(botDiv);
