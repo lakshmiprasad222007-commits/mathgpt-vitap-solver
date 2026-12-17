@@ -1,8 +1,6 @@
-﻿flask
+flask
 flask-cors
-gunicorn
+python-dotenv
 google-genai
 pypdf
-pillow
-python-dotenv
-supabase
+gunicorn
