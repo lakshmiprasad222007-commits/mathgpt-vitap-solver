@@ -5,7 +5,7 @@ import json
 import operator
 from io import BytesIO
 from pypdf import PdfReader
-from flask import Flask, request, jsonify, send_file, Response
+from flask import Flask, request, jsonify, send_file, Response, stream_with_context
 from flask_cors import CORS
 from dotenv import load_dotenv
 from google import genai
@@ -17,8 +17,8 @@ CORS(app)
 client = genai.Client(api_key=(os.getenv("GEMINI_API_KEY") or "").strip())
 
 MODELS = [
-    ("gemini-3.8-flash", "⚡ Flash"),
     ("gemini-3.5-flash-lite", "🚀 Flash-Lite"),
+    ("gemini-3.8-flash", "⚡ Flash"),
     ("gemini-3.1-flash-lite", "🚀 Flash-Lite (Auto)"),
 ]
 
@@ -266,7 +266,7 @@ def _eval_node(node):
 
 
 def calculate(expression: str) -> str:
-    """Evaluate basic arithmetic expressions like 12 * 15 + 4 or 2 ** 8."""
+    """Safe arithmetic tool using Python AST."""
     try:
         tree = ast.parse(expression, mode="eval")
         return str(_eval_node(tree.body))
@@ -302,25 +302,66 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="")
     config = types.GenerateContentConfig(
         system_instruction=inst,
         temperature=0.2,
-        max_output_tokens=8192,
-        tools=[calculate],
+        max_output_tokens=4096,
     )
 
     last_err = None
     for model_name, label in MODELS:
         try:
+            print(f"[ASK] Trying {model_name}", flush=True)
             response = client.models.generate_content(
                 model=model_name,
                 contents=full_prompt,
                 config=config,
             )
-            finish_reason = response.candidates[0].finish_reason if response.candidates else None
-            print("MODEL:", model_name, "| FINISH:", finish_reason, "| NOTES LEN:", len(notes))
+            print(f"[ASK] Success {model_name}", flush=True)
             return (response.text or "").strip(), label
         except Exception as err:
             last_err = err
             err_str = str(err).upper()
-            print("SWITCHING FROM:", model_name, "| REASON:", err_str[:120])
+            print(f"[ASK] Error {model_name}: {err_str[:120]}", flush=True)
+            if any(k in err_str for k in ["429", "RESOURCE_EXHAUSTED", "QUOTA", "503", "UNAVAILABLE", "404", "NOT_FOUND"]):
+                continue
+            raise
+
+    raise last_err or RuntimeError("All models failed.")
+
+
+def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=""):
+    inst, q_text = select_prompt(user_message, mode)
+    level_note = LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"])
+    full_prompt = f"{level_note}\n\n{notes}{history_text}Student Input: {q_text}"
+
+    config = types.GenerateContentConfig(
+        system_instruction=inst,
+        temperature=0.2,
+        max_output_tokens=4096,
+    )
+
+    last_err = None
+    for model_name, label in MODELS:
+        yielded = False
+        try:
+            print(f"[STREAM] Trying {model_name}", flush=True)
+            stream = client.models.generate_content_stream(
+                model=model_name,
+                contents=full_prompt,
+                config=config,
+            )
+            for chunk in stream:
+                text = getattr(chunk, "text", None) or ""
+                if text:
+                    yielded = True
+                    yield text, label
+            if yielded:
+                print(f"[STREAM] Done {model_name}", flush=True)
+                return
+        except Exception as err:
+            last_err = err
+            err_str = str(err).upper()
+            print(f"[STREAM] Error {model_name}: {err_str[:120]}", flush=True)
+            if yielded:
+                raise
             if any(k in err_str for k in ["429", "RESOURCE_EXHAUSTED", "QUOTA", "503", "UNAVAILABLE", "404", "NOT_FOUND"]):
                 continue
             raise
@@ -376,7 +417,7 @@ def chat():
     if not user_message and mode == "solve":
         return jsonify({
             "reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.",
-            "used_model": "⚡ Flash",
+            "used_model": "🚀 Flash-Lite",
         })
 
     try:
@@ -409,28 +450,35 @@ def chat_stream():
 
     def event_stream():
         if not user_message and mode == "solve":
-            yield f"data: {json.dumps({'chunk': '🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.', 'used_model': '⚡ Flash', 'done': True})}\n\n"
+            yield f"data: {json.dumps({'chunk': '🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.', 'used_model': '🚀 Flash-Lite', 'done': True})}\n\n"
             return
         try:
             notes = search_notes(user_message)
             history_text = format_history(session_id)
-            reply, used_model = ask_ai(
+            raw_parts = []
+            used_label = "🚀 Flash-Lite"
+            for chunk_text, label in stream_ai(
                 user_message,
                 mode=mode,
                 level=level,
                 notes=notes,
                 history_text=history_text,
-            )
+            ):
+                raw_parts.append(chunk_text)
+                used_label = label
+                yield f"data: {json.dumps({'chunk': chunk_text, 'used_model': label})}\n\n"
+
+            full_reply = "".join(raw_parts).strip()
             user_log = user_message or f"[{mode.upper()} Request]"
             save_turn(session_id, "Student", user_log)
-            save_turn(session_id, "Assistant", reply)
-            yield f"data: {json.dumps({'chunk': reply, 'used_model': used_model})}\n\n"
-            yield f"data: {json.dumps({'final': reply, 'used_model': used_model, 'done': True})}\n\n"
+            save_turn(session_id, "Assistant", full_reply)
+            yield f"data: {json.dumps({'final': full_reply, 'used_model': used_label, 'done': True})}\n\n"
         except Exception as err:
+            print(f"[STREAM ROUTE ERROR] {err}", flush=True)
             yield f"data: {json.dumps({'error': f'Error: {err}', 'used_model': 'Error', 'done': True})}\n\n"
 
     return Response(
-        event_stream(),
+        stream_with_context(event_stream()),
         mimetype="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -441,4 +489,4 @@ def chat_stream():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=True)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
