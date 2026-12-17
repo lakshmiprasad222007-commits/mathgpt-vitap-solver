@@ -2,6 +2,7 @@ import os
 import re
 import ast
 import json
+import time
 import operator
 from io import BytesIO
 from pypdf import PdfReader
@@ -11,16 +12,24 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+# ==========================================================
+# PHASE 1 & 2: SETUP, FLASK APP & CONFIG
+# ==========================================================
 load_dotenv()
 app = Flask(__name__)
 CORS(app)
+
 client = genai.Client(api_key=(os.getenv("GEMINI_API_KEY") or "").strip())
 
 MODELS = [
     ("gemini-3.5-flash-lite", "🚀 Flash-Lite"),
-    ("gemini-3.8-flash", "⚡ Flash"),
     ("gemini-3.1-flash-lite", "🚀 Flash-Lite (Auto)"),
+    ("gemini-3.8-flash", "⚡ Flash"),
 ]
+
+active_model_idx = 0
+answer_cache = {}
+QUICK_GREETINGS = {"hi", "hello", "hey", "hii", "hlo", "ok", "okay", "thanks", "thank you"}
 
 BT = "`" * 3
 
@@ -36,7 +45,7 @@ LEVEL_INSTRUCTIONS = {
     "jee": (
         "LEVEL: JEE MAINS / COMPETITIVE. In PART A show the conceptual trick, and in PART B give the fastest "
         "30-second shortcut, option-elimination tip, and common exam trap to avoid."
-    )
+    ),
 }
 
 SOLVER_PROMPT = r"""You are MathGPT, a friendly, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark ` ___BT___text ... ___BT___ ` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
@@ -144,6 +153,9 @@ CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Ze
 
 STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX."""
 
+# ==========================================================
+# PHASE 5: MEMORY (SLIDING WINDOW - LAST 6 MESSAGES)
+# ==========================================================
 sessions = {}
 
 
@@ -167,6 +179,9 @@ def format_history(session_id):
     return "Recent Context:\n" + "\n".join(lines) + "\n\n"
 
 
+# ==========================================================
+# PHASE 4: RAG (PDF CHUNKING & KEYWORD SEARCH)
+# ==========================================================
 pdf_chunks = []
 pdf_filename = ""
 STOP_WORDS = {"the", "is", "in", "of", "and", "to", "a", "for", "with", "solve", "find", "what", "by"}
@@ -222,7 +237,7 @@ def search_notes(question, top_k=3):
         return ""
 
     joined = "\n\n".join(top_chunks)
-    return f"Reference Notes PDF ({pdf_filename}):\n\"\"\"\n{joined}\n\"\"\"\n\n"
+    return f"Reference Notes PDF ({pdf_filename}):\n---\n{joined}\n---\n\n"
 
 
 def clear_pdf_data():
@@ -240,6 +255,9 @@ def get_pdf_status():
     }
 
 
+# ==========================================================
+# PHASE 5: SAFE PYTHON CALCULATOR TOOL (AST)
+# ==========================================================
 OPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -266,7 +284,7 @@ def _eval_node(node):
 
 
 def calculate(expression: str) -> str:
-    """Safe arithmetic tool using Python AST."""
+    """Safe arithmetic evaluator using Python AST (no eval)."""
     try:
         tree = ast.parse(expression, mode="eval")
         return str(_eval_node(tree.body))
@@ -274,6 +292,9 @@ def calculate(expression: str) -> str:
         return f"Calculation error: {err}"
 
 
+# ==========================================================
+# PHASE 3: GEMINI API, PROMPT ROUTING & AUTO-FALLBACK
+# ==========================================================
 def select_prompt(user_message, mode):
     prompts = {
         "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a concise Exam Formula Cheat-Sheet."),
@@ -294,7 +315,36 @@ def select_prompt(user_message, mode):
     return SOLVER_PROMPT, user_message
 
 
+def format_friendly_error(err):
+    err_str = str(err).upper()
+    if "503" in err_str or "UNAVAILABLE" in err_str:
+        return "⏳ Gemini servers are briefly busy right now. Please send your question again in 5 seconds."
+    if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "QUOTA" in err_str:
+        return "⚠️ Free API limit reached. Please wait 30 seconds and try again."
+    if "API_KEY" in err_str or "401" in err_str or "403" in err_str:
+        return "🔑 Gemini API key error. Please check GEMINI_API_KEY in Render Environment settings."
+    return f"Error: {err}"
+
+
+def _is_retryable(err):
+    err_str = str(err).upper()
+    return any(
+        k in err_str
+        for k in ["429", "RESOURCE_EXHAUSTED", "QUOTA", "503", "UNAVAILABLE", "404", "NOT_FOUND"]
+    )
+
+
 def ask_ai(user_message, mode="solve", level="btech", notes="", history_text=""):
+    global active_model_idx
+
+    if mode == "solve" and user_message.lower() in QUICK_GREETINGS:
+        return "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "⚡ Instant"
+
+    cache_key = (user_message.lower(), mode, level)
+    if not notes and not history_text and cache_key in answer_cache:
+        cached_reply, cached_label = answer_cache[cache_key]
+        return cached_reply, f"{cached_label} (Instant)"
+
     inst, q_text = select_prompt(user_message, mode)
     level_note = LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"])
     full_prompt = f"{level_note}\n\n{notes}{history_text}Student Input: {q_text}"
@@ -305,29 +355,52 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="")
         max_output_tokens=4096,
     )
 
+    order = MODELS[active_model_idx:] + MODELS[:active_model_idx]
     last_err = None
-    for model_name, label in MODELS:
-        try:
-            print(f"[ASK] Trying {model_name}", flush=True)
-            response = client.models.generate_content(
-                model=model_name,
-                contents=full_prompt,
-                config=config,
-            )
-            print(f"[ASK] Success {model_name}", flush=True)
-            return (response.text or "").strip(), label
-        except Exception as err:
-            last_err = err
-            err_str = str(err).upper()
-            print(f"[ASK] Error {model_name}: {err_str[:120]}", flush=True)
-            if any(k in err_str for k in ["429", "RESOURCE_EXHAUSTED", "QUOTA", "503", "UNAVAILABLE", "404", "NOT_FOUND"]):
-                continue
-            raise
+
+    for attempt in range(2):
+        for model_name, label in order:
+            try:
+                print(f"[ASK] Attempt {attempt + 1} | Trying {model_name}", flush=True)
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=full_prompt,
+                    config=config,
+                )
+                reply = (response.text or "").strip()
+                if reply:
+                    active_model_idx = MODELS.index((model_name, label))
+                    if not notes and not history_text:
+                        answer_cache[cache_key] = (reply, label)
+                        if len(answer_cache) > 50:
+                            answer_cache.pop(next(iter(answer_cache)))
+                    print(f"[ASK] Success {model_name}", flush=True)
+                    return reply, label
+            except Exception as err:
+                last_err = err
+                print(f"[ASK] Error {model_name}: {str(err)[:120]}", flush=True)
+                if _is_retryable(err):
+                    continue
+                raise
+        if attempt == 0:
+            time.sleep(1.5)
 
     raise last_err or RuntimeError("All models failed.")
 
 
 def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=""):
+    global active_model_idx
+
+    if mode == "solve" and user_message.lower() in QUICK_GREETINGS:
+        yield "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "⚡ Instant"
+        return
+
+    cache_key = (user_message.lower(), mode, level)
+    if not notes and not history_text and cache_key in answer_cache:
+        cached_reply, cached_label = answer_cache[cache_key]
+        yield cached_reply, f"{cached_label} (Instant)"
+        return
+
     inst, q_text = select_prompt(user_message, mode)
     level_note = LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"])
     full_prompt = f"{level_note}\n\n{notes}{history_text}Student Input: {q_text}"
@@ -338,37 +411,51 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
         max_output_tokens=4096,
     )
 
+    order = MODELS[active_model_idx:] + MODELS[:active_model_idx]
     last_err = None
-    for model_name, label in MODELS:
-        yielded = False
-        try:
-            print(f"[STREAM] Trying {model_name}", flush=True)
-            stream = client.models.generate_content_stream(
-                model=model_name,
-                contents=full_prompt,
-                config=config,
-            )
-            for chunk in stream:
-                text = getattr(chunk, "text", None) or ""
-                if text:
-                    yielded = True
-                    yield text, label
-            if yielded:
-                print(f"[STREAM] Done {model_name}", flush=True)
-                return
-        except Exception as err:
-            last_err = err
-            err_str = str(err).upper()
-            print(f"[STREAM] Error {model_name}: {err_str[:120]}", flush=True)
-            if yielded:
+
+    for attempt in range(2):
+        for model_name, label in order:
+            yielded = False
+            try:
+                print(f"[STREAM] Attempt {attempt + 1} | Trying {model_name}", flush=True)
+                stream = client.models.generate_content_stream(
+                    model=model_name,
+                    contents=full_prompt,
+                    config=config,
+                )
+                full_parts = []
+                for chunk in stream:
+                    text = getattr(chunk, "text", None) or ""
+                    if text:
+                        yielded = True
+                        full_parts.append(text)
+                        yield text, label
+                if yielded:
+                    active_model_idx = MODELS.index((model_name, label))
+                    if not notes and not history_text:
+                        answer_cache[cache_key] = ("".join(full_parts).strip(), label)
+                        if len(answer_cache) > 50:
+                            answer_cache.pop(next(iter(answer_cache)))
+                    print(f"[STREAM] Done {model_name}", flush=True)
+                    return
+            except Exception as err:
+                last_err = err
+                print(f"[STREAM] Error {model_name}: {str(err)[:120]}", flush=True)
+                if yielded:
+                    raise
+                if _is_retryable(err):
+                    continue
                 raise
-            if any(k in err_str for k in ["429", "RESOURCE_EXHAUSTED", "QUOTA", "503", "UNAVAILABLE", "404", "NOT_FOUND"]):
-                continue
-            raise
+        if attempt == 0:
+            time.sleep(1.5)
 
     raise last_err or RuntimeError("All models failed.")
 
 
+# ==========================================================
+# PHASE 2: FLASK API ROUTES
+# ==========================================================
 @app.route("/")
 def home():
     return send_file("index.html")
@@ -437,7 +524,8 @@ def chat():
 
         return jsonify({"reply": reply, "used_model": used_model})
     except Exception as err:
-        return jsonify({"reply": f"Error: {err}", "used_model": "Error"}), 500
+        print(f"[CHAT ROUTE ERROR] {err}", flush=True)
+        return jsonify({"reply": format_friendly_error(err), "used_model": "Busy"}), 500
 
 
 @app.route("/chat_stream", methods=["POST"])
@@ -457,6 +545,7 @@ def chat_stream():
             history_text = format_history(session_id)
             raw_parts = []
             used_label = "🚀 Flash-Lite"
+
             for chunk_text, label in stream_ai(
                 user_message,
                 mode=mode,
@@ -475,7 +564,7 @@ def chat_stream():
             yield f"data: {json.dumps({'final': full_reply, 'used_model': used_label, 'done': True})}\n\n"
         except Exception as err:
             print(f"[STREAM ROUTE ERROR] {err}", flush=True)
-            yield f"data: {json.dumps({'error': f'Error: {err}', 'used_model': 'Error', 'done': True})}\n\n"
+            yield f"data: {json.dumps({'error': format_friendly_error(err), 'used_model': 'Busy', 'done': True})}\n\n"
 
     return Response(
         stream_with_context(event_stream()),
