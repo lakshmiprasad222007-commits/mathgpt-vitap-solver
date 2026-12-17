@@ -2,7 +2,7 @@ import os, base64, time, re, json
 from datetime import datetime
 from io import BytesIO
 from PIL import Image
-from pypdf import PdfReader, PdfWriter
+from pypdf import PdfReader, PdfWritesr
 from flask import Flask, request, jsonify, send_file, Response, stream_with_context
 from flask_cors import CORS
 from dotenv import load_dotenv
