@@ -27,7 +27,7 @@
       --gem-blue: #93c5fd;
       --gem-blue-dark: #0a1433;
       --rainbow: linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3);
-      --rainbow-square: conic-gradient(from 0deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3, #ff0000);
+      --rainbow-edge: linear-gradient(135deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -43,19 +43,18 @@
       overflow: hidden;
     }
 
-    /* 4-Side Equal Rainbow Square Border */
+    /* Top, Bottom, Left, Right 4-Edge Rainbow Border */
     body::after {
       content: "";
       position: fixed;
-      inset: 0;
-      padding: 3px;
-      border-radius: 0px;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 44px;
       pointer-events: none;
       z-index: 99999;
-      background: var(--rainbow-square);
-      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
+      border: 3px solid transparent;
+      border-image: var(--rainbow-edge) 1;
     }
 
     ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -423,21 +422,21 @@
       padding: 4px 12px; border-radius: 999px;
     }
 
-    /* Ask MathGPT 4-Side Rainbow Capsule */
+    /* Ask MathGPT Rainbow Capsule */
     .ask-capsule {
       width: 100%; max-width: 680px;
       height: 62px;
       border-radius: 999px;
       padding: 0 10px 0 18px;
       display: flex; align-items: center; gap: 12px;
-      border: 3px solid transparent;
+      border: 2px solid transparent;
       background:
-        linear-gradient(#12131a, #12131a) padding-box,
+        linear-gradient(#171b2b, #171b2b) padding-box,
         var(--rainbow) border-box;
       box-shadow:
-        0 0 18px rgba(255, 0, 0, 0.22),
-        0 0 22px rgba(0, 255, 0, 0.18),
-        0 0 24px rgba(0, 0, 255, 0.24);
+        -6px 0 22px rgba(56, 189, 248, 0.25),
+        0 0 24px rgba(232, 121, 249, 0.28),
+        6px 0 22px rgba(251, 191, 36, 0.25);
     }
 
     .plus-btn {
