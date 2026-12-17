@@ -6,11 +6,21 @@ import operator
 from io import BytesIO
 from pypdf import PdfReader
 from flask import Flask, request, jsonify, send_file, Response
+from flask_cors import CORS
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
 load_dotenv()
 app = Flask(__name__)
 CORS(app)
 client = genai.Client(api_key=(os.getenv("GEMINI_API_KEY") or "").strip())
-MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+
+MODELS = [
+    ("gemini-3.8-flash", "⚡ Flash"),
+    ("gemini-3.5-flash-lite", "🚀 Flash-Lite"),
+    ("gemini-3.1-flash-lite", "🚀 Flash-Lite (Auto)"),
+]
 
 BT = "`" * 3
 
@@ -296,15 +306,100 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="")
         tools=[calculate],
     )
 
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=full_prompt,
-        config=config,
-    )
-    finish_reason = response.candidates[0].finish_reason if response.candidates else None
-    print("MODEL:", MODEL_NAME, "| FINISH:", finish_reason, "| NOTES LEN:", len(notes))
-    return (response.text or "").strip(), MODEL_NAME
-    @app.route("/chat_stream", methods=["POST"])
+    last_err = None
+    for model_name, label in MODELS:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=full_prompt,
+                config=config,
+            )
+            finish_reason = response.candidates[0].finish_reason if response.candidates else None
+            print("MODEL:", model_name, "| FINISH:", finish_reason, "| NOTES LEN:", len(notes))
+            return (response.text or "").strip(), label
+        except Exception as err:
+            last_err = err
+            err_str = str(err).upper()
+            print("SWITCHING FROM:", model_name, "| REASON:", err_str[:120])
+            if any(k in err_str for k in ["429", "RESOURCE_EXHAUSTED", "QUOTA", "503", "UNAVAILABLE", "404", "NOT_FOUND"]):
+                continue
+            raise
+
+    raise last_err or RuntimeError("All models failed.")
+
+
+@app.route("/")
+def home():
+    return send_file("index.html")
+
+
+@app.route("/pdf_status", methods=["GET"])
+def pdf_status():
+    return jsonify(get_pdf_status())
+
+
+@app.route("/upload_pdf", methods=["POST"])
+def upload_pdf():
+    if "file" not in request.files:
+        return jsonify({"status": "error", "message": "No PDF file found."}), 400
+    file = request.files["file"]
+    if not file.filename.lower().endswith(".pdf"):
+        return jsonify({"status": "error", "message": "Please upload a valid .pdf file."}), 400
+    try:
+        ok, total_pages, msg = load_pdf_chunks(file.read(), file.filename)
+        if not ok:
+            return jsonify({"status": "error", "message": msg}), 400
+        return jsonify({
+            "status": "success",
+            "filename": file.filename,
+            "pages": total_pages,
+            "message": msg,
+        })
+    except Exception as err:
+        return jsonify({"status": "error", "message": f"PDF Error: {err}"}), 500
+
+
+@app.route("/clear_pdf", methods=["POST"])
+def clear_pdf():
+    clear_pdf_data()
+    return jsonify({"message": "Syllabus PDF removed from memory."})
+
+
+@app.route("/chat", methods=["POST"])
+def chat():
+    data = request.get_json(silent=True) or {}
+    user_message = data.get("message", "").strip()
+    mode = data.get("mode", "solve")
+    level = data.get("level", "btech")
+    session_id = data.get("session_id", "default_session")
+
+    if not user_message and mode == "solve":
+        return jsonify({
+            "reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.",
+            "used_model": "⚡ Flash",
+        })
+
+    try:
+        notes = search_notes(user_message)
+        history_text = format_history(session_id)
+        reply, used_model = ask_ai(
+            user_message,
+            mode=mode,
+            level=level,
+            notes=notes,
+            history_text=history_text,
+        )
+
+        user_log = user_message or f"[{mode.upper()} Request]"
+        save_turn(session_id, "Student", user_log)
+        save_turn(session_id, "Assistant", reply)
+
+        return jsonify({"reply": reply, "used_model": used_model})
+    except Exception as err:
+        return jsonify({"reply": f"Error: {err}", "used_model": "Error"}), 500
+
+
+@app.route("/chat_stream", methods=["POST"])
 def chat_stream():
     data = request.get_json(silent=True) or {}
     user_message = data.get("message", "").strip()
@@ -314,7 +409,7 @@ def chat_stream():
 
     def event_stream():
         if not user_message and mode == "solve":
-            yield f"data: {json.dumps({'chunk': '🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.', 'used_model': 'MathGPT', 'done': True})}\n\n"
+            yield f"data: {json.dumps({'chunk': '🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.', 'used_model': '⚡ Flash', 'done': True})}\n\n"
             return
         try:
             notes = search_notes(user_message)
@@ -343,5 +438,7 @@ def chat_stream():
             "Connection": "keep-alive",
         },
     )
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=True)
