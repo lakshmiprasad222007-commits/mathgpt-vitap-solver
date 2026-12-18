@@ -227,9 +227,11 @@
     .m-btn-alt { flex: 1; padding: 10px; border-radius: 999px; border: 1px solid var(--border-subtle); background: transparent; color: var(--text-main); font-weight: 500; cursor: pointer; }
     .m-btn-alt:hover { background: var(--sb-hover); }
 
-    .set-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.09); font-size: 13.5px; color: var(--text-main); }
+    .set-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.09); font-size: 13.5px; color: var(--text-main); gap: 8px; }
     .set-row:last-of-type { border-bottom: none; }
-    .seg-btn { padding: 6px 12px; border-radius: 999px; border: none; background: var(--bg-main); color: var(--text-dim); font-size: 12px; cursor: pointer; }
+    .seg-pills { display: flex; gap: 3px; background: var(--bg-main); padding: 3px; border-radius: 999px; }
+    .seg-btn { padding: 5px 11px; border-radius: 999px; border: none; background: var(--bg-main); color: var(--text-dim); font-size: 12px; cursor: pointer; }
+    .seg-pills .seg-btn { background: transparent; }
     .seg-btn.active { background: var(--sb-active-bg); color: var(--sb-active-text); font-weight: 500; }
 
     #compareModal { display: none; position: fixed; inset: 0; z-index: 10000; background: rgba(5, 7, 15, 0.88); backdrop-filter: blur(8px); padding: 14px; align-items: center; justify-content: center; }
@@ -620,10 +622,30 @@
     </div>
   </div>
 
+  <!-- Settings Modal (All Features Restored) -->
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettingsModal()">
     <div class="modal-box">
       <h3>Settings</h3>
-      <p>Manage syllabus PDFs for this session.</p>
+      <p>Noise shield, calm focus, level, language, timer &amp; PDF.</p>
+
+      <div class="set-row">
+        <span>Calm &amp; Noise-Free Mode</span>
+        <button class="seg-btn" id="calmBtn" style="border:1px solid rgba(255,255,255,0.14);padding:5px 12px;" onclick="toggleDistractionFree()">OFF</button>
+      </div>
+
+      <div class="set-row">
+        <span>Level</span>
+        <div class="seg-pills" id="levelSeg">
+          <button class="seg-btn" onclick="setLevel('foundation', 'Foundation', this)">Foundation</button>
+          <button class="seg-btn active" onclick="setLevel('btech', 'B.Tech', this)">B.Tech</button>
+          <button class="seg-btn" onclick="setLevel('jee', 'JEE', this)">JEE</button>
+        </div>
+      </div>
+
+      <div class="set-row">
+        <span>తెలుగు Explanation</span>
+        <button class="seg-btn" id="teluguBtn" style="border:1px solid rgba(255,255,255,0.14);padding:5px 12px;" onclick="toggleTelugu()">OFF</button>
+      </div>
 
       <div class="set-row">
         <span id="pdfStatus" style="max-width:175px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">No Syllabus PDF</span>
@@ -631,6 +653,15 @@
           <input type="file" id="pdfInput" accept=".pdf" multiple style="display:none;" onchange="uploadPdf(this)" />
           <button class="seg-btn active" onclick="document.getElementById('pdfInput').click()">Upload PDF</button>
           <button class="seg-btn" onclick="clearPdf()">✕</button>
+        </div>
+      </div>
+
+      <div class="set-row">
+        <span id="pomoText">25:00 Focus Timer</span>
+        <div style="display:flex;gap:6px;">
+          <button class="seg-btn active" onclick="togglePomodoro()">▶/⏸</button>
+          <button class="seg-btn" onclick="resetPomodoro()">↺</button>
+          <button class="seg-btn" id="audioBtn" onclick="toggleFocusAudio()">🎧</button>
         </div>
       </div>
 
@@ -1142,7 +1173,9 @@
       updateAudioUI(false);
     }
     function updateAudioUI(playing) {
+      const btn = document.getElementById("audioBtn");
       const pill = document.getElementById("noiseShieldText");
+      if (btn) btn.textContent = playing ? "🔊" : "🎧";
       if (pill) pill.textContent = playing ? "🔊 Noise Shield ON" : "🔇 Tap for Noise Shield";
     }
     function toggleFocusAudio() {
@@ -1151,8 +1184,43 @@
     }
 
     let distractionFree = localStorage.getItem("mathgpt_calm") === "1";
-    function applyCalmUI() { document.body.classList.toggle("distraction-free", distractionFree); }
+    function applyCalmUI() {
+      document.body.classList.toggle("distraction-free", distractionFree);
+      const btn = document.getElementById("calmBtn");
+      if (btn) {
+        btn.textContent = distractionFree ? "ON" : "OFF";
+        btn.classList.toggle("active", distractionFree);
+      }
+    }
+    function toggleDistractionFree() {
+      distractionFree = !distractionFree;
+      localStorage.setItem("mathgpt_calm", distractionFree ? "1" : "0");
+      applyCalmUI();
+      if (distractionFree) startNoiseShield();
+      else stopNoiseShield();
+    }
     applyCalmUI();
+
+    let pomoSec = 25 * 60, pomoInt = null;
+    function updatePomoUI() {
+      const m = String(Math.floor(pomoSec / 60)).padStart(2, "0");
+      const s = String(pomoSec % 60).padStart(2, "0");
+      const el = document.getElementById("pomoText");
+      if (el) el.textContent = `${m}:${s} Focus Timer`;
+    }
+    function togglePomodoro() {
+      if (pomoInt) { clearInterval(pomoInt); pomoInt = null; return; }
+      pomoInt = setInterval(() => {
+        if (pomoSec <= 0) { clearInterval(pomoInt); pomoInt = null; alert("25-min Focus Session Complete!"); return; }
+        pomoSec--;
+        updatePomoUI();
+      }, 1000);
+    }
+    function resetPomodoro() {
+      if (pomoInt) { clearInterval(pomoInt); pomoInt = null; }
+      pomoSec = 25 * 60;
+      updatePomoUI();
+    }
 
     function toggleDrawer(open) {
       document.getElementById("gemDrawer").classList.toggle("open", open);
@@ -1268,9 +1336,26 @@
       toggleDrawer(false);
     }
 
+    function setLevel(lvl, label, el) {
+      currentLevel = lvl;
+      const tag = document.getElementById("activeLevelTag");
+      if (tag) tag.textContent = label;
+      document.querySelectorAll("#levelSeg .seg-btn").forEach(b => b.classList.remove("active"));
+      if (el) el.classList.add("active");
+    }
+
     function toggleModel() {
       currentModel = currentModel === "flash" ? "flash-lite" : "flash";
       document.getElementById("modelLabel").textContent = currentModel === "flash" ? "MathGPT Flash" : "MathGPT Lite";
+    }
+
+    function toggleTelugu() {
+      teluguMode = !teluguMode;
+      const b = document.getElementById("teluguBtn");
+      if (b) {
+        b.classList.toggle("active", teluguMode);
+        b.textContent = teluguMode ? "ON" : "OFF";
+      }
     }
 
     function handleImage(inp) {
