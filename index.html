@@ -873,7 +873,7 @@
           <circle cx="12" cy="12" r="9"></circle>
         </svg>
       </button>
-      <button class="profile-circle" id="profileBtn" title="Cloud Account" onclick="openAuthModal()">L</button>
+      <button class="profile-circle" id="profileBtn" title="Guest Mode — Sign in to save chats" onclick="openAuthModal()">M</button>
     </div>
   </header>
 
@@ -901,7 +901,7 @@
           </svg>
         </div>
 
-        <h1 class="hero-greeting" id="heroGreeting">What’s next, Lakshmi Prasad?</h1>
+        <h1 class="hero-greeting" id="heroGreeting">What’s next, Solver?</h1>
         <p class="calm-sub" id="calmSub">Silent Zen mode active — outside noise &amp; clutter blocked.</p>
 
         <div class="suggestion-list">
@@ -1290,25 +1290,55 @@
       return currentAccessToken ? { ...extra, "Authorization": "Bearer " + currentAccessToken } : extra;
     }
 
+    function formatDisplayName(user) {
+      const metaName =
+        user?.user_metadata?.full_name ||
+        user?.user_metadata?.name ||
+        "";
+      if (metaName.trim()) {
+        return metaName.trim().split(/\s+/)[0];
+      }
+      const emailPrefix = (user?.email || "").split("@")[0] || "";
+      const clean = emailPrefix.replace(/[0-9._-]+/g, " ").trim();
+      if (!clean) return "Solver";
+      return clean.charAt(0).toUpperCase() + clean.slice(1);
+    }
+
+    function applyGuestIdentity() {
+      const greetingEl = document.getElementById("heroGreeting");
+      const profBtn = document.getElementById("profileBtn");
+      if (greetingEl) greetingEl.textContent = "What’s next, Solver?";
+      if (profBtn) {
+        profBtn.textContent = "M";
+        profBtn.title = "Guest Mode — Sign in to save chats";
+        profBtn.onclick = openAuthModal;
+      }
+    }
+
     async function syncAuthState() {
       const { data } = await sb.auth.getSession();
       const profBtn = document.getElementById("profileBtn");
-      if (data.session) {
+      const greetingEl = document.getElementById("heroGreeting");
+      if (data.session && data.session.user) {
         currentAccessToken = data.session.access_token;
-        const email = data.session.user.email || "L";
-        profBtn.textContent = email[0].toUpperCase();
+        const user = data.session.user;
+        const displayName = formatDisplayName(user);
+        const email = user.email || displayName;
+        if (greetingEl) greetingEl.textContent = `What’s next, ${displayName}?`;
+        profBtn.textContent = displayName[0].toUpperCase();
         profBtn.title = "Signed in as " + email + " (Click to sign out)";
         profBtn.onclick = async () => {
           if (confirm("Sign out of " + email + "?")) {
             await sb.auth.signOut();
+            currentAccessToken = null;
+            applyGuestIdentity();
             location.reload();
           }
         };
         loadSessions();
       } else {
         currentAccessToken = null;
-        profBtn.textContent = "L";
-        profBtn.onclick = openAuthModal;
+        applyGuestIdentity();
       }
     }
 
@@ -1319,7 +1349,11 @@
       if (!email || !password) { msg.textContent = "Enter email and password."; return; }
       msg.textContent = "Please wait...";
       const res = type === "signup"
-        ? await sb.auth.signUp({ email, password })
+        ? await sb.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: email.split("@")[0] } }
+          })
         : await sb.auth.signInWithPassword({ email, password });
       if (res.error) msg.textContent = res.error.message;
       else { msg.textContent = ""; closeAuthModal(); syncAuthState(); }
