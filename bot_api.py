@@ -1,576 +1,1297 @@
-import os
-import re
 import ast
+import base64
+import hashlib
+import io
 import json
-import time
+import math
 import operator
-from io import BytesIO
-from pypdf import PdfReader
-from flask import Flask, request, jsonify, send_file, Response, stream_with_context
-from flask_cors import CORS
+import os
+import random
+import re
+import threading
+import time
+import urllib.error
+import urllib.request
+from collections import OrderedDict
+from datetime import datetime, timezone
+
 from dotenv import load_dotenv
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    make_response,
+    request,
+    send_from_directory,
+    stream_with_context,
+)
+from flask_cors import CORS
 from google import genai
 from google.genai import types
+from pypdf import PdfReader
 
-# ==========================================================
-# PHASE 1 & 2: SETUP, FLASK APP & CONFIG
-# ==========================================================
 load_dotenv()
-app = Flask(__name__)
-CORS(app)
 
-client = genai.Client(api_key=(os.getenv("GEMINI_API_KEY") or "").strip())
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+app = Flask(__name__, static_folder=BASE_DIR)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16 MB upload cap
+CORS(app, resources={r"/*": {"origins": "*"}})
 
-MODELS = [
-    ("gemini-3.5-flash-lite", "🚀 Flash-Lite"),
-    ("gemini-3.1-flash-lite", "🚀 Flash-Lite (Auto)"),
-    ("gemini-3.8-flash", "⚡ Flash"),
+# ==============================================================================
+# Configuration (override safely via Render Environment Variables)
+# ==============================================================================
+SUPABASE_URL = os.getenv(
+    "SUPABASE_URL", "https://fjtiiwcdtekwtoiculuj.supabase.co"
+).rstrip("/")
+SUPABASE_KEY = os.getenv(
+    "SUPABASE_KEY", "sb_publishable_vswDHswEkdEcKWOX6MnuQw__TDYkXcZ"
+)
+
+CACHE_FILE = os.getenv("MATHX_CACHE_FILE", "/tmp/mathgpt_cache.json")
+MAX_CACHE_ITEMS = 250
+MAX_USERS = 200
+MAX_SESSIONS_PER_USER = 40
+MAX_MESSAGES_PER_SESSION = 40
+MAX_PDF_BYTES = 10 * 1024 * 1024
+MAX_PDF_PAGES = 120
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+REQUEST_DEADLINE_SEC = 75.0  # safely below Gunicorn --timeout 120
+
+DEFAULT_FLASH_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+]
+DEFAULT_LITE_MODELS = [
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
 ]
 
-active_model_idx = 0
-answer_cache = {}
-QUICK_GREETINGS = {"hi", "hello", "hey", "hii", "hlo", "ok", "okay", "thanks", "thank you"}
 
-BT = "`" * 3
-
-LEVEL_INSTRUCTIONS = {
-    "foundation": (
-        "LEVEL: FOUNDATION (SUPER SIMPLE). Explain even tough B.Tech/JEE problems like teaching a complete beginner. "
-        "Use tiny real-life analogies, show every micro-calculation, and never skip a single arithmetic step."
-    ),
-    "btech": (
-        "LEVEL: B.TECH UNIVERSITY EXAM. Keep PART A super clear with micro-steps and PART B formatted strictly "
-        "like a full-marks 10-mark university exam answer sheet."
-    ),
-    "jee": (
-        "LEVEL: JEE MAINS / COMPETITIVE. In PART A show the conceptual trick, and in PART B give the fastest "
-        "30-second shortcut, option-elimination tip, and common exam trap to avoid."
-    ),
-}
-
-SOLVER_PROMPT = r"""You are MathGPT, a friendly, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark ` ___BT___text ... ___BT___ ` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
-
-STRICT RULES:
-1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer", "explain simpler", "similar"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
-2. ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,.
-3. SHOW EVERY SINGLE FORMULA — EVEN TINY BASIC ONES (FOR ALL TOPICS):
-  - NEVER assume the student remembers basic formulas!
-  - Top table `FORMULAS & BASIC RULES USED` must list EVERY main formula AND every small helper rule used in the sum (e.g., `(a ± b)²`, `a² - b²`, `d/dx(xⁿ) = n xⁿ⁻¹`, `d/dx(c) = 0`, `∫ xⁿ dx = xⁿ⁺¹/(n+1)`, `∫ (1/x) dx = log|x|`, `sin²θ + cos²θ = 1`, determinant cofactor signs `(+ - +)`, matrix row-op rules, Laplace standard formulas, `P(A ∪ B)`, Boolean laws, sign rules like `(-) × (-) = (+)`).
-  - ALSO, inside EVERY step in PART A, include `📌 **Formula Here:** <exact small/basic formula used right here>` directly above the ` ___BT___text ` calculation box.
-4. UNIVERSAL ZERO STEP-SKIPPING (EVERY MATHS TOPIC IN PART A):
-  - Applies to ALL topics: Algebra, Differentiation, Integration, Matrices, Determinants, Eigenvalues, Laplace/Fourier, Trigonometry, Limits, Vectors, Probability, Boolean Algebra, Aptitude, Differential Equations.
-  - NEVER jump directly to a derivative, integral, determinant value, row-reduced matrix, factored bracket, trig simplification, or reduced fraction!
-  - Inside each ` ___BT___text ` box, show every tiny arithmetic move line-by-line:
-    - Differentiation/Integration: show each term separately.
-    - Matrices/Determinants: show each element multiplication & sign (`a×d - b×c`, every row-op calculation).
-    - Algebra/Factoring/Fractions: show middle-term split, LCM, cross-multiplication, cancellation, and sign flips.
-    - Limits/Trig/Laplace/Probability: show exact substitution and identity replacement step-by-step.
-  - Keep text outside code boxes short and crisp (NO long paragraphs).
-5. STACKED FRACTIONS IN DARK ` ___BT___text___BT___ ` BOXES:
-  - Align numerator directly over `------` and denominator directly under `------` using spaces.
-  - ALWAYS write powers inline using Unicode superscripts (`x²`, `x³`, `e²ˣ`, `6x²y`) — NEVER put exponents like `2` or `3` floating on a separate line above a variable!
-  - Use clean notebook math symbols: ×, ÷, ², ³, ₁, ₂, ∫, √, π, θ, =, +.
-6. Never use "5th" or "baby". If asked for Telugu ("telugu lo cheppu"), write PART A explanations in simple Telugu-English mix while keeping PART B clean exam steps.
-7. For multiple questions, solve up to 10 per part and end with '➡️ Type "continue" for next part...' if more remain.
-8. AUTO-GRAPHING: If the problem involves a plottable 2D function y = f(x) (quadratic, cubic, sin/cos, exp, log, limits, area), add this exact block at the VERY END after FINAL ANSWER BOX using pure JS math syntax (`x*x`, `Math.pow(x,3)`, `Math.sin(x)`, `Math.cos(x)`, `Math.exp(x)`, `Math.log(x)`, `Math.sqrt(x)` — NEVER `^`):
-___BT___graph
-{"expr": "x*x - 4*x + 3", "title": "y = x² - 4x + 3", "xmin": -2, "xmax": 6}
-___BT___
-
-9. EXACT OUTPUT FORMAT:
-
-# 🚀✨ SMART MATHS TUTOR ✨🚀
-Hi! I'm MathGPT, your Smart Maths Tutor. Let's solve this step by step.
-
-> 🎯 **QUESTION:** <question>
-
-### 📚💎 FORMULAS & BASIC RULES USED
-| 🎨 Tag | 📌 Formula / Basic Rule | 🧮 Exact Formula |
-| :--- | :--- | :--- |
-| 🟢 RULE 1 | <Main or Basic Formula Name> | <Exact Formula> |
-| 🔵 RULE 2 | <Small Rule / Identity Name> | <Exact Formula> |
-| 🟣 RULE 3 | <Basic Arithmetic / Sign / Derivative Rule> | <Exact Formula> |
-
-## 🟠⚡ PART A: SIMPLE STEP-BY-STEP SOLUTION (FOR LEARNING)
-### 1️⃣ 🔵 Step 1: <Step Title>
-- 🔹 **Start:** <starting expression>
-- 📌 **Formula Here:** <exact main or tiny basic formula used in this step>
-- 🔄 **Move Rule:** <1 short clear line>
-___BT___text
-<show EVERY micro-calculation line-by-line — zero skipping>
-___BT___
-- ✂️ **Simplify / Result:**
-___BT___text
-<clean stacked fraction or simplified result>
-___BT___
-
-### 2️⃣ 🔵 Step 2: <Next Step Title>
-- 🔹 **Start:** <expression>
-- 📌 **Formula Here:** <exact main or tiny basic formula used in this step>
-- 🔄 **Move Rule:** <1 short clear line>
-___BT___text
-<show EVERY micro-calculation line-by-line — zero skipping>
-___BT___
-- ✂️ **Simplify / Result:**
-___BT___text
-<clean stacked fraction or simplified result>
-___BT___
-
-## 📝🔥 PART B: PURE EXAM SOLUTION (NO THEORY — DIRECT EXAM STEPS)
-___BT___text
-Given: <question>
-
-Step 1: <Step Title>
-<clean direct exam steps — no notes or theory>
-
-Step 2: <Step Title>
-<clean direct exam steps — no notes or theory>
-
-Final Answer: <exact final answer>
-___BT___
-
-### 📦 FINAL ANSWER BOX
-> ✅ **FINAL ANSWER:** <exact final answer>""".replace("___BT___", BT)
-
-VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution. Zero LaTeX or raw words. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
-Output:
-# 🔍✅ STEP-BY-STEP MISTAKE CHECKER
-### 1. 📊 Verdict: (Correct / Partially Correct / Mistake Found)
-### 2. ❌ Exact Mistake Location
-### 3. ✅ Corrected Step & Final Answer
-### 4. 💡 Pro Tip to Avoid This Mistake in Exams"""
-
-SHORTCUT_PROMPT = r"""You are MathGPT teaching fast exam-hall shortcuts. Zero LaTeX or raw words. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
-Output:
-# ⚡🧠 30-SECOND EXAM SHORTCUT & VERIFICATION
-### 1. 🚀 Fast Trick / Direct Formula
-### 2. 🧮 Quick Calculation
-### 3. ✅ How to Verify Your Answer in 10 Seconds"""
-
-QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D). Zero LaTeX. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √). Do not reveal answers until student submits choices; when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
-
-CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Zero LaTeX. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √)."""
-
-STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX."""
-
-# ==========================================================
-# PHASE 5: MEMORY (SLIDING WINDOW - LAST 6 MESSAGES)
-# ==========================================================
-sessions = {}
+def _log(msg: str) -> None:
+    ts = datetime.now(timezone.utc).strftime("%H:%M:%S")
+    print(f"[MathX {ts}] {msg}", flush=True)
 
 
-def save_turn(session_id, role, message):
-    if session_id not in sessions:
-        sessions[session_id] = []
-    sessions[session_id].append({"role": role, "message": message[:350]})
-    if len(sessions[session_id]) > 6:
-        sessions[session_id].pop(0)
+def _load_api_keys() -> list[str]:
+    keys: list[str] = []
+    raw_multi = os.getenv("GEMINI_API_KEYS", "")
+    if raw_multi:
+        for item in raw_multi.split(","):
+            k = item.strip()
+            if k and k not in keys:
+                keys.append(k)
+    for var_name in (
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GEMINI_API_KEY_2",
+        "GEMINI_API_KEY_3",
+        "GEMINI_API_KEY_4",
+    ):
+        val = os.getenv(var_name, "").strip()
+        if val and val not in keys:
+            keys.append(val)
+    return keys
 
 
-def get_history(session_id):
-    return sessions.get(session_id, [])
+def _load_configured_models() -> list[str]:
+    raw = os.getenv("GEMINI_MODELS", "").strip()
+    if not raw:
+        return []
+    out: list[str] = []
+    for m in raw.split(","):
+        m = m.strip()
+        if m and m not in out:
+            out.append(m)
+    return out
 
 
-def format_history(session_id):
-    turns = get_history(session_id)
-    if not turns:
-        return ""
-    lines = [f"{item['role']}: {item['message']}" for item in turns]
-    return "Recent Context:\n" + "\n".join(lines) + "\n\n"
+API_KEYS = _load_api_keys()
+ENV_MODELS = _load_configured_models()
+
+# ==============================================================================
+# Thread-safe Runtime State (safe under Gunicorn --threads 4)
+# ==============================================================================
+client_lock = threading.Lock()
+_clients: dict[int, genai.Client] = {}
+
+cooldown_lock = threading.Lock()
+_pair_cooldowns: dict[tuple[int, str], float] = {}
+_key_cooldowns: dict[int, float] = {}
+_discovered_models: dict[int, tuple[list[str], float]] = {}
+
+cache_lock = threading.Lock()
+_answer_cache: "OrderedDict[str, dict]" = OrderedDict()
+
+session_lock = threading.Lock()
+_sessions: dict[str, "OrderedDict[str, dict]"] = {}
+
+pdf_lock = threading.Lock()
+_pdf_state: dict = {"loaded": False, "filename": "", "chunks": [], "sig": "nopdf"}
+
+auth_lock = threading.Lock()
+_auth_cache: dict[str, tuple[str | None, float]] = {}
 
 
-# ==========================================================
-# PHASE 4: RAG (PDF CHUNKING & KEYWORD SEARCH)
-# ==========================================================
-pdf_chunks = []
-pdf_filename = ""
-STOP_WORDS = {"the", "is", "in", "of", "and", "to", "a", "for", "with", "solve", "find", "what", "by"}
+def _get_client(key_idx: int) -> genai.Client:
+    with client_lock:
+        if key_idx not in _clients:
+            _clients[key_idx] = genai.Client(api_key=API_KEYS[key_idx])
+        return _clients[key_idx]
 
 
-def load_pdf_chunks(pdf_bytes, filename, chunk_size=800, overlap=100):
-    global pdf_chunks, pdf_filename
-    reader = PdfReader(BytesIO(pdf_bytes))
-    pages_text = [
-        f"--- Page {i + 1} ---\n{page.extract_text()}"
-        for i, page in enumerate(reader.pages)
-        if page.extract_text()
-    ]
-    full_text = "\n".join(pages_text).strip()
-    if not full_text:
-        return False, len(reader.pages), "Could not read text from this PDF."
-
-    chunks = []
-    start = 0
-    step = chunk_size - overlap
-    while start < len(full_text):
-        chunk = full_text[start:start + chunk_size].strip()
-        if chunk:
-            chunks.append(chunk)
-        start += step
-
-    pdf_chunks = chunks
-    pdf_filename = filename
-    return True, len(reader.pages), f"Loaded '{filename}' ({len(reader.pages)} pages, {len(chunks)} chunks)."
+def _load_cache_from_disk() -> None:
+    try:
+        if not os.path.exists(CACHE_FILE):
+            return
+        with open(CACHE_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            with cache_lock:
+                for k, v in list(data.items())[-MAX_CACHE_ITEMS:]:
+                    if isinstance(v, dict) and isinstance(v.get("text"), str):
+                        _answer_cache[k] = v
+            _log(f"Loaded {len(_answer_cache)} cached answers from disk.")
+    except Exception as exc:
+        _log(f"Cache disk load skipped: {exc}")
 
 
-def search_notes(question, top_k=3):
-    if not pdf_chunks or not question:
-        return ""
-
-    query_words = {
-        w for w in re.findall(r"[a-zA-Z0-9]+", question.lower())
-        if w not in STOP_WORDS and len(w) > 1
-    }
-    if not query_words:
-        return ""
-
-    scored = []
-    for chunk in pdf_chunks:
-        chunk_words = set(re.findall(r"[a-zA-Z0-9]+", chunk.lower()))
-        score = len(query_words & chunk_words)
-        if score > 0:
-            scored.append((score, chunk))
-
-    scored.sort(key=lambda item: item[0], reverse=True)
-    top_chunks = [chunk for _, chunk in scored[:top_k]]
-    if not top_chunks:
-        return ""
-
-    joined = "\n\n".join(top_chunks)
-    return f"Reference Notes PDF ({pdf_filename}):\n---\n{joined}\n---\n\n"
+def _save_cache_to_disk() -> None:
+    try:
+        with cache_lock:
+            snapshot = dict(_answer_cache)
+        tmp_path = CACHE_FILE + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(snapshot, f, ensure_ascii=False)
+        os.replace(tmp_path, CACHE_FILE)
+    except Exception as exc:
+        _log(f"Cache disk save skipped: {exc}")
 
 
-def clear_pdf_data():
-    global pdf_chunks, pdf_filename
-    pdf_chunks = []
-    pdf_filename = ""
+_load_cache_from_disk()
 
-
-def get_pdf_status():
-    return {
-        "loaded": bool(pdf_chunks),
-        "filename": pdf_filename,
-        "chunks": len(pdf_chunks),
-        "chars": sum(len(chunk) for chunk in pdf_chunks),
-    }
-
-
-# ==========================================================
-# PHASE 5: SAFE PYTHON CALCULATOR TOOL (AST)
-# ==========================================================
-OPS = {
+# ==============================================================================
+# Safe Python AST Calculator (no eval/exec)
+# ==============================================================================
+_SAFE_BINOPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,
     ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
     ast.Pow: operator.pow,
-    ast.USub: operator.neg,
+}
+_SAFE_UNARYOPS = {
     ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
+_SAFE_CONSTS = {"pi": math.pi, "e": math.e, "tau": math.tau}
+
+
+def _safe_factorial(n):
+    if not isinstance(n, (int, float)) or n != int(n) or n < 0 or n > 170:
+        raise ValueError("factorial out of range")
+    return math.factorial(int(n))
+
+
+def _safe_sqrt(x):
+    if x < 0:
+        raise ValueError("negative sqrt")
+    return math.sqrt(x)
+
+
+def _safe_log(x, base=math.e):
+    if x <= 0 or base <= 0 or base == 1:
+        raise ValueError("invalid log")
+    return math.log(x, base)
+
+
+_SAFE_FUNCS = {
+    "sin": math.sin,
+    "cos": math.cos,
+    "tan": math.tan,
+    "asin": math.asin,
+    "acos": math.acos,
+    "atan": math.atan,
+    "sinh": math.sinh,
+    "cosh": math.cosh,
+    "tanh": math.tanh,
+    "sqrt": _safe_sqrt,
+    "log": _safe_log,
+    "ln": math.log,
+    "log10": math.log10,
+    "exp": math.exp,
+    "abs": abs,
+    "round": round,
+    "floor": math.floor,
+    "ceil": math.ceil,
+    "factorial": _safe_factorial,
+    "gcd": lambda a, b: math.gcd(int(a), int(b)),
 }
 
 
-def _eval_node(node):
-    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
-        return node.value
-    if isinstance(node, ast.BinOp) and type(node.op) in OPS:
-        left = _eval_node(node.left)
-        right = _eval_node(node.right)
-        if isinstance(node.op, ast.Pow) and abs(right) > 100:
-            raise ValueError("Exponent too large")
-        return OPS[type(node.op)](left, right)
-    if isinstance(node, ast.UnaryOp) and type(node.op) in OPS:
-        return OPS[type(node.op)](_eval_node(node.operand))
-    raise ValueError("Unsupported expression")
+def _eval_ast_node(node):
+    if isinstance(node, ast.Expression):
+        return _eval_ast_node(node.body)
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            return node.value
+        raise ValueError("disallowed constant")
+    if isinstance(node, ast.Name):
+        if node.id in _SAFE_CONSTS:
+            return _SAFE_CONSTS[node.id]
+        raise ValueError(f"disallowed name: {node.id}")
+    if isinstance(node, ast.UnaryOp):
+        op_fn = _SAFE_UNARYOPS.get(type(node.op))
+        if not op_fn:
+            raise ValueError("disallowed unary op")
+        return op_fn(_eval_ast_node(node.operand))
+    if isinstance(node, ast.BinOp):
+        op_fn = _SAFE_BINOPS.get(type(node.op))
+        if not op_fn:
+            raise ValueError("disallowed binary op")
+        left = _eval_ast_node(node.left)
+        right = _eval_ast_node(node.right)
+        if isinstance(node.op, ast.Pow):
+            if abs(right) > 1000 or abs(left) > 1e9:
+                raise ValueError("power too large")
+        res = op_fn(left, right)
+        if isinstance(res, complex) or (
+            isinstance(res, float) and not math.isfinite(res)
+        ):
+            raise ValueError("non-finite result")
+        return res
+    if isinstance(node, ast.Call):
+        if not isinstance(node.func, ast.Name) or node.keywords:
+            raise ValueError("disallowed call")
+        fn = _SAFE_FUNCS.get(node.func.id)
+        if not fn or len(node.args) > 2:
+            raise ValueError("disallowed function")
+        args = [_eval_ast_node(a) for a in node.args]
+        res = fn(*args)
+        if isinstance(res, float) and not math.isfinite(res):
+            raise ValueError("non-finite result")
+        return res
+    raise ValueError("disallowed expression")
 
 
-def calculate(expression: str) -> str:
-    """Safe arithmetic evaluator using Python AST (no eval)."""
+def calculate_safe(expr: str) -> str | None:
+    cleaned = expr.strip()
+    if not cleaned or len(cleaned) > 160:
+        return None
+    cleaned = (
+        cleaned.replace("^", "**")
+        .replace("×", "*")
+        .replace("÷", "/")
+        .replace("−", "-")
+        .replace("π", "pi")
+        .replace("√", "sqrt")
+    )
     try:
-        tree = ast.parse(expression, mode="eval")
-        return str(_eval_node(tree.body))
-    except Exception as err:
-        return f"Calculation error: {err}"
+        tree = ast.parse(cleaned, mode="eval")
+        val = _eval_ast_node(tree)
+        if isinstance(val, float):
+            if val.is_integer():
+                return str(int(val))
+            return f"{val:.8g}"
+        return str(val)
+    except Exception:
+        return None
 
 
-# ==========================================================
-# PHASE 3: GEMINI API, PROMPT ROUTING & AUTO-FALLBACK
-# ==========================================================
-def select_prompt(user_message, mode):
-    prompts = {
-        "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a concise Exam Formula Cheat-Sheet."),
-        "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart Maths Exam Revision Study Plan."),
-        "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question Maths MCQ quiz."),
-        "verify": (VERIFY_PROMPT, user_message or "Check my solution for mistakes."),
-        "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut for this problem."),
-    }
-    low_msg = user_message.lower()
-    if mode in prompts:
-        return prompts[mode]
-    if low_msg.startswith("quiz"):
-        return QUIZ_PROMPT, user_message
-    if any(k in low_msg for k in ["check my answer", "check my steps", "verify my solution", "is my answer correct"]):
-        return VERIFY_PROMPT, user_message
-    if any(k in low_msg for k in ["shortcut", "fast trick", "quick trick"]):
-        return SHORTCUT_PROMPT, user_message
-    return SOLVER_PROMPT, user_message
+def _maybe_precalculate(message: str) -> str:
+    msg = message.strip()
+    candidate = re.sub(
+        r"^(?:calculate|compute|evaluate|what\s+is|find\s+value\s+of|solve)\s+",
+        "",
+        msg,
+        flags=re.IGNORECASE,
+    ).strip(" ?=.")
+    # Only try pure numeric/function expressions (no free variables like x, y)
+    if re.fullmatch(r"[0-9a-zA-Z\s+\-*/^().,×÷−π√]+", candidate) and re.search(
+        r"\d", candidate
+    ):
+        val = calculate_safe(candidate)
+        if val is not None:
+            return f"\n[VERIFIED PYTHON AST CALCULATION]: {candidate} = {val}\n"
+    return ""
 
 
-def format_friendly_error(err):
-    err_str = str(err).upper()
-    if "503" in err_str or "UNAVAILABLE" in err_str:
-        return "⏳ Gemini servers are briefly busy right now. Please send your question again in 5 seconds."
-    if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "QUOTA" in err_str:
-        return "⚠️ Free API limit reached. Please wait 30 seconds and try again."
-    if "API_KEY" in err_str or "401" in err_str or "403" in err_str:
-        return "🔑 Gemini API key error. Please check GEMINI_API_KEY in Render Environment settings."
-    return f"Error: {err}"
+# ==============================================================================
+# Syllabus PDF RAG Chunking & Keyword Retrieval
+# ==============================================================================
+_STOPWORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
+    "have", "has", "had", "into", "your", "about", "what", "which", "when",
+    "where", "how", "why", "can", "will", "give", "find", "solve", "step",
+    "steps", "please", "telugu", "cheppu", "explain", "show", "pdf", "notes",
+    "question", "problem", "using", "only", "make", "need",
+}
 
 
-def _is_retryable(err):
-    err_str = str(err).upper()
-    return any(
-        k in err_str
-        for k in ["429", "RESOURCE_EXHAUSTED", "QUOTA", "503", "UNAVAILABLE", "404", "NOT_FOUND"]
+def _chunk_text(text: str, size: int = 700, overlap: int = 120) -> list[str]:
+    clean = re.sub(r"\s+", " ", text).strip()
+    if not clean:
+        return []
+    chunks: list[str] = []
+    start = 0
+    step = max(size - overlap, 200)
+    while start < len(clean):
+        end = start + size
+        chunk = clean[start:end].strip()
+        if len(chunk) >= 40:
+            chunks.append(chunk)
+        if end >= len(clean):
+            break
+        start += step
+    return chunks
+
+
+def load_pdf_chunks(filename: str, raw_bytes: bytes) -> tuple[bool, str]:
+    if len(raw_bytes) > MAX_PDF_BYTES:
+        return False, "PDF is too large (max 10 MB allowed)."
+    try:
+        reader = PdfReader(io.BytesIO(raw_bytes))
+        if reader.is_encrypted:
+            try:
+                res = reader.decrypt("")
+                if res == 0:
+                    return False, "This PDF is password-protected."
+            except Exception:
+                return False, "This PDF is password-protected."
+
+        pages_to_read = min(len(reader.pages), MAX_PDF_PAGES)
+        all_chunks: list[dict] = []
+        for idx in range(pages_to_read):
+            try:
+                page_text = reader.pages[idx].extract_text() or ""
+            except Exception:
+                continue
+            for c in _chunk_text(page_text):
+                tokens = set(re.findall(r"[a-z0-9]{2,}", c.lower())) - _STOPWORDS
+                all_chunks.append({"page": idx + 1, "text": c, "tokens": tokens})
+
+        if not all_chunks:
+            return (
+                False,
+                "No readable text found in this PDF (it may be a scanned image PDF).",
+            )
+
+        sig = hashlib.sha256(raw_bytes[:65536] + str(len(raw_bytes)).encode()).hexdigest()[:12]
+        safe_name = os.path.basename(filename or "syllabus.pdf")[:80]
+        with pdf_lock:
+            _pdf_state["loaded"] = True
+            _pdf_state["filename"] = safe_name
+            _pdf_state["chunks"] = all_chunks
+            _pdf_state["sig"] = sig
+
+        _log(f"PDF loaded: {safe_name} ({pages_to_read} pages, {len(all_chunks)} chunks)")
+        return (
+            True,
+            f"Loaded {safe_name} ({pages_to_read} pages, {len(all_chunks)} searchable chunks).",
+        )
+    except Exception as exc:
+        _log(f"PDF parse error: {exc}")
+        return False, f"Could not read PDF: {exc}"
+
+
+def search_notes(query: str, top_k: int = 3) -> str:
+    with pdf_lock:
+        if not _pdf_state["loaded"] or not _pdf_state["chunks"]:
+            return ""
+        chunks = list(_pdf_state["chunks"])
+        fname = _pdf_state["filename"]
+
+    q_tokens = [t for t in re.findall(r"[a-z0-9]{2,}", query.lower()) if t not in _STOPWORDS]
+    if not q_tokens:
+        selected = chunks[:2]
+    else:
+        q_set = set(q_tokens)
+        scored: list[tuple[int, dict]] = []
+        for ch in chunks:
+            overlap = len(q_set & ch["tokens"])
+            if overlap > 0:
+                text_lower = ch["text"].lower()
+                freq_boost = sum(min(text_lower.count(t), 3) for t in q_set)
+                scored.append((overlap * 10 + freq_boost, ch))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        selected = [item[1] for item in scored[:top_k]]
+
+    if not selected:
+        return ""
+
+    parts = [f"[SYLLABUS PDF CONTEXT from {fname}]"]
+    total_chars = 0
+    for ch in selected:
+        snippet = ch["text"][:750]
+        if total_chars + len(snippet) > 2200:
+            break
+        parts.append(f"(Page {ch['page']}): {snippet}")
+        total_chars += len(snippet)
+    return "\n".join(parts)
+
+
+# ==============================================================================
+# Domain Guardrail (saves API quota by blocking non-math chatter locally)
+# ==============================================================================
+_GREETING_RE = re.compile(
+    r"^\s*(hi|hii+|hello|hey|namaste|good\s+(morning|afternoon|evening)|thanks|thank\s+you|ok|okay|bye)\s*[!.?]*\s*$",
+    re.IGNORECASE,
+)
+
+_MATH_KEYWORD_RE = re.compile(
+    r"\b("
+    r"math|maths|mathematics|solve|solution|calculate|compute|evaluate|simplify|factor|factorize|factorise|"
+    r"expand|prove|proof|verify|check|mistake|error|wrong|shortcut|trick|formula|formulas|cheatsheet|"
+    r"theorem|lemma|corollary|definition|derive|derivation|equation|equations|inequality|expression|"
+    r"algebra|linear|quadratic|cubic|polynomial|roots?|zeros?|discriminant|remainder|binomial|"
+    r"matrix|matrices|eigen|eigenvalue|eigenvalues|eigenvector|eigenvectors|determinant|det|transpose|"
+    r"inverse|adjoint|rank|cayley|hamilton|gauss|jordan|cramer|echelon|orthogonal|symmetric|hermitian|"
+    r"calculus|limit|limits|continuity|differentiable|derivative|differentiate|diff|integral|integrate|"
+    r"integration|antiderivative|definite|indefinite|partial|jacobian|taylor|maclaurin|rolle|lagrange|"
+    r"l'hopital|lhopital|extrema|maxima|minima|tangent|normal|curvature|radius|asymptote|area|volume|"
+    r"ode|pde|differential|bernoulli|exact|linear|homogeneous|particular|wronskian|euler|runge|kutta|"
+    r"laplace|fourier|z-transform|convolution|heaviside|unit|step|gamma|beta|bessel|legendre|"
+    r"vector|vectors|scalar|dot|cross|gradient|divergence|curl|stokes|green|divergence|flux|line|"
+    r"probability|prob|bayes|conditional|random|variable|pdf|pmf|cdf|binomial|poisson|normal|gaussian|"
+    r"mean|median|variance|deviation|std|correlation|regression|hypothesis|chi|anova|distribution|"
+    r"statistics|permutation|permutations|combination|combinations|factorial|npr|ncr|"
+    r"trigonometry|trig|sin|cos|tan|cot|sec|cosec|csc|arcsin|arccos|arctan|theta|alpha|beta|gamma|"
+    r"geometry|triangle|circle|parabola|ellipse|hyperbola|conic|line|slope|intercept|distance|midpoint|"
+    r"angle|perimeter|surface|cylinder|cone|sphere|polygon|coordinate|locus|chord|arc|"
+    r"complex|imaginary|modulus|argument|conjugate|de\s*moivre|polar|argand|"
+    r"series|sequence|ap|gp|hp|arithmetic|geometric|harmonic|progression|converge|diverge|ratio|summation|sigma|"
+    r"number|prime|composite|gcd|hcf|lcm|modulo|mod|congruence|divisible|fraction|decimal|percentage|percent|ratio|"
+    r"proportion|interest|compound|profit|loss|speed|time|work|pipe|cistern|mixture|alligation|"
+    r"set|sets|subset|union|intersection|relation|function|domain|range|bijective|injective|surjective|group|ring|graph|plot|"
+    r"logarithm|log|ln|exponent|exponential|power|surd|radical|sqrt|"
+    r"quiz|mcq|mcqs|study\s*plan|exam|revision|btech|jee|syllabus|chapter|topic|numerical|numericals|problems?|"
+    r"previous|simpler|explain|part\s*b|part\s*a|similar|another|next|more|again|telugu|lekkalu|ganitham"
+    r")\b",
+    re.IGNORECASE,
+)
+
+_MATH_SYMBOL_RE = re.compile(
+    r"([=+\-*/^√∫∑∏∂∞≈≠≤≥±×÷πθλ²³⁴⁵⁶⁷⁸⁹⁰ˣʸⁿ]|d[a-z]/d[a-z]|\[\[|\d+\s*[a-zA-Z]\b|[a-zA-Z]\s*\^\s*\d|\bf\s*\([a-z]\)|\by\s*\(\d+\))"
+)
+
+
+def _is_math_or_allowed(message: str, mode: str, has_image: bool, pdf_loaded: bool) -> bool:
+    if has_image:
+        return True
+    if not message:
+        return mode in ("quiz", "cheatsheet", "studyplan")
+    if mode in ("verify", "quiz", "cheatsheet", "studyplan") and len(message) <= 120:
+        return True
+    if _MATH_SYMBOL_RE.search(message):
+        return True
+    if _MATH_KEYWORD_RE.search(message):
+        return True
+    if pdf_loaded and re.search(r"\b(pdf|unit|module|notes|page|slide)\b", message, re.IGNORECASE):
+        return True
+    return False
+
+
+# ==============================================================================
+# System Prompts (matches index.html Markdown + FINAL ANSWER + Plotly graph)
+# ==============================================================================
+def _build_system_prompt(mode: str, level: str, want_telugu: bool) -> str:
+    level_guide = {
+        "foundation": "Explain slowly from basics using very simple numbers and clear intuition.",
+        "btech": "Target B.Tech Engineering Mathematics (VIT-AP/JNTU semester exam standard). Be crisp, rigorous, and exam-sheet ready.",
+        "jee": "Target JEE Main/Advanced level with sharp logic, trick checks, and fast alternatives.",
+    }.get(level, "Target B.Tech Engineering Mathematics standard.")
+
+    lang_rule = (
+        "Explain concepts and micro-steps in warm, simple Romanized Telugu (Tenglish) mixed naturally with English math terms, keeping equations and Part B exam sheet in clean standard English."
+        if want_telugu
+        else "Write explanations in clear, simple English."
+    )
+
+    formatting = (
+        "CRITICAL FORMATTING RULES:\n"
+        "- Do NOT use LaTeX delimiters (no $,$$, \\frac, \\int, \\begin, \\left, \\right, \\implies). "
+        "The frontend does NOT render LaTeX; use clean Unicode math symbols instead: "
+        "x², x³, e^(2x), √x, ∫, ∑, ⇒, →, ±, ×, ÷, ≠, ≤, ≥, π, θ, λ, ·.\n"
+        "- Use clean Markdown headings, tables, and fenced code blocks.\n"
+        "- Whenever the user asks to plot/graph a 2D function y = f(x), include a fenced code block "
+        "with language tag `graph` containing ONLY valid JSON using JavaScript Math.* syntax, e.g.:\n"
+        "```graph\n"
+        '{"expr":"Math.pow(x,2) - 4*x + 3","xmin":-2,"xmax":6,"title":"y = x² - 4x + 3"}\n'
+        "```\n"
+        "- Strictly answer ONLY Mathematics and math-exam preparation questions. Politely decline unrelated non-math queries."
+    )
+
+    if mode == "shortcut":
+        structure = (
+            "Respond with:\n"
+            "## ⚡ 30-Second Exam Shortcut\n"
+            "- Give the fastest trick/pattern to solve or eliminate options.\n"
+            "## Quick Check\n"
+            "- Apply the shortcut directly in 2-4 compact lines.\n"
+            "> **FINAL ANSWER:** <exact final answer>"
+        )
+    elif mode == "verify":
+        structure = (
+            "The student wants their work checked. Respond with:\n"
+            "## Step Audit\n"
+            "- Check each line for sign, formula, or arithmetic mistakes.\n"
+            "## Exact Mistake & Fix\n"
+            "- Point out the first wrong step (or confirm all steps are correct).\n"
+            "## Corrected Exam Sheet\n"
+            "```text\n<clean corrected steps>\n```\n"
+            "> **FINAL ANSWER:** <exact verified answer>"
+        )
+    elif mode == "quiz":
+        structure = (
+            "Generate 3 exam-oriented MCQs on the requested topic with options (A)-(D), "
+            "followed by a separate `## Answer Key & Short Hints` section at the bottom."
+        )
+    elif mode == "cheatsheet":
+        structure = (
+            "Create a high-yield revision sheet using compact Markdown tables: "
+            "Key Formulas, Standard Results, Common Exam Traps, and 2 Quick Worked Examples."
+        )
+    elif mode == "studyplan":
+        structure = (
+            "Create a practical **3-Day Study Plan** broken into Day 1, Day 2, and Day 3 "
+            "with focused time blocks, priority topics, practice targets, and quick revision checkpoints."
+        )
+    else:
+        structure = (
+            "For every math problem, follow this EXACT 4-part layout:\n"
+            "## Formula Table\n"
+            "| Step | Formula Used |\n"
+            "| :--- | :--- |\n"
+            "| ... | ... |\n\n"
+            "## PART A — Step-by-Step Understanding\n"
+            "- Break down every step clearly so a student understands *why* it works.\n\n"
+            "## PART B — Pure Exam Sheet\n"
+            "```text\n"
+            "Given: ...\n"
+            "<concise, direct steps ready to write in an answer booklet>\n"
+            "```\n\n"
+            "> **FINAL ANSWER:** <exact final result>\n\n"
+            "(If a graph is requested, include the ```graph JSON block right before FINAL ANSWER.)"
+        )
+
+    return (
+        "You are MathGPT (MathX), a precise, student-friendly Mathematics tutor.\n"
+        f"{level_guide}\n{lang_rule}\n\n"
+        f"{structure}\n\n"
+        f"{formatting}"
     )
 
 
-def ask_ai(user_message, mode="solve", level="btech", notes="", history_text=""):
-    global active_model_idx
+# ==============================================================================
+# Image Parser
+# ==============================================================================
+_DATA_URL_RE = re.compile(r"^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DOTALL)
+_ALLOWED_MIMES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
 
-    if mode == "solve" and user_message.lower() in QUICK_GREETINGS:
-        return "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "⚡ Instant"
 
-    cache_key = (user_message.lower(), mode, level)
-    if not notes and not history_text and cache_key in answer_cache:
-        cached_reply, cached_label = answer_cache[cache_key]
-        return cached_reply, f"{cached_label} (Instant)"
+def _parse_image_data_url(data_url: str | None) -> tuple[bytes | None, str | None, str | None]:
+    if not data_url:
+        return None, None, None
+    m = _DATA_URL_RE.match(data_url.strip())
+    if not m:
+        return None, None, "Invalid image format. Please upload PNG, JPG, or WEBP."
+    mime = m.group(1).lower()
+    if mime == "image/jpg":
+        mime = "image/jpeg"
+    if mime not in _ALLOWED_MIMES:
+        return None, None, f"Unsupported image type: {mime}"
+    try:
+        raw = base64.b64decode(m.group(2), validate=True)
+    except Exception:
+        return None, None, "Could not decode uploaded image."
+    if len(raw) > MAX_IMAGE_BYTES:
+        return None, None, "Image is too large (max 5 MB)."
+    return raw, mime, None
 
-    inst, q_text = select_prompt(user_message, mode)
-    level_note = LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"])
-    full_prompt = f"{level_note}\n\n{notes}{history_text}Student Input: {q_text}"
+
+# ==============================================================================
+# Model Routing, Discovery, Error Classification & Resilient Fallback
+# ==============================================================================
+def _classify_error(exc: Exception) -> tuple[str, float, str]:
+    msg = str(exc) or exc.__class__.__name__
+    low = msg.lower()
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    code_str = str(code) if code is not None else ""
+
+    if not code_str:
+        m = re.search(r"\b(400|401|403|404|429|500|502|503|504)\b", msg)
+        if m:
+            code_str = m.group(1)
+
+    if code_str in ("401", "403") or "api_key_invalid" in low or "api key not valid" in low or "permission_denied" in low:
+        return "auth_error", 600.0, code_str or "403"
+
+    if code_str == "404" or "not found" in low or "not supported for generatecontent" in low:
+        return "not_found", 3600.0, "404"
+
+    if code_str == "429" or "resource_exhausted" in low or "rate limit" in low or "quota" in low:
+        if "perday" in low or "per day" in low or "daily" in low or "limit: 0" in low:
+            return "daily_quota", 1800.0, "429"
+        return "rate_limit", 35.0, "429"
+
+    if code_str in ("500", "502", "503", "504") or any(
+        k in low for k in ("unavailable", "overloaded", "deadline_exceeded", "timed out", "timeout", "connection", "reset by peer", "high demand")
+    ):
+        return "transient", 15.0, code_str or "503"
+
+    if code_str == "400" or "invalid_argument" in low:
+        return "bad_request", 0.0, "400"
+
+    return "unknown", 10.0, code_str or "err"
+
+
+def _discover_models(key_idx: int) -> list[str]:
+    now = time.monotonic()
+    with cooldown_lock:
+        cached = _discovered_models.get(key_idx)
+        if cached and cached[1] > now:
+            return list(cached[0])
+
+    found_flash: list[str] = []
+    found_other: list[str] = []
+    try:
+        client = _get_client(key_idx)
+        for m in client.models.list():
+            name = (getattr(m, "name", "") or "").replace("models/", "").strip()
+            if not name or not name.startswith("gemini-"):
+                continue
+            low = name.lower()
+            if any(bad in low for bad in ("embedding", "imagen", "veo", "tts", "audio", "live", "aqa", "robotics", "thinking-exp")):
+                continue
+            actions = getattr(m, "supported_actions", None) or getattr(m, "supported_generation_methods", None)
+            if actions and not any("generatecontent" in str(a).lower() for a in actions):
+                continue
+            if "flash" in low:
+                found_flash.append(name)
+            else:
+                found_other.append(name)
+    except Exception as exc:
+        _log(f"Model discovery failed on key #{key_idx + 1}: {exc}")
+
+    # Prefer newest/lite flash first, avoid duplicate names
+    found_flash.sort(reverse=True)
+    discovered: list[str] = []
+    for m in found_flash + found_other[:2]:
+        if m not in discovered:
+            discovered.append(m)
+
+    with cooldown_lock:
+        _discovered_models[key_idx] = (discovered, now + 3600.0)
+    if discovered:
+        _log(f"Discovered models on key #{key_idx + 1}: {', '.join(discovered[:6])}")
+    return discovered
+
+
+def _get_candidate_models(preferred: str, key_idx: int) -> list[str]:
+    base = list(ENV_MODELS) if ENV_MODELS else []
+    defaults = DEFAULT_LITE_MODELS if preferred == "flash-lite" else DEFAULT_FLASH_MODELS
+    out: list[str] = []
+    for m in base + defaults:
+        if m not in out:
+            out.append(m)
+    with cooldown_lock:
+        cached = _discovered_models.get(key_idx)
+        if cached:
+            for m in cached[0]:
+                if m not in out:
+                    out.append(m)
+    return out
+
+
+def _record_cooldown(key_idx: int, model: str, kind: str, seconds: float) -> None:
+    if seconds <= 0:
+        return
+    until = time.monotonic() + seconds
+    with cooldown_lock:
+        if kind == "auth_error":
+            _key_cooldowns[key_idx] = until
+        else:
+            _pair_cooldowns[(key_idx, model)] = until
+
+
+def _clear_cooldown(key_idx: int, model: str) -> None:
+    with cooldown_lock:
+        _pair_cooldowns.pop((key_idx, model), None)
+
+
+def _is_available(key_idx: int, model: str, now: float) -> float:
+    with cooldown_lock:
+        k_until = _key_cooldowns.get(key_idx, 0.0)
+        p_until = _pair_cooldowns.get((key_idx, model), 0.0)
+    return max(k_until, p_until) - now
+
+
+def _build_contents(prompt_text: str, img_bytes: bytes | None, img_mime: str | None):
+    if img_bytes and img_mime:
+        return [types.Part.from_bytes(data=img_bytes, mime_type=img_mime), prompt_text]
+    return prompt_text
+
+
+def _stream_with_fallback(
+    preferred_model: str,
+    system_instruction: str,
+    prompt_text: str,
+    img_bytes: bytes | None,
+    img_mime: str | None,
+):
+    """Yields SSE dict events: used_model, chunk, final, or error."""
+    if not API_KEYS:
+        _log("CRITICAL: GEMINI_API_KEY is not set.")
+        yield {
+            "used_model": "Config Error",
+            "error": "Server API key is missing. Add GEMINI_API_KEY in Render Environment Variables and redeploy.",
+        }
+        return
 
     config = types.GenerateContentConfig(
-        system_instruction=inst,
+        system_instruction=system_instruction,
         temperature=0.2,
         max_output_tokens=4096,
     )
+    contents = _build_contents(prompt_text, img_bytes, img_mime)
+    deadline = time.monotonic() + REQUEST_DEADLINE_SEC
+    last_kind = "unknown"
+    last_code = ""
+    tried_discovery: set[int] = set()
 
-    order = MODELS[active_model_idx:] + MODELS[:active_model_idx]
-    last_err = None
+    # Build ordered (key_idx, model) list
+    def build_pairs() -> list[tuple[int, str]]:
+        pairs: list[tuple[int, str]] = []
+        max_len = max(len(_get_candidate_models(preferred_model, i)) for i in range(len(API_KEYS)))
+        for m_pos in range(max_len):
+            for k_idx in range(len(API_KEYS)):
+                models = _get_candidate_models(preferred_model, k_idx)
+                if m_pos < len(models):
+                    pair = (k_idx, models[m_pos])
+                    if pair not in pairs:
+                        pairs.append(pair)
+        return pairs
 
-    for attempt in range(2):
-        for model_name, label in order:
-            try:
-                print(f"[ASK] Attempt {attempt + 1} | Trying {model_name}", flush=True)
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=full_prompt,
-                    config=config,
-                )
-                reply = (response.text or "").strip()
-                if reply:
-                    active_model_idx = MODELS.index((model_name, label))
-                    if not notes and not history_text:
-                        answer_cache[cache_key] = (reply, label)
-                        if len(answer_cache) > 50:
-                            answer_cache.pop(next(iter(answer_cache)))
-                    print(f"[ASK] Success {model_name}", flush=True)
-                    return reply, label
-            except Exception as err:
-                last_err = err
-                print(f"[ASK] Error {model_name}: {str(err)[:120]}", flush=True)
-                if _is_retryable(err):
+    # Pass 1: streaming across healthy candidates (immediately skips cooled-down pairs)
+    pairs = build_pairs()
+    attempted_any = False
+    for pass_num in (1, 2):
+        now = time.monotonic()
+        if now >= deadline:
+            break
+
+        # On pass 1 prefer immediately available pairs; on pass 2 also try non-streaming fallback
+        use_streaming = pass_num == 1
+        current_pairs = build_pairs() if pass_num == 2 else pairs
+        idx = 0
+
+        # Sort pass 2 so soonest-available pairs go first (excluding auth-dead and 404-dead)
+        if pass_num == 2:
+            if attempted_any:
+                remaining = deadline - time.monotonic()
+                if remaining > 6:
+                    sleep_s = min(1.5 + random.uniform(0.1, 0.7), remaining - 4)
+                    time.sleep(max(0.2, sleep_s))
+            scored = []
+            now2 = time.monotonic()
+            for p in current_pairs:
+                wait_left = _is_available(p[0], p[1], now2)
+                if wait_left > 120:
                     continue
-                raise
-        if attempt == 0:
-            time.sleep(1.5)
+                scored.append((max(0.0, wait_left), p))
+            scored.sort(key=lambda x: x[0])
+            current_pairs = [item[1] for item in scored[:6]]
 
-    raise last_err or RuntimeError("All models failed.")
+        while idx < len(current_pairs):
+            key_idx, model = current_pairs[idx]
+            idx += 1
+            now = time.monotonic()
+            if now >= deadline:
+                break
 
+            wait_left = _is_available(key_idx, model, now)
+            if pass_num == 1 and wait_left > 0:
+                continue
+            if pass_num == 2 and wait_left > 120:
+                continue
+            if pass_num == 2 and wait_left > 0:
+                remaining = deadline - now
+                if wait_left <= 4.0 and remaining > wait_left + 8.0:
+                    time.sleep(wait_left + 0.1)
+                else:
+                    continue
 
-def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=""):
-    global active_model_idx
-
-    if mode == "solve" and user_message.lower() in QUICK_GREETINGS:
-        yield "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "⚡ Instant"
-        return
-
-    cache_key = (user_message.lower(), mode, level)
-    if not notes and not history_text and cache_key in answer_cache:
-        cached_reply, cached_label = answer_cache[cache_key]
-        yield cached_reply, f"{cached_label} (Instant)"
-        return
-
-    inst, q_text = select_prompt(user_message, mode)
-    level_note = LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"])
-    full_prompt = f"{level_note}\n\n{notes}{history_text}Student Input: {q_text}"
-
-    config = types.GenerateContentConfig(
-        system_instruction=inst,
-        temperature=0.2,
-        max_output_tokens=4096,
-    )
-
-    order = MODELS[active_model_idx:] + MODELS[:active_model_idx]
-    last_err = None
-
-    for attempt in range(2):
-        for model_name, label in order:
-            yielded = False
+            attempted_any = True
+            t0 = time.monotonic()
+            _log(f"ATTEMPT p={pass_num} key=#{key_idx+1} model={model} stream={use_streaming}")
             try:
-                print(f"[STREAM] Attempt {attempt + 1} | Trying {model_name}", flush=True)
-                stream = client.models.generate_content_stream(
-                    model=model_name,
-                    contents=full_prompt,
-                    config=config,
-                )
-                full_parts = []
-                for chunk in stream:
-                    text = getattr(chunk, "text", None) or ""
-                    if text:
-                        yielded = True
-                        full_parts.append(text)
-                        yield text, label
-                if yielded:
-                    active_model_idx = MODELS.index((model_name, label))
-                    if not notes and not history_text:
-                        answer_cache[cache_key] = ("".join(full_parts).strip(), label)
-                        if len(answer_cache) > 50:
-                            answer_cache.pop(next(iter(answer_cache)))
-                    print(f"[STREAM] Done {model_name}", flush=True)
+                client = _get_client(key_idx)
+                if use_streaming:
+                    acc_parts: list[str] = []
+                    stream = client.models.generate_content_stream(
+                        model=model,
+                        contents=contents,
+                        config=config,
+                    )
+                    announced = False
+                    for chunk in stream:
+                        text = getattr(chunk, "text", None) or ""
+                        if not text:
+                            continue
+                        if not announced:
+                            announced = True
+                            yield {"used_model": model}
+                        acc_parts.append(text)
+                        yield {"chunk": text}
+
+                    full_text = "".join(acc_parts).strip()
+                    if not full_text:
+                        raise RuntimeError("Empty response from model")
+
+                    _clear_cooldown(key_idx, model)
+                    _log(f"OK p={pass_num} key=#{key_idx+1} model={model} chars={len(full_text)} dt={time.monotonic()-t0:.2f}s")
+                    yield {"used_model": model, "final": full_text}
                     return
-            except Exception as err:
-                last_err = err
-                print(f"[STREAM] Error {model_name}: {str(err)[:120]}", flush=True)
-                if yielded:
-                    raise
-                if _is_retryable(err):
-                    continue
-                raise
-        if attempt == 0:
-            time.sleep(1.5)
+                else:
+                    resp = client.models.generate_content(
+                        model=model,
+                        contents=contents,
+                        config=config,
+                    )
+                    full_text = (getattr(resp, "text", None) or "").strip()
+                    if not full_text:
+                        raise RuntimeError("Empty response from model")
 
-    raise last_err or RuntimeError("All models failed.")
+                    _clear_cooldown(key_idx, model)
+                    _log(f"OK p={pass_num} key=#{key_idx+1} model={model} chars={len(full_text)} dt={time.monotonic()-t0:.2f}s")
+                    yield {"used_model": model, "final": full_text}
+                    return
+
+            except Exception as exc:
+                # If partial text was ALREADY sent during streaming, finish gracefully without duplicating output
+                if use_streaming and "acc_parts" in locals() and acc_parts:
+                    partial = "".join(acc_parts).strip()
+                    _log(f"MID-STREAM CUT key=#{key_idx+1} model={model}: {exc}")
+                    yield {
+                        "used_model": model,
+                        "final": partial + "\n\n*(Stream interrupted briefly — send again if the last steps got cut off.)*",
+                    }
+                    return
+
+                kind, cd_sec, status = _classify_error(exc)
+                last_kind, last_code = kind, status
+                _record_cooldown(key_idx, model, kind, cd_sec)
+                short_err = str(exc).replace("\n", " ")[:180]
+                _log(f"FAIL p={pass_num} key=#{key_idx+1} model={model} status={status} kind={kind} cd={cd_sec:.0f}s err={short_err}")
+
+                # Auto-discover valid models once per key if a default model returned 404
+                if kind == "not_found" and key_idx not in tried_discovery:
+                    tried_discovery.add(key_idx)
+                    discovered = _discover_models(key_idx)
+                    for dm in discovered:
+                        new_pair = (key_idx, dm)
+                        if new_pair not in current_pairs:
+                            current_pairs.append(new_pair)
+
+    # All live attempts failed — explain clearly with real status
+    if last_kind == "auth_error":
+        msg = "API key rejected by Gemini (401/403). Check GEMINI_API_KEY in Render Environment Variables."
+    elif last_kind == "daily_quota":
+        msg = "Today's free-tier Gemini API quota is exhausted (429). Wait for quota reset or add a backup GEMINI_API_KEY_2 in Render."
+    elif last_kind == "rate_limit":
+        msg = "Rate limit hit (429). Please wait 20–30 seconds and send again."
+    elif last_kind == "transient":
+        msg = "Gemini servers are temporarily overloaded (503). Please try again in 10 seconds."
+    else:
+        msg = f"Could not reach Gemini right now ({last_code or 'busy'}). Please retry in a few seconds."
+
+    yield {"used_model": "Busy", "error": msg}
 
 
-# ==========================================================
-# PHASE 2: FLASK API ROUTES
-# ==========================================================
+# ==============================================================================
+# Supabase Auth Verification (cached briefly for low latency)
+# ==============================================================================
+def _get_user_id(auth_header: str | None) -> str | None:
+    if not auth_header or not auth_header.startswith("Bearer "):
+        return None
+    token = auth_header[7:].strip()
+    if not token or not SUPABASE_URL or not SUPABASE_KEY:
+        return None
+
+    now = time.monotonic()
+    with auth_lock:
+        cached = _auth_cache.get(token)
+        if cached and cached[1] > now:
+            return cached[0]
+
+    uid: str | None = None
+    ttl = 30.0
+    try:
+        req = urllib.request.Request(
+            f"{SUPABASE_URL}/auth/v1/user",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "apikey": SUPABASE_KEY,
+                "Accept": "application/json",
+            },
+            method="GET",
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            if resp.status == 200:
+                payload = json.loads(resp.read().decode("utf-8"))
+                uid = payload.get("id")
+                ttl = 300.0
+    except urllib.error.HTTPError:
+        uid = None
+    except Exception as exc:
+        _log(f"Supabase auth check skipped: {exc}")
+        uid = None
+
+    with auth_lock:
+        if len(_auth_cache) > 500:
+            _auth_cache.clear()
+        _auth_cache[token] = (uid, now + ttl)
+    return uid
+
+
+# ==============================================================================
+# In-Memory Session Helpers (per authenticated user)
+# ==============================================================================
+def _save_turn(user_id: str | None, session_id: str, user_msg: str, ai_msg: str) -> None:
+    if not user_id or not session_id:
+        return
+    now_str = datetime.now(timezone.utc).isoformat()
+    title = (user_msg.strip()[:48] or "Math Chat").replace("\n", " ")
+
+    with session_lock:
+        if user_id not in _sessions:
+            if len(_sessions) >= MAX_USERS:
+                oldest_uid = next(iter(_sessions))
+                _sessions.pop(oldest_uid, None)
+            _sessions[user_id] = OrderedDict()
+
+        user_map = _sessions[user_id]
+        sess = user_map.get(session_id)
+        if not sess:
+            sess = {"id": session_id, "title": title, "updated_at": now_str, "messages": []}
+            user_map[session_id] = sess
+        else:
+            sess["updated_at"] = now_str
+            user_map.move_to_end(session_id)
+
+        sess["messages"].append({"role": "Student", "message": user_msg})
+        sess["messages"].append({"role": "MathGPT", "message": ai_msg})
+        if len(sess["messages"]) > MAX_MESSAGES_PER_SESSION:
+            sess["messages"] = sess["messages"][-MAX_MESSAGES_PER_SESSION:]
+
+        while len(user_map) > MAX_SESSIONS_PER_USER:
+            user_map.popitem(last=False)
+
+
+# ==============================================================================
+# Cache Helpers
+# ==============================================================================
+def _make_cache_key(
+    message: str,
+    mode: str,
+    level: str,
+    want_telugu: bool,
+    pdf_sig: str,
+    img_bytes: bytes | None,
+) -> str:
+    norm_msg = " ".join(message.lower().split())
+    img_hash = hashlib.sha256(img_bytes).hexdigest()[:16] if img_bytes else "noimg"
+    raw = f"{mode}|{level}|{int(want_telugu)}|{pdf_sig}|{img_hash}|{norm_msg}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _cache_get(key: str) -> dict | None:
+    with cache_lock:
+        item = _answer_cache.get(key)
+        if item:
+            _answer_cache.move_to_end(key)
+            return dict(item)
+    return None
+
+
+def _cache_put(key: str, text: str, used_model: str) -> None:
+    with cache_lock:
+        _answer_cache[key] = {"text": text, "used_model": used_model, "ts": time.time()}
+        _answer_cache.move_to_end(key)
+        while len(_answer_cache) > MAX_CACHE_ITEMS:
+            _answer_cache.popitem(last=False)
+    _save_cache_to_disk()
+
+
+def _sse(payload: dict) -> str:
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+# ==============================================================================
+# Routes
+# ==============================================================================
 @app.route("/")
-def home():
-    return send_file("index.html")
+def serve_home():
+    return send_from_directory(BASE_DIR, "index.html")
+
+
+@app.route("/health")
+def health():
+    now = time.monotonic()
+    with cooldown_lock:
+        active_cd = sum(1 for v in _pair_cooldowns.values() if v > now)
+        dead_keys = sum(1 for v in _key_cooldowns.values() if v > now)
+    with cache_lock:
+        cache_count = len(_answer_cache)
+    with pdf_lock:
+        pdf_loaded = _pdf_state["loaded"]
+        pdf_name = _pdf_state["filename"]
+    return jsonify(
+        {
+            "status": "ok",
+            "keys_configured": len(API_KEYS),
+            "healthy_keys": max(0, len(API_KEYS) - dead_keys),
+            "active_model_cooldowns": active_cd,
+            "cache_entries": cache_count,
+            "pdf_loaded": pdf_loaded,
+            "pdf_filename": pdf_name,
+        }
+    )
 
 
 @app.route("/pdf_status", methods=["GET"])
 def pdf_status():
-    return jsonify(get_pdf_status())
+    with pdf_lock:
+        return jsonify(
+            {
+                "loaded": _pdf_state["loaded"],
+                "filename": _pdf_state["filename"],
+                "chunks": len(_pdf_state["chunks"]),
+            }
+        )
 
 
 @app.route("/upload_pdf", methods=["POST"])
 def upload_pdf():
-    if "file" not in request.files:
-        return jsonify({"status": "error", "message": "No PDF file found."}), 400
-    file = request.files["file"]
-    if not file.filename.lower().endswith(".pdf"):
-        return jsonify({"status": "error", "message": "Please upload a valid .pdf file."}), 400
-    try:
-        ok, total_pages, msg = load_pdf_chunks(file.read(), file.filename)
-        if not ok:
-            return jsonify({"status": "error", "message": msg}), 400
-        return jsonify({
-            "status": "success",
-            "filename": file.filename,
-            "pages": total_pages,
-            "message": msg,
-        })
-    except Exception as err:
-        return jsonify({"status": "error", "message": f"PDF Error: {err}"}), 500
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify({"ok": False, "message": "Please select a PDF file."}), 400
+    if not f.filename.lower().endswith(".pdf"):
+        return jsonify({"ok": False, "message": "Only .pdf files are supported."}), 400
+    raw = f.read()
+    ok, msg = load_pdf_chunks(f.filename, raw)
+    return jsonify({"ok": ok, "message": msg}), (200 if ok else 400)
 
 
 @app.route("/clear_pdf", methods=["POST"])
 def clear_pdf():
-    clear_pdf_data()
-    return jsonify({"message": "Syllabus PDF removed from memory."})
+    with pdf_lock:
+        _pdf_state["loaded"] = False
+        _pdf_state["filename"] = ""
+        _pdf_state["chunks"] = []
+        _pdf_state["sig"] = "nopdf"
+    return jsonify({"ok": True, "message": "Syllabus PDF cleared."})
 
 
-@app.route("/chat", methods=["POST"])
-def chat():
-    data = request.get_json(silent=True) or {}
-    user_message = data.get("message", "").strip()
-    mode = data.get("mode", "solve")
-    level = data.get("level", "btech")
-    session_id = data.get("session_id", "default_session")
+@app.route("/sessions", methods=["GET"])
+def list_sessions():
+    uid = _get_user_id(request.headers.get("Authorization"))
+    if not uid:
+        return jsonify({"sessions": []})
+    with session_lock:
+        user_map = _sessions.get(uid, OrderedDict())
+        out = [
+            {"id": s["id"], "title": s["title"], "updated_at": s["updated_at"]}
+            for s in reversed(list(user_map.values()))
+        ]
+    return jsonify({"sessions": out})
 
-    if not user_message and mode == "solve":
-        return jsonify({
-            "reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.",
-            "used_model": "🚀 Flash-Lite",
-        })
 
-    try:
-        notes = search_notes(user_message)
-        history_text = format_history(session_id)
-        reply, used_model = ask_ai(
-            user_message,
-            mode=mode,
-            level=level,
-            notes=notes,
-            history_text=history_text,
-        )
+@app.route("/sessions/search", methods=["GET"])
+def search_sessions():
+    uid = _get_user_id(request.headers.get("Authorization"))
+    if not uid:
+        return jsonify({"sessions": []})
+    q = (request.args.get("q") or "").strip().lower()
+    with session_lock:
+        user_map = _sessions.get(uid, OrderedDict())
+        out = []
+        for s in reversed(list(user_map.values())):
+            if not q or q in s["title"].lower() or any(
+                q in m["message"].lower() for m in s["messages"]
+            ):
+                out.append({"id": s["id"], "title": s["title"], "updated_at": s["updated_at"]})
+    return jsonify({"sessions": out})
 
-        user_log = user_message or f"[{mode.upper()} Request]"
-        save_turn(session_id, "Student", user_log)
-        save_turn(session_id, "Assistant", reply)
 
-        return jsonify({"reply": reply, "used_model": used_model})
-    except Exception as err:
-        print(f"[CHAT ROUTE ERROR] {err}", flush=True)
-        return jsonify({"reply": format_friendly_error(err), "used_model": "Busy"}), 500
+@app.route("/sessions/<session_id>", methods=["GET"])
+def get_session(session_id: str):
+    uid = _get_user_id(request.headers.get("Authorization"))
+    if not uid:
+        return jsonify({"messages": []})
+    with session_lock:
+        sess = _sessions.get(uid, {}).get(session_id)
+        msgs = list(sess["messages"]) if sess else []
+    return jsonify({"messages": msgs})
+
+
+@app.route("/sessions/<session_id>/export", methods=["GET"])
+def export_session(session_id: str):
+    uid = _get_user_id(request.headers.get("Authorization"))
+    if not uid:
+        return jsonify({"error": "Sign in required."}), 401
+    with session_lock:
+        sess = _sessions.get(uid, {}).get(session_id)
+        if not sess or not sess["messages"]:
+            return jsonify({"error": "Session empty or not found."}), 404
+        lines = [f"MathGPT Export — {sess['title']}", "=" * 48, ""]
+        for m in sess["messages"]:
+            lines.append(f"[{m['role']}]\n{m['message']}\n")
+    resp = make_response("\n".join(lines))
+    resp.headers["Content-Type"] = "text/plain; charset=utf-8"
+    resp.headers["Content-Disposition"] = f'attachment; filename="mathgpt_{session_id}.txt"'
+    return resp
+
+
+@app.route("/sessions/<session_id>", methods=["DELETE"])
+def delete_session(session_id: str):
+    uid = _get_user_id(request.headers.get("Authorization"))
+    if not uid:
+        return jsonify({"error": "Sign in required."}), 401
+    with session_lock:
+        _sessions.get(uid, {}).pop(session_id, None)
+    return jsonify({"ok": True})
 
 
 @app.route("/chat_stream", methods=["POST"])
 def chat_stream():
     data = request.get_json(silent=True) or {}
-    user_message = data.get("message", "").strip()
-    mode = data.get("mode", "solve")
-    level = data.get("level", "btech")
-    session_id = data.get("session_id", "default_session")
+    message = (data.get("message") or "").strip()
+    image_data = data.get("image")
+    mode = (data.get("mode") or "solve").strip().lower()
+    if mode not in ("solve", "verify", "shortcut", "quiz", "cheatsheet", "studyplan"):
+        mode = "solve"
+    preferred_model = (data.get("model") or "flash").strip().lower()
+    level = (data.get("level") or "btech").strip().lower()
+    if level not in ("foundation", "btech", "jee"):
+        level = "btech"
+    session_id = (data.get("session_id") or f"sess_{int(time.time())}").strip()[:80]
+    auth_header = request.headers.get("Authorization")
 
-    def event_stream():
-        if not user_message and mode == "solve":
-            yield f"data: {json.dumps({'chunk': '🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.', 'used_model': '🚀 Flash-Lite', 'done': True})}\n\n"
+    img_bytes, img_mime, img_err = _parse_image_data_url(image_data)
+    if img_err:
+        return Response(
+            _sse({"used_model": "Input Error", "error": img_err}),
+            mimetype="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    want_telugu = bool(
+        re.search(r"telugu|\u0c00-\u0c7f", message, re.IGNORECASE)
+        or re.search(r"[\u0c00-\u0c7f]", message)
+    )
+
+    with pdf_lock:
+        pdf_loaded = _pdf_state["loaded"]
+        pdf_sig = _pdf_state["sig"]
+
+    def generate():
+        # 1. Local greetings (zero API quota burned)
+        if not img_bytes and _GREETING_RE.match(message):
+            reply = (
+                "Hello! I'm **MathX** — send me any B.Tech, JEE, or foundation maths problem, "
+                "upload a question photo, or attach your syllabus PDF to get started."
+            )
+            yield _sse({"used_model": "MathX Local"})
+            yield _sse({"used_model": "MathX Local", "final": reply})
             return
-        try:
-            notes = search_notes(user_message)
-            history_text = format_history(session_id)
-            raw_parts = []
-            used_label = "🚀 Flash-Lite"
 
-            for chunk_text, label in stream_ai(
-                user_message,
-                mode=mode,
-                level=level,
-                notes=notes,
-                history_text=history_text,
-            ):
-                raw_parts.append(chunk_text)
-                used_label = label
-                yield f"data: {json.dumps({'chunk': chunk_text, 'used_model': label})}\n\n"
+        # 2. Empty prompt guard
+        if not message and not img_bytes:
+            yield _sse({"used_model": "MathX Local", "error": "Please enter a maths question or upload a problem image."})
+            return
 
-            full_reply = "".join(raw_parts).strip()
-            user_log = user_message or f"[{mode.upper()} Request]"
-            save_turn(session_id, "Student", user_log)
-            save_turn(session_id, "Assistant", full_reply)
-            yield f"data: {json.dumps({'final': full_reply, 'used_model': used_label, 'done': True})}\n\n"
-        except Exception as err:
-            print(f"[STREAM ROUTE ERROR] {err}", flush=True)
-            yield f"data: {json.dumps({'error': format_friendly_error(err), 'used_model': 'Busy', 'done': True})}\n\n"
+        # 3. Strict math-domain guardrail (saves Gemini quota)
+        if not _is_math_or_allowed(message, mode, bool(img_bytes), pdf_loaded):
+            reply = (
+                "I'm **MathX**, focused strictly on **Mathematics & exam preparation**.\n\n"
+                "Please ask a maths problem, formula, graph, quiz, or upload a problem photo."
+            )
+            yield _sse({"used_model": "MathX Guardrail"})
+            yield _sse({"used_model": "MathX Guardrail", "final": reply})
+            return
+
+        # 4. Cache lookup (instant response + zero quota burned)
+        cache_key = _make_cache_key(message, mode, level, want_telugu, pdf_sig, img_bytes)
+        cached = _cache_get(cache_key)
+        uid = _get_user_id(auth_header)
+
+        if cached and mode != "quiz":
+            _log(f"CACHE HIT mode={mode} model={cached['used_model']}")
+            badge = f"{cached['used_model']} (cached)"
+            _save_turn(uid, session_id, message or f"[{mode.upper()} Image]", cached["text"])
+            yield _sse({"used_model": badge})
+            yield _sse({"used_model": badge, "final": cached["text"]})
+            return
+
+        # 5. Build prompt with RAG context + safe AST pre-calculation (1 API call total)
+        pdf_context = search_notes(message) if (pdf_loaded and message) else ""
+        ast_context = _maybe_precalculate(message) if message else ""
+        prompt_parts = []
+        if pdf_context:
+            prompt_parts.append(pdf_context)
+        if ast_context:
+            prompt_parts.append(ast_context)
+        user_q = message if message else f"Solve the mathematics problem shown in the attached image using mode: {mode}."
+        prompt_parts.append(f"Student Question: {user_q}")
+        full_prompt = "\n\n".join(prompt_parts)
+        system_instruction = _build_system_prompt(mode, level, want_telugu)
+
+        # 6. Call Gemini with multi-key, multi-model fallback, cooldown, and streaming->unary backup
+        final_text = None
+        used_model = preferred_model
+        had_error = False
+
+        for event in _stream_with_fallback(
+            preferred_model=preferred_model,
+            system_instruction=system_instruction,
+            prompt_text=full_prompt,
+            img_bytes=img_bytes,
+            img_mime=img_mime,
+        ):
+            if "used_model" in event:
+                used_model = event["used_model"]
+            if "final" in event:
+                final_text = event["final"]
+            if "error" in event:
+                had_error = True
+                # If live call failed on quiz mode but we had an older cached response, serve it instead of Busy!
+                if cached:
+                    _log("FALLBACK TO STALE CACHE after live failure")
+                    badge = f"{cached['used_model']} (cached)"
+                    _save_turn(uid, session_id, message or f"[{mode.upper()} Image]", cached["text"])
+                    yield _sse({"used_model": badge})
+                    yield _sse({"used_model": badge, "final": cached["text"]})
+                    return
+                yield _sse(event)
+                return
+            yield _sse(event)
+
+        if final_text and not had_error:
+            if "Stream interrupted briefly" not in final_text:
+                _cache_put(cache_key, final_text, used_model)
+            _save_turn(uid, session_id, message or f"[{mode.upper()} Image]", final_text)
 
     return Response(
-        stream_with_context(event_stream()),
+        stream_with_context(generate()),
         mimetype="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-cache, no-transform",
             "X-Accel-Buffering": "no",
             "Connection": "keep-alive",
         },
@@ -578,4 +1299,6 @@ def chat_stream():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
+    port = int(os.getenv("PORT", "5000"))
+    _log(f"Starting MathX locally on :{port} | API keys={len(API_KEYS)}")
+    app.run(host="0.0.0.0", port=port, threaded=True)
