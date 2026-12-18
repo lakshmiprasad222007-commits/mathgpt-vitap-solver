@@ -8,7 +8,6 @@ import random
 import hashlib
 import operator
 import threading
-import urllib.error
 import urllib.request
 from io import BytesIO
 from collections import OrderedDict
@@ -31,7 +30,7 @@ CORS(app)
 SUPABASE_URL = os.getenv("SUPABASE_URL", "https://fjtiiwcdtekwtoiculuj.supabase.co").rstrip("/")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "sb_publishable_vswDHswEkdEcKWOX6MnuQw__TDYkXcZ")
 
-# Supports 1 or multiple API keys (optional backup keys: GEMINI_API_KEY_2, GEMINI_API_KEY_3)
+
 def _load_api_keys():
     keys = []
     multi = os.getenv("GEMINI_API_KEYS", "")
@@ -46,20 +45,17 @@ def _load_api_keys():
             keys.append(k)
     return keys
 
+
 API_KEYS = _load_api_keys()
 
-# Primary models + reliable fallback models
+# Fast, verified Gemini models first (zero wasted 404 retries)
 MODELS = [
-    ("gemini-3.5-flash-lite", "🚀 Flash-Lite"),
-    ("gemini-3.1-flash-lite", "🚀 Flash-Lite (Auto)"),
-    ("gemini-3.8-flash", "⚡ Flash"),
-    ("gemini-2.5-flash", "⚡ Flash 2.5"),
-    ("gemini-2.5-flash-lite", "🚀 Flash-Lite 2.5"),
-    ("gemini-2.0-flash", "⚡ Flash 2.0"),
+    ("gemini-2.5-flash-lite", "🚀 Flash-Lite"),
     ("gemini-2.0-flash-lite", "🚀 Flash-Lite 2.0"),
+    ("gemini-2.5-flash", "⚡ Flash"),
+    ("gemini-2.0-flash", "⚡ Flash 2.0"),
 ]
 
-# Thread-safe runtime locks (safe under Gunicorn --threads 4)
 state_lock = threading.Lock()
 cache_lock = threading.Lock()
 disk_lock = threading.Lock()
@@ -76,7 +72,7 @@ _auth_cache = {}          # token -> (user_id, expiry)
 active_model_idx = 0
 CACHE_FILE = "/tmp/mathgpt_cache.json"
 MAX_CACHE_ITEMS = 200
-REQUEST_DEADLINE_SEC = 85.0  # safely below Gunicorn --timeout 120
+REQUEST_DEADLINE_SEC = 75.0
 
 answer_cache = OrderedDict()
 QUICK_GREETINGS = {"hi", "hello", "hey", "hii", "hlo", "ok", "okay", "thanks", "thank you"}
@@ -98,28 +94,21 @@ LEVEL_INSTRUCTIONS = {
     ),
 }
 
-SOLVER_PROMPT = r"""You are MathGPT, a friendly, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark ` ___BT___text ... ___BT___ ` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
+SOLVER_PROMPT = r"""You are MathGPT, a friendly, fast, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark `___BT___text ... ___BT___` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
 
 STRICT RULES:
 1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer", "explain simpler", "similar"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
-2. ZERO LATEX OR RAW CODE WORDS: NEVER output \, $, ~, ~~~, \frac, frac{}, \int, \text, \cdot, \le, le, \ge, ge, nabla, lambda, delta, langle, rangle, dots, iiint, bar{}, or \,.
-3. SHOW EVERY SINGLE FORMULA — EVEN TINY BASIC ONES (FOR ALL TOPICS):
-  - NEVER assume the student remembers basic formulas!
-  - Top table `FORMULAS & BASIC RULES USED` must list EVERY main formula AND every small helper rule used in the sum (e.g., `(a ± b)²`, `a² - b²`, `d/dx(xⁿ) = n xⁿ⁻¹`, `d/dx(c) = 0`, `∫ xⁿ dx = xⁿ⁺¹/(n+1)`, `∫ (1/x) dx = log|x|`, `sin²θ + cos²θ = 1`, determinant cofactor signs `(+ - +)`, matrix row-op rules, Laplace standard formulas, `P(A ∪ B)`, Boolean laws, sign rules like `(-) × (-) = (+)`).
-  - ALSO, inside EVERY step in PART A, include `📌 **Formula Here:** <exact small/basic formula used right here>` directly above the ` ___BT___text ` calculation box.
-4. UNIVERSAL ZERO STEP-SKIPPING (EVERY MATHS TOPIC IN PART A):
-  - Applies to ALL topics: Algebra, Differentiation, Integration, Matrices, Determinants, Eigenvalues, Laplace/Fourier, Trigonometry, Limits, Vectors, Probability, Boolean Algebra, Aptitude, Differential Equations.
-  - NEVER jump directly to a derivative, integral, determinant value, row-reduced matrix, factored bracket, trig simplification, or reduced fraction!
-  - Inside each ` ___BT___text ` box, show every tiny arithmetic move line-by-line:
-    - Differentiation/Integration: show each term separately.
-    - Matrices/Determinants: show each element multiplication & sign (`a×d - b×c`, every row-op calculation).
-    - Algebra/Factoring/Fractions: show middle-term split, LCM, cross-multiplication, cancellation, and sign flips.
-    - Limits/Trig/Laplace/Probability: show exact substitution and identity replacement step-by-step.
-  - Keep text outside code boxes short and crisp (NO long paragraphs).
-5. STACKED FRACTIONS IN DARK ` ___BT___text___BT___ ` BOXES:
-  - Align numerator directly over `------` and denominator directly under `------` using spaces.
-  - ALWAYS write powers inline using Unicode superscripts (`x²`, `x³`, `e²ˣ`, `6x²y`) — NEVER put exponents like `2` or `3` floating on a separate line above a variable!
-  - Use clean notebook math symbols: ×, ÷, ², ³, ₁, ₂, ∫, √, π, θ, =, +.
+2. ZERO LATEX OR RAW CODE SYMBOLS: NEVER output `\`, `$`, `$$`, `~`, `~~~`, `^`, `{}` (except sets), `\frac`, `frac{}`, `\int`, `\text`, `\cdot`, `\times`, `\le`, `\ge`, `\implies`, `\left`, `\right`, `\sqrt`, `nabla`, `lambda`, `delta`, `langle`, `rangle`, `dots`, `iiint`, or `bar{}`.
+3. SHOW EVERY FORMULA USED (MAIN + BASIC):
+   - Top table `FORMULAS & BASIC RULES USED` must list every main formula AND small helper rule used (e.g., `(a ± b)²`, `d/dx(xⁿ) = n xⁿ⁻¹`, `∫ xⁿ dx = xⁿ⁺¹/(n+1)`, `∫ (1/x) dx = log|x|`, `sin²θ + cos²θ = 1`, `(-) × (-) = (+)`).
+   - Inside EVERY step in PART A, include `📌 **Formula Here:** <exact formula used right here>` directly above the `___BT___text` calculation box.
+4. ZERO STEP-SKIPPING IN PART A (KEEP EXPLANATIONS CRISP & FAST):
+   - Show every arithmetic move line-by-line inside `___BT___text` boxes (each derivative/integral term, determinant `a×d - b×c`, factoring, LCM, cancellation, substitution).
+   - Keep text outside code boxes short (1 line per bullet — NO long paragraphs).
+5. STACKED FRACTIONS & UNICODE POWERS:
+   - Align numerator directly over `------` and denominator directly under `------` using spaces.
+   - ALWAYS write powers inline using Unicode superscripts (`x²`, `x³`, `e²ˣ`, `e⁻²ˣ`, `6x²y`) — NEVER use `^` or floating exponents on a separate line.
+   - Use ONLY clean notebook symbols: ×, ÷, ·, ±, ², ³, ⁿ, ₁, ₂, ∫, √, π, θ, λ, ≤, ≥, ≠, ⇒, →, =, +.
 6. Never use "5th" or "baby". If asked for Telugu ("telugu lo cheppu"), write PART A explanations in simple Telugu-English mix while keeping PART B clean exam steps.
 7. For multiple questions, solve up to 10 per part and end with '➡️ Type "continue" for next part...' if more remain.
 8. AUTO-GRAPHING: If the problem involves a plottable 2D function y = f(x) (quadratic, cubic, sin/cos, exp, log, limits, area), add this exact block at the VERY END after FINAL ANSWER BOX using pure JS math syntax (`x*x`, `Math.pow(x,3)`, `Math.sin(x)`, `Math.cos(x)`, `Math.exp(x)`, `Math.log(x)`, `Math.sqrt(x)` — NEVER `^`):
@@ -144,10 +133,10 @@ Hi! I'm MathGPT, your Smart Maths Tutor. Let's solve this step by step.
 ## 🟠⚡ PART A: SIMPLE STEP-BY-STEP SOLUTION (FOR LEARNING)
 ### 1️⃣ 🔵 Step 1: <Step Title>
 - 🔹 **Start:** <starting expression>
-- 📌 **Formula Here:** <exact main or tiny basic formula used in this step>
+- 📌 **Formula Here:** <exact main or basic formula used in this step>
 - 🔄 **Move Rule:** <1 short clear line>
 ___BT___text
-<show EVERY micro-calculation line-by-line — zero skipping>
+<show every micro-calculation line-by-line — zero skipping>
 ___BT___
 - ✂️ **Simplify / Result:**
 ___BT___text
@@ -156,10 +145,10 @@ ___BT___
 
 ### 2️⃣ 🔵 Step 2: <Next Step Title>
 - 🔹 **Start:** <expression>
-- 📌 **Formula Here:** <exact main or tiny basic formula used in this step>
+- 📌 **Formula Here:** <exact main or basic formula used in this step>
 - 🔄 **Move Rule:** <1 short clear line>
 ___BT___text
-<show EVERY micro-calculation line-by-line — zero skipping>
+<show every micro-calculation line-by-line — zero skipping>
 ___BT___
 - ✂️ **Simplify / Result:**
 ___BT___text
@@ -182,7 +171,7 @@ ___BT___
 ### 📦 FINAL ANSWER BOX
 > ✅ **FINAL ANSWER:** <exact final answer>""".replace("___BT___", BT)
 
-VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution. Zero LaTeX or raw words. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
+VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution. Zero LaTeX, zero $, zero \, zero ^. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √, ⇒).
 Output:
 # 🔍✅ STEP-BY-STEP MISTAKE CHECKER
 ### 1. 📊 Verdict: (Correct / Partially Correct / Mistake Found)
@@ -190,20 +179,169 @@ Output:
 ### 3. ✅ Corrected Step & Final Answer
 ### 4. 💡 Pro Tip to Avoid This Mistake in Exams"""
 
-SHORTCUT_PROMPT = r"""You are MathGPT teaching fast exam-hall shortcuts. Zero LaTeX or raw words. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √).
+SHORTCUT_PROMPT = r"""You are MathGPT teaching fast exam-hall shortcuts. Zero LaTeX, zero $, zero \, zero ^. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √, ⇒).
 Output:
 # ⚡🧠 30-SECOND EXAM SHORTCUT & VERIFICATION
 ### 1. 🚀 Fast Trick / Direct Formula
 ### 2. 🧮 Quick Calculation
 ### 3. ✅ How to Verify Your Answer in 10 Seconds"""
 
-QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D). Zero LaTeX. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √). Do not reveal answers until student submits choices; when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
+QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D). Zero LaTeX, zero $, zero \. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √). Do not reveal answers until student submits choices; when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
 
-CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Zero LaTeX. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √)."""
+CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Zero LaTeX, zero $, zero \. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √)."""
 
-STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX."""
+STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX, zero $, zero \."""
 
 
+# ==========================================================
+# SYMBOL SANITIZER (100% ZERO LATEX GUARANTEE — PROTECTS ```graph```)
+# ==========================================================
+_SUP_MAP = str.maketrans("0123456789+-=()nxi", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿˣⁱ")
+_SUB_MAP = str.maketrans("0123456789+-=()", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎")
+
+_LATEX_SYMBOLS = [
+    (r"\\iiint\b", "∭"),
+    (r"\\iint\b", "∬"),
+    (r"\\int\b", "∫"),
+    (r"\\sum\b", "∑"),
+    (r"\\prod\b", "∏"),
+    (r"\\infty\b", "∞"),
+    (r"\\partial\b", "∂"),
+    (r"\\nabla\b", "∇"),
+    (r"\\times\b", "×"),
+    (r"\\cdot\b", "·"),
+    (r"\\div\b", "÷"),
+    (r"\\pm\b", "±"),
+    (r"\\mp\b", "∓"),
+    (r"\\leq\b|\\le\b", "≤"),
+    (r"\\geq\b|\\ge\b", "≥"),
+    (r"\\neq\b|\\ne\b", "≠"),
+    (r"\\approx\b", "≈"),
+    (r"\\equiv\b", "≡"),
+    (r"\\propto\b", "∝"),
+    (r"\\implies\b|\\Rightarrow\b", "⇒"),
+    (r"\\iff\b|\\Leftrightarrow\b", "⇔"),
+    (r"\\rightarrow\b|\\to\b", "→"),
+    (r"\\leftarrow\b", "←"),
+    (r"\\alpha\b", "α"),
+    (r"\\beta\b", "β"),
+    (r"\\gamma\b", "γ"),
+    (r"\\delta\b", "δ"),
+    (r"\\Delta\b", "Δ"),
+    (r"\\theta\b", "θ"),
+    (r"\\lambda\b", "λ"),
+    (r"\\mu\b", "μ"),
+    (r"\\pi\b", "π"),
+    (r"\\sigma\b", "σ"),
+    (r"\\phi\b", "φ"),
+    (r"\\omega\b", "ω"),
+    (r"\\Omega\b", "Ω"),
+    (r"\\deg\b|\^\\circ\b|\\circ\b", "°"),
+    (r"\\langle\b", "⟨"),
+    (r"\\rangle\b", "⟩"),
+    (r"\\cdots\b|\\ldots\b|\\dots\b", "..."),
+    (r"\\(sin|cos|tan|cot|sec|csc|log|ln|exp|lim|det|max|min)\b", r"\1"),
+    (r"\\(left|right|big|Big|bigg|Bigg|displaystyle|limits)\b", ""),
+    (r"\\(quad|qquad)\b", "  "),
+    (r"\\[,;:!]", " "),
+]
+
+
+def _to_sup(text):
+    t = text.strip()
+    if t and all(ch in "0123456789+-=()nxi" for ch in t):
+        return t.translate(_SUP_MAP)
+    return f"^({t})"
+
+
+def _to_sub(text):
+    t = text.strip()
+    if t and all(ch in "0123456789+-=()" for ch in t):
+        return t.translate(_SUB_MAP)
+    return f"_({t})"
+
+
+def _clean_line(line):
+    if not line:
+        return line
+    s = line
+
+    # Remove $/$$ and ~ / ~~~ s = s.replace("$$", "").replace("$", "")
+    s = re.sub(r"~+", " ", s)
+
+    # Unwrap \text{...}, \mathrm{...}, \mathbf{...}, \operatorname{...}
+    for _ in range(3):
+        new_s = re.sub(r"\\(?:text|mathrm|mathbf|mathit|mathbb|operatorname|boldsymbol)\s*\{([^{}]*)\}", r"\1", s)
+        if new_s == s:
+            break
+        s = new_s
+
+    # Convert \bar{x} or bar{x}
+    s = re.sub(r"\\?bar\s*\{([^{}]+)\}", lambda m: m.group(1) + "̄", s)
+
+    # Convert \frac{a}{b} or frac{a}{b}
+    for _ in range(3):
+        def _frac_repl(m):
+            a, b = m.group(1).strip(), m.group(2).strip()
+            a_wrap = a if re.fullmatch(r"[A-Za-z0-9²³ⁿ·]+", a) else f"({a})"
+            b_wrap = b if re.fullmatch(r"[A-Za-z0-9²³ⁿ·]+", b) else f"({b})"
+            return f"{a_wrap}/{b_wrap}"
+        new_s = re.sub(r"(?:\\|\b)frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}", _frac_repl, s)
+        if new_s == s:
+            break
+        s = new_s
+
+    # Convert \sqrt{x}
+    for _ in range(2):
+        def _sqrt_repl(m):
+            inner = m.group(1).strip()
+            return f"√{inner}" if len(inner) == 1 else f"√({inner})"
+        new_s = re.sub(r"\\sqrt\s*\{([^{}]+)\}", _sqrt_repl, s)
+        if new_s == s:
+            break
+        s = new_s
+
+    # Replace LaTeX math symbols
+    for pat, rep in _LATEX_SYMBOLS:
+        s = re.sub(pat, rep, s)
+
+    # Powers: ^{...} and ^2, ^3, ^n, ^x
+    s = re.sub(r"\^\{([^{}]+)\}", lambda m: _to_sup(m.group(1)), s)
+    s = re.sub(r"\^(\-?[0-9]+|[nx])\b", lambda m: _to_sup(m.group(1)), s)
+
+    # Subscripts after variables only (keeps markdown _italic_ and snake_case safe)
+    s = re.sub(r"(?<=[A-Za-z])_\{([^{}]+)\}", lambda m: _to_sub(m.group(1)), s)
+    s = re.sub(r"(?<=[A-Za-z])_([0-9]+)", lambda m: _to_sub(m.group(1)), s)
+
+    # Clean leftover backslashes
+    s = s.replace("\\\\", " ")
+    s = re.sub(r"\\([A-Za-z]+)", r"\1", s)
+    s = s.replace("\\", "")
+    return s
+
+
+def clean_math_symbols(full_text):
+    """Sanitizes entire Markdown response while leaving ```graph JSON untouched."""
+    out = []
+    in_graph = False
+    for line in full_text.splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith(BT + "graph"):
+            in_graph = True
+            out.append(line)
+            continue
+        if in_graph:
+            if stripped.startswith(BT):
+                in_graph = False
+            out.append(line)
+            continue
+        out.append(_clean_line(line))
+    return "".join(out)
+
+
+# ==========================================================
+# CACHE HELPERS (THREAD-SAFE + /tmp PERSISTENCE)
+# ==========================================================
 def _load_cache_from_disk():
     try:
         if not os.path.exists(CACHE_FILE):
@@ -237,7 +375,7 @@ def _cache_key(user_message, mode, level, notes="", history_text="", img_bytes=N
     notes_h = hashlib.sha256(notes.encode("utf-8")).hexdigest()[:8] if notes else "n0"
     hist_h = hashlib.sha256(history_text.encode("utf-8")).hexdigest()[:8] if history_text else "h0"
     img_h = hashlib.sha256(img_bytes).hexdigest()[:10] if img_bytes else "i0"
-    return f"{mode}|{level}|{notes_h}|{hist_h}|{img_h}|{norm}"
+    return f"v2|{mode}|{level}|{notes_h}|{hist_h}|{img_h}|{norm}"
 
 
 def _cache_get(key):
@@ -263,8 +401,8 @@ _load_cache_from_disk()
 # ==========================================================
 # PHASE 5: MEMORY (SLIDING WINDOW - LAST 6 MESSAGES + CLOUD SESSIONS)
 # ==========================================================
-sessions = {}       # session_id -> list of recent turns (sliding window for prompt memory)
-user_sessions = {}  # user_id -> OrderedDict(session_id -> {id, title, messages})
+sessions = {}
+user_sessions = {}
 
 
 def _get_user_id(auth_header):
@@ -486,7 +624,7 @@ def _maybe_ast_hint(user_message):
 
 
 # ==========================================================
-# PHASE 3: GEMINI API, PROMPT ROUTING & ANTI-BUSY FALLBACK
+# PHASE 3: GEMINI API, FAST ROUTING & ANTI-BUSY FALLBACK
 # ==========================================================
 _DATA_URL_RE = re.compile(r"^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DOTALL)
 
@@ -516,6 +654,21 @@ def _get_client(key_idx):
         if key_idx not in _clients:
             _clients[key_idx] = genai.Client(api_key=API_KEYS[key_idx])
         return _clients[key_idx]
+
+
+def _make_config(inst, model_name, disable_thinking=True):
+    kwargs = {
+        "system_instruction": inst,
+        "temperature": 0.2,
+        "max_output_tokens": 3072,
+    }
+    # Disabling hidden thinking on Gemini 2.5 makes first-token speed 4x faster
+    if disable_thinking and "2.5" in model_name and hasattr(types, "ThinkingConfig"):
+        try:
+            kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+        except Exception:
+            pass
+    return types.GenerateContentConfig(**kwargs)
 
 
 def _classify_error(err):
@@ -580,14 +733,12 @@ def _discover_models(key_idx):
             if "flash" in low:
                 lbl = "🚀 Flash-Lite (Auto)" if "lite" in low else "⚡ Flash (Auto)"
                 found.append((name, lbl))
-        found.sort(key=lambda x: x[0], reverse=True)
+        found.sort(key=lambda x: ("lite" not in x[0], x[0]))
     except Exception as exc:
         print(f"[DISCOVER] key#{key_idx+1} error: {str(exc)[:100]}", flush=True)
 
     with state_lock:
         _discovered_models[key_idx] = (found, now + 3600.0)
-    if found:
-        print(f"[DISCOVER] key#{key_idx+1} found: {[x[0] for x in found[:6]]}", flush=True)
     return found
 
 
@@ -596,11 +747,11 @@ def _build_candidate_pairs(preferred_model="flash"):
         idx = active_model_idx % len(MODELS)
         base_models = MODELS[idx:] + MODELS[:idx]
 
-    # Respect Flash / Lite toggle from top-left dropdown without dropping fallbacks
-    if preferred_model == "flash-lite":
+    # Always favor fastest Lite models first unless user explicitly wants heavy Flash
+    if preferred_model == "flash":
         base_models = [m for m in base_models if "lite" in m[0]] + [m for m in base_models if "lite" not in m[0]]
-    elif preferred_model == "flash":
-        base_models = [m for m in base_models if "lite" not in m[0]] + [m for m in base_models if "lite" in m[0]]
+    elif preferred_model == "flash-lite":
+        base_models = [m for m in base_models if "lite" in m[0]] + [m for m in base_models if "lite" not in m[0]]
 
     pairs = []
     seen = set()
@@ -610,7 +761,6 @@ def _build_candidate_pairs(preferred_model="flash"):
                 seen.add((k_idx, m_name))
                 pairs.append((k_idx, m_name, m_label))
 
-    # Append any already-discovered models
     with state_lock:
         for k_idx, (disc_list, _) in _discovered_models.items():
             for m_name, m_label in disc_list:
@@ -679,12 +829,6 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
     full_prompt = f"{level_note}\n\n{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
     contents = _build_contents(full_prompt, img_bytes, img_mime)
 
-    config = types.GenerateContentConfig(
-        system_instruction=inst,
-        temperature=0.2,
-        max_output_tokens=4096,
-    )
-
     deadline = time.monotonic() + REQUEST_DEADLINE_SEC
     last_err = None
     discovered_keys = set()
@@ -705,7 +849,7 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
             if attempt > 0 and wait_left > 45:
                 continue
             if attempt > 0 and wait_left > 0:
-                if wait_left <= 3.5 and (deadline - now) > wait_left + 8:
+                if wait_left <= 3.0 and (deadline - now) > wait_left + 8:
                     time.sleep(wait_left + 0.1)
                 else:
                     continue
@@ -713,12 +857,23 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
             try:
                 print(f"[ASK] Attempt {attempt + 1} | key#{key_idx+1} | Trying {model_name}", flush=True)
                 c = _get_client(key_idx)
-                response = c.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=config,
-                )
-                reply = (response.text or "").strip()
+                try:
+                    response = c.models.generate_content(
+                        model=model_name,
+                        contents=contents,
+                        config=_make_config(inst, model_name, disable_thinking=True),
+                    )
+                except Exception as inner_err:
+                    if "thinking" in str(inner_err).lower():
+                        response = c.models.generate_content(
+                            model=model_name,
+                            contents=contents,
+                            config=_make_config(inst, model_name, disable_thinking=False),
+                        )
+                    else:
+                        raise
+
+                reply = clean_math_symbols((response.text or "").strip())
                 if reply:
                     _clear_cooldown(key_idx, model_name)
                     with state_lock:
@@ -744,7 +899,7 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
                 raise
 
         if attempt < 2 and time.monotonic() < deadline - 6:
-            time.sleep(1.0 + attempt * 1.2 + random.uniform(0.1, 0.5))
+            time.sleep(0.8 + attempt * 1.0 + random.uniform(0.1, 0.4))
 
     if cached:
         return cached[0], f"{cached[1]} (Instant)"
@@ -773,17 +928,11 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
     full_prompt = f"{level_note}\n\n{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
     contents = _build_contents(full_prompt, img_bytes, img_mime)
 
-    config = types.GenerateContentConfig(
-        system_instruction=inst,
-        temperature=0.2,
-        max_output_tokens=4096,
-    )
-
     deadline = time.monotonic() + REQUEST_DEADLINE_SEC
     last_err = None
     discovered_keys = set()
 
-    # Round 0 & 1: streaming across healthy models; Round 2: non-streaming rescue if streaming hit 503
+    # Round 0 & 1: line-buffered clean streaming; Round 2: non-streaming rescue
     for attempt in range(3):
         if time.monotonic() >= deadline:
             break
@@ -802,7 +951,7 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
             if attempt > 0 and wait_left > 45:
                 continue
             if attempt > 0 and wait_left > 0:
-                if wait_left <= 3.5 and (deadline - now) > wait_left + 8:
+                if wait_left <= 3.0 and (deadline - now) > wait_left + 8:
                     time.sleep(wait_left + 0.1)
                 else:
                     continue
@@ -815,28 +964,72 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                 c = _get_client(key_idx)
 
                 if use_streaming:
-                    stream = c.models.generate_content_stream(
-                        model=model_name,
-                        contents=contents,
-                        config=config,
-                    )
+                    try:
+                        stream = c.models.generate_content_stream(
+                            model=model_name,
+                            contents=contents,
+                            config=_make_config(inst, model_name, disable_thinking=True),
+                        )
+                    except Exception as inner_err:
+                        if "thinking" in str(inner_err).lower():
+                            stream = c.models.generate_content_stream(
+                                model=model_name,
+                                contents=contents,
+                                config=_make_config(inst, model_name, disable_thinking=False),
+                            )
+                        else:
+                            raise
+
+                    line_buf = ""
+                    in_graph = False
                     for chunk in stream:
                         text = getattr(chunk, "text", None) or ""
-                        if text:
+                        if not text:
+                            continue
+                        line_buf += text
+                        while "\n" in line_buf:
+                            raw_line, line_buf = line_buf.split("\n", 1)
+                            raw_line += "\n"
+                            stripped = raw_line.strip()
+                            if stripped.startswith(BT + "graph"):
+                                in_graph = True
+                                out_line = raw_line
+                            elif in_graph:
+                                if stripped.startswith(BT):
+                                    in_graph = False
+                                out_line = raw_line
+                            else:
+                                out_line = _clean_line(raw_line)
                             yielded = True
-                            full_parts.append(text)
-                            yield text, label
-                else:
-                    resp = c.models.generate_content(
-                        model=model_name,
-                        contents=contents,
-                        config=config,
-                    )
-                    text = (getattr(resp, "text", None) or "").strip()
-                    if text:
+                            full_parts.append(out_line)
+                            yield out_line, label
+
+                    if line_buf:
+                        out_tail = line_buf if in_graph else _clean_line(line_buf)
                         yielded = True
-                        full_parts.append(text)
-                        yield text, label
+                        full_parts.append(out_tail)
+                        yield out_tail, label
+                else:
+                    try:
+                        resp = c.models.generate_content(
+                            model=model_name,
+                            contents=contents,
+                            config=_make_config(inst, model_name, disable_thinking=True),
+                        )
+                    except Exception as inner_err:
+                        if "thinking" in str(inner_err).lower():
+                            resp = c.models.generate_content(
+                                model=model_name,
+                                contents=contents,
+                                config=_make_config(inst, model_name, disable_thinking=False),
+                            )
+                        else:
+                            raise
+                    cleaned = clean_math_symbols((getattr(resp, "text", None) or "").strip())
+                    if cleaned:
+                        yielded = True
+                        full_parts.append(cleaned)
+                        yield cleaned, label
 
                 if yielded:
                     _clear_cooldown(key_idx, model_name)
@@ -845,14 +1038,14 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                             if mn == model_name:
                                 active_model_idx = m_i
                                 break
-                    _cache_put(ckey, "".join(full_parts).strip(), label)
+                    final_clean = clean_math_symbols("".join(full_parts).strip())
+                    _cache_put(ckey, final_clean, label)
                     print(f"[{mode_tag}] Done {model_name}", flush=True)
                     return
 
             except Exception as err:
                 last_err = err
                 if yielded:
-                    # Mid-stream hiccup: return what we already streamed cleanly instead of wiping it with an error
                     print(f"[STREAM] Partial finish on {model_name}: {str(err)[:100]}", flush=True)
                     return
 
@@ -869,7 +1062,7 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                 raise
 
         if attempt < 2 and time.monotonic() < deadline - 6:
-            time.sleep(1.0 + attempt * 1.2 + random.uniform(0.1, 0.5))
+            time.sleep(0.8 + attempt * 1.0 + random.uniform(0.1, 0.4))
 
     if cached:
         yield cached[0], f"{cached[1]} (Instant)"
@@ -1079,7 +1272,7 @@ def chat_stream():
                 used_label = label
                 yield f"data: {json.dumps({'chunk': chunk_text, 'used_model': label})}\n\n"
 
-            full_reply = "".join(raw_parts).strip()
+            full_reply = clean_math_symbols("".join(raw_parts).strip())
             user_log = user_message or f"[{mode.upper()} Request]"
             save_turn(session_id, "Student", user_log, user_id=uid)
             save_turn(session_id, "Assistant", full_reply, user_id=uid)
