@@ -455,6 +455,17 @@
           <span>3-Day Study Plan</span>
         </span>
       </button>
+
+      <button class="gd-nav-item" id="studyToolsGemBtn" onclick="openStudyToolsModal()">
+        <span class="gd-nav-left">
+          <span class="gd-nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"></path>
+            </svg>
+          </span>
+          <span>Study tools</span>
+        </span>
+      </button>
     </div>
 
     <div class="gd-divider"></div>
@@ -1204,6 +1215,7 @@
       document.getElementById("drawerBackdrop").classList.toggle("open", open);
     }
     function openSettingsModal() { toggleDrawer(false); document.getElementById("settingsModal").style.display = "flex"; }
+    function openStudyToolsModal() { openSettingsModal(); }
     function closeSettingsModal() { document.getElementById("settingsModal").style.display = "none"; }
 
     function updateSendIcon() {
