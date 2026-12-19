@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MathGPT</title>
+  <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -682,6 +683,7 @@
     <div class="modal-box">
       <h3>MathGPT Cloud Sync</h3>
       <p>Sign in to save your solved maths sessions across devices.</p>
+      <input class="m-input" id="authName" type="text" placeholder="Your Name (e.g., Prasad)" />
       <input class="m-input" id="authEmail" type="email" placeholder="Email address" />
       <input class="m-input" id="authPass" type="password" placeholder="Password (min 6 chars)" onkeydown="if(event.key==='Enter') handleAuth('login')" />
       <div class="m-row">
@@ -1248,6 +1250,8 @@
     function closeAuthModal() { document.getElementById("authModal").style.display = "none"; }
 
     function formatDisplayName(user) {
+      const savedName = localStorage.getItem("mathgpt_user_name") || "";
+      if (savedName.trim()) return savedName.trim().split(/\s+/)[0];
       const metaName = user?.user_metadata?.full_name || user?.user_metadata?.name || "";
       if (metaName.trim()) return metaName.trim().split(/\s+/)[0];
       const emailPrefix = (user?.email || "").split("@")[0] || "";
@@ -1283,11 +1287,12 @@
           if (confirm("Sign out of " + email + "?")) {
             await sb.auth.signOut();
             currentAccessToken = null;
+            localStorage.removeItem("mathgpt_user_name");
             applyGuestIdentity();
             location.reload();
           }
         };
-        loadSessions();
+        await loadSessions();
       } else {
         currentAccessToken = null;
         applyGuestIdentity();
@@ -1295,13 +1300,15 @@
     }
 
     async function handleAuth(type) {
+      const nameVal = (document.getElementById("authName")?.value || "").trim();
       const email = document.getElementById("authEmail").value.trim();
       const password = document.getElementById("authPass").value.trim();
       const msg = document.getElementById("authMsg");
       if (!email || !password) { msg.textContent = "Enter email and password."; return; }
+      if (nameVal) localStorage.setItem("mathgpt_user_name", nameVal);
       msg.textContent = "Please wait...";
       const res = type === "signup"
-        ? await sb.auth.signUp({ email, password, options: { data: { full_name: email.split("@")[0] } } })
+        ? await sb.auth.signUp({ email, password, options: { data: { full_name: nameVal || email.split("@")[0] } } })
         : await sb.auth.signInWithPassword({ email, password });
       if (res.error) msg.textContent = res.error.message;
       else { msg.textContent = ""; closeAuthModal(); syncAuthState(); }
