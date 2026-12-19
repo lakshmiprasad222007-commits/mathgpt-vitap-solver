@@ -89,6 +89,7 @@
       border-right: 1px solid var(--border-subtle);
       transform: translateX(-100%); transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
       z-index: 100; display: flex; flex-direction: column; padding: 12px 10px; gap: 4px;
+      overflow-y: auto;
     }
     .gem-drawer.open { transform: translateX(0); }
 
@@ -107,7 +108,7 @@
     .gd-nav-icon { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-dim); flex-shrink: 0; }
     .gd-divider { height: 1px; background: var(--border-subtle); margin: 5px 12px; }
     .gd-section-head { font-size: 12px; font-weight: 500; color: var(--text-dim); padding: 6px 14px 4px; display: flex; align-items: center; justify-content: space-between; }
-    .gd-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
+    .gd-scroll { flex: 1; min-height: 100px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
 
     .gd-chat-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-radius: 999px; cursor: pointer; font-size: 13.5px; color: var(--text-main); gap: 6px; }
     .gd-chat-row:hover { background: var(--sb-hover); }
@@ -609,30 +610,10 @@
     <div class="gd-divider"></div>
 
     <div class="gd-section-head"><span>Academic Level</span></div>
-    <div id="levelList">
-      <button class="gd-nav-item" data-level="school" onclick="setLevel('school', 'Class 1–10th')">
-        <span class="gd-nav-left">
-          <span class="gd-nav-icon">🎒</span>
-          <span>Class 1 – 10th</span>
-        </span>
-        <span class="gd-badge-sub">School</span>
-      </button>
-
-      <button class="gd-nav-item" data-level="inter" onclick="setLevel('inter', 'Class 11–12th')">
-        <span class="gd-nav-left">
-          <span class="gd-nav-icon">📘</span>
-          <span>Class 11 – 12th</span>
-        </span>
-        <span class="gd-badge-sub">JEE</span>
-      </button>
-
-      <button class="gd-nav-item active" data-level="btech" onclick="setLevel('btech', 'B.Tech')">
-        <span class="gd-nav-left">
-          <span class="gd-nav-icon">🎓</span>
-          <span>B.Tech</span>
-        </span>
-        <span class="gd-badge-sub">Engg</span>
-      </button>
+    <div id="levelList" style="display:flex; gap:6px; padding:4px 10px 6px;">
+      <button class="seg-btn" style="flex:1; padding:7px 4px; font-size:12px;" data-level="school" onclick="setLevel('school', 'Class 1–10th')">1–10th</button>
+      <button class="seg-btn" style="flex:1; padding:7px 4px; font-size:12px;" data-level="inter" onclick="setLevel('inter', 'Class 11–12th')">11–12th</button>
+      <button class="seg-btn active" style="flex:1; padding:7px 4px; font-size:12px;" data-level="btech" onclick="setLevel('btech', 'B.Tech')">B.Tech</button>
     </div>
 
     <div class="gd-divider"></div>
@@ -1663,7 +1644,7 @@
     function setLevel(lvl, label) {
       currentLevel = lvl;
       localStorage.setItem("mathx_level", lvl);
-      document.querySelectorAll("#levelList .gd-nav-item").forEach(b => {
+      document.querySelectorAll("#levelList .seg-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.level === lvl);
       });
       document.querySelectorAll("#levelSeg .seg-btn").forEach(b => {
@@ -2046,7 +2027,7 @@
     }
 
     // Apply saved academic level on load
-    document.querySelectorAll("#levelList .gd-nav-item").forEach(b => {
+    document.querySelectorAll("#levelList .seg-btn").forEach(b => {
       b.classList.toggle("active", b.dataset.level === currentLevel);
     });
     document.querySelectorAll("#levelSeg .seg-btn").forEach(b => {
