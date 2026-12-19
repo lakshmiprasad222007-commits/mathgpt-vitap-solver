@@ -1148,7 +1148,7 @@
     let pendingImage = null;
     let isSending = false;
 
-    // --- AI Personal Buddy MathX (Real edge-tts Female Voice + Browser Fallback + First-Tap Welcome) ---
+    // --- AI Personal Buddy MathX (Real edge-tts Female Voice + Live Interim Recognition + Fallback) ---
     let voiceBuddyGreeted = false;
     let buddyRecognition = null;
     let isVoiceBuddyTurn = false;
@@ -1260,16 +1260,23 @@
         btn.classList.add("listening");
         label.textContent = "వింటున్నాను... Tap to stop";
         buddyRecognition = new SR();
-        buddyRecognition.lang = "en-IN";
-        buddyRecognition.interimResults = false;
+        buddyRecognition.lang = teluguMode ? "te-IN" : "en-IN";
+        buddyRecognition.interimResults = true;
         buddyRecognition.maxAlternatives = 1;
 
+        let finalTranscript = "";
+
         buddyRecognition.onresult = (e) => {
-          const spoken = e.results[0][0].transcript;
-          btn.classList.remove("listening");
-          label.textContent = "AI Personal Buddy MathX";
-          isVoiceBuddyTurn = true;
-          sendMessage(spoken, "solve", true);
+          let interim = "";
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalTranscript += t;
+            else interim += t;
+          }
+          const liveText = (finalTranscript || interim).trim();
+          if (liveText) {
+            label.textContent = liveText.slice(0, 28) + (liveText.length > 28 ? "..." : "");
+          }
         };
 
         buddyRecognition.onerror = (e) => {
@@ -1285,6 +1292,11 @@
         buddyRecognition.onend = () => {
           btn.classList.remove("listening");
           label.textContent = "AI Personal Buddy MathX";
+          const spoken = finalTranscript.trim();
+          if (spoken) {
+            isVoiceBuddyTurn = true;
+            sendMessage(spoken, "solve", true);
+          }
         };
 
         buddyRecognition.start();
