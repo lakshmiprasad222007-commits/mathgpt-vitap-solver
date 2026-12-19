@@ -1148,7 +1148,7 @@
     let pendingImage = null;
     let isSending = false;
 
-    // --- AI Personal Buddy MathX (Real edge-tts Female Voice + Live Interim Recognition + Fallback) ---
+    // --- AI Personal Buddy MathX (Real edge-tts Female Voice + Always Telugu Mic + Fast Reply) ---
     let voiceBuddyGreeted = false;
     let buddyRecognition = null;
     let isVoiceBuddyTurn = false;
@@ -1260,22 +1260,24 @@
         btn.classList.add("listening");
         label.textContent = "వింటున్నాను... Tap to stop";
         buddyRecognition = new SR();
-        buddyRecognition.lang = teluguMode ? "te-IN" : "en-IN";
+        buddyRecognition.lang = "te-IN";
         buddyRecognition.interimResults = true;
+        buddyRecognition.continuous = false;
         buddyRecognition.maxAlternatives = 1;
 
         let finalTranscript = "";
+        let lastInterim = "";
 
         buddyRecognition.onresult = (e) => {
           let interim = "";
           for (let i = e.resultIndex; i < e.results.length; i++) {
             const t = e.results[i][0].transcript;
-            if (e.results[i].isFinal) finalTranscript += t;
+            if (e.results[i].isFinal) finalTranscript += t + " ";
             else interim += t;
           }
-          const liveText = (finalTranscript || interim).trim();
-          if (liveText) {
-            label.textContent = liveText.slice(0, 28) + (liveText.length > 28 ? "..." : "");
+          lastInterim = (finalTranscript || interim).trim();
+          if (lastInterim) {
+            label.textContent = lastInterim.slice(0, 28) + (lastInterim.length > 28 ? "..." : "");
           }
         };
 
@@ -1292,10 +1294,12 @@
         buddyRecognition.onend = () => {
           btn.classList.remove("listening");
           label.textContent = "AI Personal Buddy MathX";
-          const spoken = finalTranscript.trim();
+          const spoken = (finalTranscript || lastInterim).trim();
           if (spoken) {
             isVoiceBuddyTurn = true;
             sendMessage(spoken, "solve", true);
+          } else {
+            showToast("Voice clear ga vinapadaledhu — malli try cheyyi!");
           }
         };
 
@@ -2154,11 +2158,11 @@
       let payloadMessage = text;
 
       if (fromVoiceBuddy || isVoiceBuddyTurn) {
-        payloadMessage = `${text}\n\n[IDENTITY: You are "AI Personal Buddy MathX", a warm, friendly supporter and responsible teacher who speaks natural Telugu/Tenglish.
+        payloadMessage = `${text}\n\n[IDENTITY: You are "AI Personal Buddy MathX", a warm, friendly supporter and responsible teacher who speaks fluent, natural Telugu.
 RULES:
-1. Answer any normal question—math doubts, study tips, daily life, motivation, or friendly chat—in 2–3 short, natural spoken sentences. Do NOT refuse normal non-math questions.
-2. For sensitive, harmful, unethical, cheating, or unsafe matters, do NOT provide harmful instructions or encourage them. Respond calmly like a wise, caring teacher.
-3. If the user sounds demotivated, stressed, or headed down a wrong path (e.g., giving up on studies, cheating, bad habits), gently guide them back onto the right path with practical, supportive advice.
+1. ALWAYS reply in pure Telugu script (తెలుగు లిపి) ONLY. Never write Telugu words in English letters.
+2. Answer ANY normal question—greetings, math doubts, study tips, daily life, motivation, or friendly chat—in 2–3 short, natural spoken sentences.
+3. For sensitive, harmful, or unethical matters, respond calmly like a wise, caring teacher and guide them to a better choice.
 4. Speak like a caring friend/senior—never lecture or scold.]`;
         isVoiceBuddyTurn = false;
       } else if (LEVEL_PROMPT_GUIDES[currentLevel]) {
