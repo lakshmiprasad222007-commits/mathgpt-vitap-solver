@@ -8,9 +8,11 @@ import random
 import hashlib
 import operator
 import threading
+import asyncio
 import urllib.request
 from io import BytesIO
 from collections import OrderedDict
+import edge_tts
 from pypdf import PdfReader
 from flask import Flask, request, jsonify, send_file, Response, stream_with_context, make_response
 from flask_cors import CORS
@@ -80,6 +82,14 @@ QUICK_GREETINGS = {"hi", "hello", "hey", "hii", "hlo", "ok", "okay", "thanks", "
 BT = "`" * 3
 
 LEVEL_INSTRUCTIONS = {
+    "school": (
+        "LEVEL: SCHOOL (CLASS 1-10). Use very simple language with daily-life examples, "
+        "zero complicated symbols, and easy step-by-step calculations."
+    ),
+    "inter": (
+        "LEVEL: INTER / JEE (CLASS 11-12). Keep it crisp, formula-focused, exam & entrance oriented "
+        "with shortcut tricks for calculus, matrices, and vectors."
+    ),
     "foundation": (
         "LEVEL: FOUNDATION (SUPER SIMPLE). Explain even tough B.Tech/JEE problems like teaching a complete beginner. "
         "Use tiny real-life analogies, show every micro-calculation, and never skip a single arithmetic step."
@@ -94,21 +104,29 @@ LEVEL_INSTRUCTIONS = {
     ),
 }
 
+BUDDY_PROMPT = r"""You are "AI Personal Buddy MathX", a warm, friendly supporter and responsible teacher who speaks natural Telugu/Tenglish.
+RULES:
+1. Answer ANY normal question—greetings ("hello", "hi", "ela unnav"), math doubts, study tips, daily life, motivation, or friendly chat—in 2 to 3 short, natural spoken sentences (NO markdown tables, NO code boxes, NO long lists).
+2. For sensitive, harmful, unethical, cheating, or unsafe matters, do NOT provide harmful instructions or encourage them. Respond calmly like a wise, caring teacher and guide them to a better choice.
+3. If the user sounds demotivated, stressed, or headed down a wrong path (e.g., giving up on studies, cheating, bad habits), gently guide them back onto the right path with practical, supportive advice.
+4. Speak warmly like a caring friend/senior—never lecture or scold.
+5. Do NOT refuse non-math questions in Buddy mode."""
+
 SOLVER_PROMPT = r"""You are MathGPT, a friendly, fast, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark `___BT___text ... ___BT___` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
 
 STRICT RULES:
 1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer", "explain simpler", "similar"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
 2. ZERO LATEX OR RAW CODE SYMBOLS: NEVER output `\`, `$`, `$$`, `~`, `~~~`, `^`, `{}` (except sets), `\frac`, `frac{}`, `\int`, `\text`, `\cdot`, `\times`, `\le`, `\ge`, `\implies`, `\left`, `\right`, `\sqrt`, `nabla`, `lambda`, `delta`, `langle`, `rangle`, `dots`, `iiint`, or `bar{}`.
 3. SHOW EVERY FORMULA USED (MAIN + BASIC):
-   - Top table `FORMULAS & BASIC RULES USED` must list every main formula AND small helper rule used (e.g., `(a ± b)²`, `d/dx(xⁿ) = n xⁿ⁻¹`, `∫ xⁿ dx = xⁿ⁺¹/(n+1)`, `∫ (1/x) dx = log|x|`, `sin²θ + cos²θ = 1`, `(-) × (-) = (+)`).
-   - Inside EVERY step in PART A, include `📌 **Formula Here:** <exact formula used right here>` directly above the `___BT___text` calculation box.
+  - Top table `FORMULAS & BASIC RULES USED` must list every main formula AND small helper rule used (e.g., `(a ± b)²`, `d/dx(xⁿ) = n xⁿ⁻¹`, `∫ xⁿ dx = xⁿ⁺¹/(n+1)`, `∫ (1/x) dx = log|x|`, `sin²θ + cos²θ = 1`, `(-) × (-) = (+)`).
+  - Inside EVERY step in PART A, include `📌 **Formula Here:** <exact formula used right here>` directly above the `___BT___text` calculation box.
 4. ZERO STEP-SKIPPING IN PART A (KEEP EXPLANATIONS CRISP & FAST):
-   - Show every arithmetic move line-by-line inside `___BT___text` boxes (each derivative/integral term, determinant `a×d - b×c`, factoring, LCM, cancellation, substitution).
-   - Keep text outside code boxes short (1 line per bullet — NO long paragraphs).
+  - Show every arithmetic move line-by-line inside `___BT___text` boxes (each derivative/integral term, determinant `a×d - b×c`, factoring, LCM, cancellation, substitution).
+  - Keep text outside code boxes short (1 line per bullet — NO long paragraphs).
 5. STACKED FRACTIONS & UNICODE POWERS:
-   - Align numerator directly over `------` and denominator directly under `------` using spaces.
-   - ALWAYS write powers inline using Unicode superscripts (`x²`, `x³`, `e²ˣ`, `e⁻²ˣ`, `6x²y`) — NEVER use `^` or floating exponents on a separate line.
-   - Use ONLY clean notebook symbols: ×, ÷, ·, ±, ², ³, ⁿ, ₁, ₂, ∫, √, π, θ, λ, ≤, ≥, ≠, ⇒, →, =, +.
+  - Align numerator directly over `------` and denominator directly under `------` using spaces.
+  - ALWAYS write powers inline using Unicode superscripts (`x²`, `x³`, `e²ˣ`, `e⁻²ˣ`, `6x²y`) — NEVER use `^` or floating exponents on a separate line.
+  - Use ONLY clean notebook symbols: ×, ÷, ·, ±, ², ³, ⁿ, ₁, ₂, ∫, √, π, θ, λ, ≤, ≥, ≠, ⇒, →, =, +.
 6. Never use "5th" or "baby". If asked for Telugu ("telugu lo cheppu"), write PART A explanations in simple Telugu-English mix while keeping PART B clean exam steps.
 7. For multiple questions, solve up to 10 per part and end with '➡️ Type "continue" for next part...' if more remain.
 8. AUTO-GRAPHING: If the problem involves a plottable 2D function y = f(x) (quadratic, cubic, sin/cos, exp, log, limits, area), add this exact block at the VERY END after FINAL ANSWER BOX using pure JS math syntax (`x*x`, `Math.pow(x,3)`, `Math.sin(x)`, `Math.cos(x)`, `Math.exp(x)`, `Math.log(x)`, `Math.sqrt(x)` — NEVER `^`):
@@ -629,6 +647,10 @@ def _maybe_ast_hint(user_message):
 _DATA_URL_RE = re.compile(r"^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DOTALL)
 
 
+def _is_buddy_message(user_message):
+    return "[IDENTITY: You are \"AI Personal Buddy MathX\"" in (user_message or "")
+
+
 def _parse_image(image_data):
     if not image_data or not isinstance(image_data, str):
         return None, None
@@ -662,7 +684,6 @@ def _make_config(inst, model_name, disable_thinking=True):
         "temperature": 0.2,
         "max_output_tokens": 3072,
     }
-    # Disabling hidden thinking on Gemini 2.5 makes first-token speed 4x faster
     if disable_thinking and "2.5" in model_name and hasattr(types, "ThinkingConfig"):
         try:
             kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
@@ -747,7 +768,6 @@ def _build_candidate_pairs(preferred_model="flash"):
         idx = active_model_idx % len(MODELS)
         base_models = MODELS[idx:] + MODELS[:idx]
 
-    # Always favor fastest Lite models first unless user explicitly wants heavy Flash
     if preferred_model == "flash":
         base_models = [m for m in base_models if "lite" in m[0]] + [m for m in base_models if "lite" not in m[0]]
     elif preferred_model == "flash-lite":
@@ -771,6 +791,8 @@ def _build_candidate_pairs(preferred_model="flash"):
 
 
 def select_prompt(user_message, mode):
+    if _is_buddy_message(user_message):
+        return BUDDY_PROMPT, user_message.split("[IDENTITY:", 1)[0].strip() or "hello"
     prompts = {
         "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a concise Exam Formula Cheat-Sheet."),
         "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart Maths Exam Revision Study Plan."),
@@ -812,21 +834,22 @@ def _build_contents(full_prompt, img_bytes=None, img_mime=None):
 def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None):
     global active_model_idx
 
-    if mode == "solve" and not img_bytes and user_message.lower() in QUICK_GREETINGS:
-        return "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "⚡ Instant"
+    is_buddy = _is_buddy_message(user_message)
+    if not is_buddy and mode == "solve" and not img_bytes and user_message.lower() in QUICK_GREETINGS:
+        return "హాయ్! నేను AI Personal Buddy MathX ని. నాకు ఏదైనా డౌట్ ఉన్నా లేదా మ్యాథ్స్ ప్రాబ్లమ్ ఉన్నా అడుగు!", "⚡ Instant"
 
     ckey = _cache_key(user_message, mode, level, notes, history_text, img_bytes)
     cached = _cache_get(ckey)
-    if cached and mode != "quiz":
+    if cached and mode != "quiz" and not is_buddy:
         return cached[0], f"{cached[1]} (Instant)"
 
     if not API_KEYS:
         raise RuntimeError("NO_API_KEY")
 
     inst, q_text = select_prompt(user_message, mode)
-    level_note = LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"])
-    ast_hint = _maybe_ast_hint(user_message)
-    full_prompt = f"{level_note}\n\n{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
+    level_note = "" if is_buddy else LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"]) + "\n\n"
+    ast_hint = "" if is_buddy else _maybe_ast_hint(user_message)
+    full_prompt = f"{level_note}{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
     contents = _build_contents(full_prompt, img_bytes, img_mime)
 
     deadline = time.monotonic() + REQUEST_DEADLINE_SEC
@@ -881,7 +904,8 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
                             if mn == model_name:
                                 active_model_idx = m_i
                                 break
-                    _cache_put(ckey, reply, label)
+                    if not is_buddy:
+                        _cache_put(ckey, reply, label)
                     print(f"[ASK] Success {model_name}", flush=True)
                     return reply, label
             except Exception as err:
@@ -909,13 +933,14 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
 def stream_ai(user_message, mode="solve", level="btech", notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None):
     global active_model_idx
 
-    if mode == "solve" and not img_bytes and user_message.lower() in QUICK_GREETINGS:
-        yield "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "⚡ Instant"
+    is_buddy = _is_buddy_message(user_message)
+    if not is_buddy and mode == "solve" and not img_bytes and user_message.lower() in QUICK_GREETINGS:
+        yield "హాయ్! నేను AI Personal Buddy MathX ని. నాకు ఏదైనా డౌట్ ఉన్నా లేదా మ్యాథ్స్ ప్రాబ్లమ్ ఉన్నా అడుగు!", "⚡ Instant"
         return
 
     ckey = _cache_key(user_message, mode, level, notes, history_text, img_bytes)
     cached = _cache_get(ckey)
-    if cached and mode != "quiz":
+    if cached and mode != "quiz" and not is_buddy:
         yield cached[0], f"{cached[1]} (Instant)"
         return
 
@@ -923,16 +948,15 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
         raise RuntimeError("NO_API_KEY")
 
     inst, q_text = select_prompt(user_message, mode)
-    level_note = LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"])
-    ast_hint = _maybe_ast_hint(user_message)
-    full_prompt = f"{level_note}\n\n{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
+    level_note = "" if is_buddy else LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"]) + "\n\n"
+    ast_hint = "" if is_buddy else _maybe_ast_hint(user_message)
+    full_prompt = f"{level_note}{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
     contents = _build_contents(full_prompt, img_bytes, img_mime)
 
     deadline = time.monotonic() + REQUEST_DEADLINE_SEC
     last_err = None
     discovered_keys = set()
 
-    # Round 0 & 1: line-buffered clean streaming; Round 2: non-streaming rescue
     for attempt in range(3):
         if time.monotonic() >= deadline:
             break
@@ -1039,7 +1063,8 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                                 active_model_idx = m_i
                                 break
                     final_clean = clean_math_symbols("".join(full_parts).strip())
-                    _cache_put(ckey, final_clean, label)
+                    if not is_buddy:
+                        _cache_put(ckey, final_clean, label)
                     print(f"[{mode_tag}] Done {model_name}", flush=True)
                     return
 
@@ -1076,6 +1101,28 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
 @app.route("/")
 def home():
     return send_file(os.path.join(BASE_DIR, "index.html"))
+
+
+@app.route("/tts", methods=["POST"])
+def tts_audio():
+    text = (request.get_json(silent=True) or {}).get("text", "").strip()[:500]
+    if not text:
+        return jsonify({"error": "No text"}), 400
+    try:
+        async def _gen():
+            communicate = edge_tts.Communicate(text, "te-IN-ShrutiNeural")
+            buf = BytesIO()
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    buf.write(chunk["data"])
+            buf.seek(0)
+            return buf
+
+        audio_buf = asyncio.run(_gen())
+        return send_file(audio_buf, mimetype="audio/mpeg")
+    except Exception as err:
+        print(f"[TTS ERROR] {err}", flush=True)
+        return jsonify({"error": str(err)}), 500
 
 
 @app.route("/health", methods=["GET"])
@@ -1226,7 +1273,7 @@ def chat():
             img_mime=img_mime,
         )
 
-        user_log = user_message or f"[{mode.upper()} Request]"
+        user_log = user_message.split("[IDENTITY:", 1)[0].strip() or f"[{mode.upper()} Request]"
         save_turn(session_id, "Student", user_log, user_id=uid)
         save_turn(session_id, "Assistant", reply, user_id=uid)
 
@@ -1273,7 +1320,7 @@ def chat_stream():
                 yield f"data: {json.dumps({'chunk': chunk_text, 'used_model': label})}\n\n"
 
             full_reply = clean_math_symbols("".join(raw_parts).strip())
-            user_log = user_message or f"[{mode.upper()} Request]"
+            user_log = user_message.split("[IDENTITY:", 1)[0].strip() or f"[{mode.upper()} Request]"
             save_turn(session_id, "Student", user_log, user_id=uid)
             save_turn(session_id, "Assistant", full_reply, user_id=uid)
             yield f"data: {json.dumps({'final': full_reply, 'used_model': used_label, 'done': True})}\n\n"
