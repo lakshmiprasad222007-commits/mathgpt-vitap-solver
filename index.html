@@ -1148,11 +1148,12 @@
     let pendingImage = null;
     let isSending = false;
 
-    // --- AI Personal Buddy MathX (Cached Female Voice + Resume Fix + First-Tap Welcome) ---
+    // --- AI Personal Buddy MathX (Real edge-tts Female Voice + Browser Fallback + First-Tap Welcome) ---
     let voiceBuddyGreeted = false;
     let buddyRecognition = null;
     let isVoiceBuddyTurn = false;
     let cachedVoices = [];
+    let activeTtsAudio = null;
 
     if ("speechSynthesis" in window) {
       cachedVoices = window.speechSynthesis.getVoices();
@@ -1161,13 +1162,12 @@
       };
     }
 
-    function speakText(text, onDone = null) {
+    function fallbackBrowserSpeak(clean, onDone = null) {
       if (!("speechSynthesis" in window)) {
         if (onDone) onDone();
         return;
       }
       window.speechSynthesis.cancel();
-      const clean = String(text || "").replace(/[#*`>_~]/g, "").slice(0, 420);
       const utter = new SpeechSynthesisUtterance(clean);
 
       const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
@@ -1190,6 +1190,40 @@
       }, 80);
     }
 
+    async function speakText(text, onDone = null) {
+      const clean = String(text || "").replace(/[#*`>_~]/g, "").slice(0, 420);
+      if (activeTtsAudio) {
+        activeTtsAudio.pause();
+        activeTtsAudio = null;
+      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+      try {
+        const res = await fetch("/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean })
+        });
+        if (!res.ok) throw new Error("TTS route unavailable");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        activeTtsAudio = new Audio(url);
+        activeTtsAudio.onended = () => {
+          URL.revokeObjectURL(url);
+          activeTtsAudio = null;
+          if (onDone) onDone();
+        };
+        activeTtsAudio.onerror = () => {
+          URL.revokeObjectURL(url);
+          activeTtsAudio = null;
+          fallbackBrowserSpeak(clean, onDone);
+        };
+        await activeTtsAudio.play();
+      } catch (err) {
+        fallbackBrowserSpeak(clean, onDone);
+      }
+    }
+
     function playWelcomeGreetingOnce() {
       if (voiceBuddyGreeted) return;
       voiceBuddyGreeted = true;
@@ -1198,7 +1232,6 @@
       speakText(greeting);
     }
 
-    // Play greeting on the FIRST user click/tap (never blocked by browser autoplay policy)
     document.addEventListener("click", function firstTapGreet() {
       if (!voiceBuddyGreeted) {
         playWelcomeGreetingOnce();
