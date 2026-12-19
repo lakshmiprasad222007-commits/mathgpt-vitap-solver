@@ -1148,7 +1148,7 @@
     let pendingImage = null;
     let isSending = false;
 
-    // --- AI Personal Buddy MathX (Telugu + Welcome on Open) ---
+    // --- AI Personal Buddy MathX (en-IN Mic Fix + Telugu Welcome) ---
     let voiceBuddyGreeted = false;
     let buddyRecognition = null;
     let isVoiceBuddyTurn = false;
@@ -1212,8 +1212,9 @@
         btn.classList.add("listening");
         label.textContent = "వింటున్నాను... Tap to stop";
         buddyRecognition = new SR();
-        buddyRecognition.lang = "te-IN";
+        buddyRecognition.lang = "en-IN";
         buddyRecognition.interimResults = false;
+        buddyRecognition.maxAlternatives = 1;
 
         buddyRecognition.onresult = (e) => {
           const spoken = e.results[0][0].transcript;
@@ -1223,10 +1224,14 @@
           sendMessage(spoken, "solve", true);
         };
 
-        buddyRecognition.onerror = () => {
+        buddyRecognition.onerror = (e) => {
           btn.classList.remove("listening");
           label.textContent = "AI Personal Buddy MathX";
-          showToast("వినపడలేదు — మళ్ళీ mic నొక్కి చెప్పండి");
+          if (e.error === "not-allowed") {
+            showToast("Browser lo Mic permission Allow cheyyandi!");
+          } else {
+            showToast("వినపడలేదు (" + e.error + ") — మళ్ళీ mic నొక్కి చెప్పండి");
+          }
         };
 
         buddyRecognition.onend = () => {
@@ -1839,7 +1844,7 @@
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return alert("Voice input not supported in this browser.");
       const rec = new SR();
-      rec.lang = teluguMode ? "te-IN" : "en-IN";
+      rec.lang = "en-IN";
       rec.onresult = e => {
         document.getElementById("msgInput").value = e.results[0][0].transcript;
         updateSendIcon();
