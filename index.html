@@ -1148,10 +1148,18 @@
     let pendingImage = null;
     let isSending = false;
 
-    // --- AI Personal Buddy MathX (Female Voice + en-IN Mic Fix + Telugu Welcome) ---
+    // --- AI Personal Buddy MathX (Cached Female Voice + Resume Fix + First-Tap Welcome) ---
     let voiceBuddyGreeted = false;
     let buddyRecognition = null;
     let isVoiceBuddyTurn = false;
+    let cachedVoices = [];
+
+    if ("speechSynthesis" in window) {
+      cachedVoices = window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        cachedVoices = window.speechSynthesis.getVoices();
+      };
+    }
 
     function speakText(text, onDone = null) {
       if (!("speechSynthesis" in window)) {
@@ -1162,10 +1170,10 @@
       const clean = String(text || "").replace(/[#*`>_~]/g, "").slice(0, 420);
       const utter = new SpeechSynthesisUtterance(clean);
 
-      const voices = window.speechSynthesis.getVoices();
+      const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
       const femaleVoice =
-        voices.find(v => v.lang === "te-IN" && /shruti|female|woman|google|natural/i.test(v.name)) ||
-        voices.find(v => v.lang === "te-IN") ||
+        voices.find(v => v.lang.startsWith("te") && /shruti|female|woman|google|natural/i.test(v.name)) ||
+        voices.find(v => v.lang.startsWith("te")) ||
         voices.find(v => v.lang === "en-IN" && /neerja|heera|female|woman|google|natural/i.test(v.name)) ||
         voices.find(v => /zira|samantha|aria|female|woman|google/i.test(v.name));
 
@@ -1175,31 +1183,28 @@
       utter.pitch = 1.12;
       utter.onend = () => { if (onDone) onDone(); };
       utter.onerror = () => { if (onDone) onDone(); };
-      window.speechSynthesis.speak(utter);
+
+      setTimeout(() => {
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(utter);
+      }, 80);
     }
 
     function playWelcomeGreetingOnce() {
       if (voiceBuddyGreeted) return;
       voiceBuddyGreeted = true;
       const savedName = localStorage.getItem("mathgpt_user_name") || "Prasad";
-      const greeting = `హాయ్ ${savedName}! నేను AI Personal Buddy MathX ని. ఈరోజు ఎలా ఉన్నావ్? ఏదైనా డౌట్ ఉన్నా, లేక మనసులో ఉన్నది షేర్ చేసుకోవాలన్నా మైక్ నొక్కి చెప్పు!`;
+      const greeting = `హాయ్ ${savedName}! నేను AI Personal Buddy MathX ని. ఈరోజు ఎలా ఉన్నావ్? ఏదైనా డౌట్ ఉన్నా మైక్ నొక్కి చెప్పు!`;
       speakText(greeting);
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      setTimeout(() => {
-        if ("speechSynthesis" in window) {
-          playWelcomeGreetingOnce();
-        }
-      }, 600);
-      const unlockOnce = () => {
-        if (!voiceBuddyGreeted) playWelcomeGreetingOnce();
-        document.removeEventListener("click", unlockOnce);
-        document.removeEventListener("touchstart", unlockOnce);
-      };
-      document.addEventListener("click", unlockOnce, { once: true });
-      document.addEventListener("touchstart", unlockOnce, { once: true });
-    });
+    // Play greeting on the FIRST user click/tap (never blocked by browser autoplay policy)
+    document.addEventListener("click", function firstTapGreet() {
+      if (!voiceBuddyGreeted) {
+        playWelcomeGreetingOnce();
+      }
+      document.removeEventListener("click", firstTapGreet);
+    }, { once: true });
 
     function startVoiceBuddy() {
       const btn = document.getElementById("voiceBuddyBtn");
@@ -1255,7 +1260,7 @@
       if (!voiceBuddyGreeted) {
         voiceBuddyGreeted = true;
         const savedName = localStorage.getItem("mathgpt_user_name") || "Prasad";
-        const greeting = `హాయ్ ${savedName}! నేను AI Personal Buddy MathX ని. ఈరోజు ఎలా ఉన్నావ్? ఏదైనా డౌట్ ఉన్నా, లేక మనసులో ఉన్నది షేర్ చేసుకోవాలన్నా మైక్ నొక్కి చెప్పు!`;
+        const greeting = `హాయ్ ${savedName}! నేను AI Personal Buddy MathX ని. ఈరోజు ఎలా ఉన్నావ్? ఏదైనా డౌట్ ఉన్నా మైక్ నొక్కి చెప్పు!`;
         label.textContent = "మాట్లాడుతున్నాను...";
         speakText(greeting, listenNow);
       } else {
