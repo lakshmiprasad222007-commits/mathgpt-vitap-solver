@@ -608,6 +608,35 @@
 
     <div class="gd-divider"></div>
 
+    <div class="gd-section-head"><span>Academic Level</span></div>
+    <div id="levelList">
+      <button class="gd-nav-item" data-level="school" onclick="setLevel('school', 'Class 1–10th')">
+        <span class="gd-nav-left">
+          <span class="gd-nav-icon">🎒</span>
+          <span>Class 1 – 10th</span>
+        </span>
+        <span class="gd-badge-sub">School</span>
+      </button>
+
+      <button class="gd-nav-item" data-level="inter" onclick="setLevel('inter', 'Class 11–12th')">
+        <span class="gd-nav-left">
+          <span class="gd-nav-icon">📘</span>
+          <span>Class 11 – 12th</span>
+        </span>
+        <span class="gd-badge-sub">JEE</span>
+      </button>
+
+      <button class="gd-nav-item active" data-level="btech" onclick="setLevel('btech', 'B.Tech')">
+        <span class="gd-nav-left">
+          <span class="gd-nav-icon">🎓</span>
+          <span>B.Tech</span>
+        </span>
+        <span class="gd-badge-sub">Engg</span>
+      </button>
+    </div>
+
+    <div class="gd-divider"></div>
+
     <div class="gd-section-head"><span>Recent</span></div>
     <div class="gd-scroll" id="sessionsList">
       <div style="font-size:12.5px;color:#7c8594;padding:8px 14px;">Sign in to save chat history</div>
@@ -795,11 +824,11 @@
       </div>
 
       <div class="set-row">
-        <span>Level</span>
+        <span>Academic Level</span>
         <div class="seg-pills" id="levelSeg">
-          <button class="seg-btn" onclick="setLevel('foundation', 'Foundation', this)">Foundation</button>
-          <button class="seg-btn active" onclick="setLevel('btech', 'B.Tech', this)">B.Tech</button>
-          <button class="seg-btn" onclick="setLevel('jee', 'JEE', this)">JEE</button>
+          <button class="seg-btn" data-level="school" onclick="setLevel('school', 'Class 1–10th')">1–10th</button>
+          <button class="seg-btn" data-level="inter" onclick="setLevel('inter', 'Class 11–12th')">11–12th</button>
+          <button class="seg-btn active" data-level="btech" onclick="setLevel('btech', 'B.Tech')">B.Tech</button>
         </div>
       </div>
 
@@ -996,7 +1025,7 @@
             <div class="mx-format-box">
               <p>
                 <strong>Key Idea:</strong> General AI tools answer <em>any</em> topic in free-form chat prose.
-                <strong>MathX</strong> is tailored for <strong>B.Tech / JEE exam preparation</strong> with a consistent 4-part layout:
+                <strong>MathX</strong> is tailored for <strong>Class 1–10th, 11–12th &amp; B.Tech</strong> exam preparation with a consistent 4-part layout:
               </p>
               <div class="mx-format-grid">
                 <div class="mx-step-pill">
@@ -1076,13 +1105,19 @@
       { key: "chatgpt", label: "4. CHATGPT", src: "/static/compare/chatgpt.jpg", note: "4 numbered steps using I.F. & product rule; no rule formula table, check line, or exam block." }
     ];
 
+    const LEVEL_PROMPT_GUIDES = {
+      school: "Explain for Class 1–10th (School Mode) in very simple language with daily-life examples, zero complicated symbols, and easy step-by-step calculations.",
+      inter: "Explain for Class 11–12th (Inter / JEE Mode): crisp, formula-focused, exam & entrance oriented with shortcut tricks for calculus, matrices, and vectors.",
+      btech: "Explain for B.Tech (Engineering Mode) in university exam sheet style: Formula Table + PART A (Learn micro-steps) + PART B (Exam Sheet)."
+    };
+
     let compareCurrentIdx = 0;
     let compareCurrentZoom = 100;
     let compareLocalPickIdx = 0;
 
     let currentAccessToken = null;
     let currentSessionId = "sess_" + Date.now();
-    let currentLevel = "btech";
+    let currentLevel = localStorage.getItem("mathx_level") || "btech";
     let currentMode = "solve";
     let currentModel = "flash";
     let teluguMode = false;
@@ -1625,10 +1660,21 @@
       toggleDrawer(false);
     }
 
-    function setLevel(lvl, label, el) {
+    function setLevel(lvl, label) {
       currentLevel = lvl;
-      document.querySelectorAll("#levelSeg .seg-btn").forEach(b => b.classList.remove("active"));
-      if (el) el.classList.add("active");
+      localStorage.setItem("mathx_level", lvl);
+      document.querySelectorAll("#levelList .gd-nav-item").forEach(b => {
+        b.classList.toggle("active", b.dataset.level === lvl);
+      });
+      document.querySelectorAll("#levelSeg .seg-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.level === lvl);
+      });
+      const labelMap = {
+        school: "Class 1–10th",
+        inter: "Class 11–12th",
+        btech: "B.Tech"
+      };
+      showToast("Level set to " + (label || labelMap[lvl] || lvl));
     }
 
     function toggleModel() {
@@ -1914,14 +1960,22 @@
       let text = (overrideText !== null ? overrideText : inp.value).trim();
       const mode = overrideMode || currentMode;
       if (!text && !pendingImage && mode === "solve") return;
-      if (teluguMode && text && !text.toLowerCase().includes("telugu")) text += " (telugu lo cheppu)";
+
+      const displayPrompt = text || `[${mode.toUpperCase()} Problem]`;
+      let payloadMessage = text;
+      if (LEVEL_PROMPT_GUIDES[currentLevel]) {
+        payloadMessage = `${text}\n\n[Style Guide: ${LEVEL_PROMPT_GUIDES[currentLevel]}]`;
+      }
+      if (teluguMode && text && !text.toLowerCase().includes("telugu")) {
+        payloadMessage += " (telugu lo cheppu)";
+      }
 
       isSending = true;
       sendBtn.disabled = true;
       sendBtn.style.opacity = "0.55";
 
       const imgToSend = pendingImage;
-      appendUserMsg(text || `[${mode.toUpperCase()} Problem]`, imgToSend);
+      appendUserMsg(displayPrompt, imgToSend);
       if (overrideText === null) inp.value = "";
       clearImage();
 
@@ -1936,7 +1990,7 @@
           method: "POST",
           headers: authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
-            message: text,
+            message: payloadMessage,
             image: imgToSend,
             mode: mode,
             model: currentModel,
@@ -1990,6 +2044,14 @@
         updateSendIcon();
       }
     }
+
+    // Apply saved academic level on load
+    document.querySelectorAll("#levelList .gd-nav-item").forEach(b => {
+      b.classList.toggle("active", b.dataset.level === currentLevel);
+    });
+    document.querySelectorAll("#levelSeg .seg-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.level === currentLevel);
+    });
 
     syncAuthState();
     checkPdfStatus();
