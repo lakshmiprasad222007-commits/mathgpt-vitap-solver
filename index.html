@@ -183,11 +183,45 @@
     .f-chip { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--sb-surface); color: var(--text-main); font-size: 12px; cursor: pointer; }
     .f-chip:hover { background: var(--sb-hover); border-color: #e879f9; }
 
-    .bottom-dock { padding: 6px 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; flex-shrink: 0; width: 100%; }
+    .bottom-dock { padding: 6px 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; flex-shrink: 0; width: 100%; }
     .mode-switch-row { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; }
     .mode-tab { padding: 7px 15px; border-radius: 999px; border: none; background: transparent; color: var(--text-dim); font-size: 13.5px; font-weight: 500; line-height: 1.2; cursor: pointer; transition: 0.15s; white-space: nowrap; }
     .mode-tab:hover { color: var(--text-main); }
     .mode-tab.active { background: var(--rainbow); color: #020617; font-weight: 700; }
+
+    /* Personal Voice Buddy Pill above Chat Box */
+    .voice-buddy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      background: rgba(30, 34, 51, 0.92);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.2s, background 0.2s;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    .voice-buddy-btn:hover {
+      border-color: #38bdf8;
+      background: #272d42;
+      transform: translateY(-1px);
+    }
+    .voice-buddy-btn.listening {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      animation: buddyPulse 1.4s infinite;
+    }
+    @keyframes buddyPulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
 
     .img-attached-pill { display: none; align-items: center; gap: 8px; background: var(--sb-surface); color: var(--gem-blue); font-size: 12px; padding: 4px 12px; border-radius: 999px; }
 
@@ -215,7 +249,7 @@
     @media (max-width: 600px) {
       .topbar { padding: 0 14px; }
       .workspace { padding: 12px 14px 12px; }
-      .bottom-dock { padding: 6px 14px 16px; gap: 10px; }
+      .bottom-dock { padding: 6px 14px 16px; gap: 8px; }
       .mode-switch-row { gap: 3px; }
       .mode-tab { padding: 7px 11px; font-size: 12.8px; }
       .ask-capsule { height: 54px; padding: 0 8px 0 10px; gap: 6px; }
@@ -735,6 +769,16 @@
       <button class="mode-tab" id="tabCompare" onclick="openCompareModal()">Compare</button>
     </div>
 
+    <!-- Personal Voice Buddy Button (Clean Rounded Mic Icon) -->
+    <button type="button" class="voice-buddy-btn" id="voiceBuddyBtn" onclick="startVoiceBuddy()" title="Talk to MathX Personal Buddy">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+        <path d="M5 10a7 7 0 0 0 14 0"></path>
+        <line x1="12" y1="17" x2="12" y2="21"></line>
+      </svg>
+      <span id="voiceBuddyLabel">Talk to MathX Buddy</span>
+    </button>
+
     <div class="img-attached-pill" id="imgPreview"></div>
 
     <div class="ask-capsule">
@@ -755,11 +799,10 @@
       />
 
       <button class="mic-btn" type="button" title="Voice Input" onclick="startVoice()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-          <line x1="12" y1="19" x2="12" y2="23"></line>
-          <line x1="8" y1="23" x2="16" y2="23"></line>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+          <path d="M5 10a7 7 0 0 0 14 0"></path>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
         </svg>
       </button>
 
@@ -990,12 +1033,12 @@
                     <td class="mx-hi">✅ Built-in toggle (Part A Tenglish)</td>
                   </tr>
                   <tr>
-                    <td><strong>LiveBoard Voice Tutor</strong></td>
+                    <td><strong>LiveBoard &amp; Voice Buddy</strong></td>
                     <td>❌ None</td>
                     <td>❌ None</td>
                     <td>❌ None</td>
                     <td>❌ None</td>
-                    <td class="mx-hi">✅ Animated Chalkboard + Voice</td>
+                    <td class="mx-hi">✅ Chalkboard + Personal Voice Mentor</td>
                   </tr>
                 </tbody>
               </table>
@@ -1104,6 +1147,85 @@
     let teluguMode = false;
     let pendingImage = null;
     let isSending = false;
+
+    // --- MathX Personal Voice Buddy State ---
+    let voiceBuddyGreeted = false;
+    let buddyRecognition = null;
+    let isVoiceBuddyTurn = false;
+
+    function speakText(text, onDone = null) {
+      if (!("speechSynthesis" in window)) {
+        if (onDone) onDone();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const clean = String(text || "").replace(/[#*`>_~]/g, "").slice(0, 380);
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = teluguMode ? "te-IN" : "en-IN";
+      utter.rate = 1.0;
+      utter.onend = () => { if (onDone) onDone(); };
+      utter.onerror = () => { if (onDone) onDone(); };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function startVoiceBuddy() {
+      const btn = document.getElementById("voiceBuddyBtn");
+      const label = document.getElementById("voiceBuddyLabel");
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!SR) {
+        alert("Voice recognition is not supported in this browser. Try Chrome or Edge.");
+        return;
+      }
+
+      if (btn.classList.contains("listening") && buddyRecognition) {
+        buddyRecognition.stop();
+        btn.classList.remove("listening");
+        label.textContent = "Talk to MathX Buddy";
+        return;
+      }
+
+      const savedName = localStorage.getItem("mathgpt_user_name") || "friend";
+      const listenNow = () => {
+        btn.classList.add("listening");
+        label.textContent = "Listening... Tap to stop";
+        buddyRecognition = new SR();
+        buddyRecognition.lang = teluguMode ? "te-IN" : "en-IN";
+        buddyRecognition.interimResults = false;
+
+        buddyRecognition.onresult = (e) => {
+          const spoken = e.results[0][0].transcript;
+          btn.classList.remove("listening");
+          label.textContent = "Talk to MathX Buddy";
+          isVoiceBuddyTurn = true;
+          sendMessage(spoken, "solve", true);
+        };
+
+        buddyRecognition.onerror = () => {
+          btn.classList.remove("listening");
+          label.textContent = "Talk to MathX Buddy";
+          showToast("Didn't catch that — tap mic to try again");
+        };
+
+        buddyRecognition.onend = () => {
+          btn.classList.remove("listening");
+          label.textContent = "Talk to MathX Buddy";
+        };
+
+        buddyRecognition.start();
+      };
+
+      if (!voiceBuddyGreeted) {
+        voiceBuddyGreeted = true;
+        const greeting = teluguMode
+          ? `Hey ${savedName}! Eeroju ela unnav? Edhaina math doubt undha, leda casual ga matladala? Cheppu, nenu unna!`
+          : `Hey ${savedName}! How are you today? Have any math doubt, or just want to talk? Tell me, I am listening!`;
+        label.textContent = "Speaking...";
+        speakText(greeting, listenNow);
+      } else {
+        listenNow();
+      }
+    }
 
     // --- MathX LiveBoard State ---
     let lbSteps = [];
@@ -1934,7 +2056,7 @@
       return row;
     }
 
-    async function sendMessage(overrideText = null, overrideMode = null) {
+    async function sendMessage(overrideText = null, overrideMode = null, fromVoiceBuddy = false) {
       if (isSending) return;
       const inp = document.getElementById("msgInput");
       const sendBtn = document.getElementById("actionCircle");
@@ -1944,7 +2066,11 @@
 
       const displayPrompt = text || `[${mode.toUpperCase()} Problem]`;
       let payloadMessage = text;
-      if (LEVEL_PROMPT_GUIDES[currentLevel]) {
+
+      if (fromVoiceBuddy || isVoiceBuddyTurn) {
+        payloadMessage = `${text}\n\n[Voice Buddy Mode: Reply warmly like a friendly personal study mentor in 2–3 short spoken sentences. Help with math doubts or casual/personal study talk.]`;
+        isVoiceBuddyTurn = false;
+      } else if (LEVEL_PROMPT_GUIDES[currentLevel]) {
         payloadMessage = `${text}\n\n[Style Guide: ${LEVEL_PROMPT_GUIDES[currentLevel]}]`;
       }
       if (teluguMode && text && !text.toLowerCase().includes("telugu")) {
@@ -2009,6 +2135,9 @@
               bumpStreak();
               loadSessions();
               scrollBottom();
+              if (fromVoiceBuddy) {
+                speakText(payload.final);
+              }
             } else if (payload.error) {
               orbEl.classList.remove("float-active");
               mdOut.textContent = payload.error;
