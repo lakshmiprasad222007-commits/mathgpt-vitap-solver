@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MathGPT</title>
+  <title>MathX</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -241,6 +241,42 @@
     .m-btn { flex: 1; padding: 10px; border-radius: 999px; border: none; background: var(--rainbow); color: #020617; font-weight: 700; cursor: pointer; }
     .m-btn-alt { flex: 1; padding: 10px; border-radius: 999px; border: 1px solid var(--border-subtle); background: transparent; color: var(--text-main); font-weight: 500; cursor: pointer; }
     .m-btn-alt:hover { background: var(--sb-hover); }
+
+    .google-auth-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #ffffff;
+      color: #1f2937;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-size: 13.8px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .google-auth-btn:hover { background: #f3f4f6; }
+    .google-auth-btn:active { transform: scale(0.99); }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+      color: var(--text-muted);
+      font-size: 11.5px;
+    }
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-subtle);
+    }
 
     .set-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.09); font-size: 13.5px; color: var(--text-main); gap: 8px; }
     .set-row:last-of-type { border-bottom: none; }
@@ -505,7 +541,7 @@
         </svg>
       </button>
       <button class="model-dropdown" id="modelBtn" onclick="toggleModel()">
-        <span id="modelLabel">MathGPT Flash</span>
+        <span id="modelLabel">MathX Flash</span>
         <span class="chevron">▾</span>
       </button>
     </div>
@@ -526,7 +562,7 @@
   <main class="workspace" id="workspace">
     <div class="center-col" id="centerCol">
       <div class="home-hero" id="homeHero">
-        <div class="math-float-emblem" title="MathGPT — Float to focus">
+        <div class="math-float-emblem" title="MathX — Float to focus">
           <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
             <defs>
               <linearGradient id="mOrb1" x1="6" y1="8" x2="42" y2="40" gradientUnits="userSpaceOnUse">
@@ -607,7 +643,7 @@
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
-        placeholder="Ask MathGPT"
+        placeholder="Ask MathX"
         oninput="updateSendIcon()"
         onkeydown="if(event.key==='Enter') sendMessage()"
       />
@@ -691,12 +727,17 @@
 
   <div class="modal-bg" id="authModal" onclick="if(event.target===this) closeAuthModal()">
     <div class="modal-box">
-      <h3>MathGPT Cloud Sync</h3>
-      <p>Enter email &amp; password — new accounts are created automatically.</p>
+      <h3>MathX Cloud Sync</h3>
+      <p>Sign in in 1 click with Google — no password needed.</p>
+      <button type="button" class="google-auth-btn" onclick="signInWithGoogle()">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" width="18" height="18" />
+        Continue with Google
+      </button>
+      <div class="auth-divider">or use email</div>
       <input class="m-input" id="authName" type="text" placeholder="Your Name (optional)" autocomplete="name" />
       <input class="m-input" id="authEmail" type="email" placeholder="Email address" autocomplete="email" />
       <input class="m-input" id="authPass" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password" onkeydown="if(event.key==='Enter') handleAuth()" />
-      <button class="m-btn" style="width:100%;" onclick="handleAuth()">Continue</button>
+      <button class="m-btn" style="width:100%;" onclick="handleAuth()">Continue with Email</button>
       <p id="authMsg" style="color:#fcd34d;margin-top:10px;margin-bottom:0;"></p>
       <button class="m-btn-alt" style="width:100%;margin-top:10px;border:none;" onclick="closeAuthModal()">Close</button>
     </div>
@@ -707,11 +748,11 @@
       <div class="mx-cmp-inner">
         <div class="mx-cmp-header">
           <div class="mx-cmp-title">
-            <h2>📊 AI Tool Comparison: General AI vs MathGPT</h2>
+            <h2>📊 AI Tool Comparison: General AI vs MathX</h2>
             <p>Test Question: <code>Solve dy/dx + 2y = e^(-2x), given y(0) = 1</code> &nbsp;|&nbsp; Verified Answer: <code>y = (x + 1)e⁻²ˣ</code></p>
           </div>
           <div class="mx-cmp-actions">
-            <button type="button" class="mx-btn mx-btn-primary" onclick="runSameOdeInMathX()">🚀 Load in MathGPT</button>
+            <button type="button" class="mx-btn mx-btn-primary" onclick="runSameOdeInMathX()">🚀 Load in MathX</button>
             <button type="button" class="mx-btn mx-btn-close" onclick="closeCompareModal()" aria-label="Close">✕</button>
           </div>
         </div>
@@ -719,7 +760,7 @@
         <div class="mx-cmp-tabs">
           <button type="button" class="mx-tab-btn active" onclick="switchCompareTab('shots', this)">📸 Full Screenshots (4 Tools)</button>
           <button type="button" class="mx-tab-btn" onclick="switchCompareTab('matrix', this)">📋 Feature Matrix</button>
-          <button type="button" class="mx-tab-btn" onclick="switchCompareTab('layout', this)">📝 MathGPT Workflow</button>
+          <button type="button" class="mx-tab-btn" onclick="switchCompareTab('layout', this)">📝 MathX Workflow</button>
         </div>
 
         <div class="mx-cmp-body">
@@ -738,7 +779,7 @@
               </div>
               <div class="mx-proof-card" style="border-top-color:#e879f9">
                 <h4>3. Exam-Focused Differentiation</h4>
-                <p>MathGPT separates Formula Table, Part A micro-steps, and Part B exam sheet, plus PDF RAG, Telugu mode, Notes &amp; Graphs.</p>
+                <p>MathX separates Formula Table, Part A micro-steps, and Part B exam sheet, plus PDF RAG, Telugu mode, Notes &amp; Graphs.</p>
               </div>
             </div>
           </div>
@@ -753,7 +794,7 @@
                     <th>Grok</th>
                     <th>Gemini</th>
                     <th>ChatGPT</th>
-                    <th class="mx-hi">MathGPT (Our App)</th>
+                    <th class="mx-hi">MathX (Our App)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -838,7 +879,7 @@
             <div class="mx-format-box">
               <p>
                 <strong>Key Idea:</strong> General AI tools answer <em>any</em> topic in free-form chat prose.
-                <strong>MathGPT</strong> is tailored for <strong>B.Tech / JEE exam preparation</strong> with a consistent 4-part layout:
+                <strong>MathX</strong> is tailored for <strong>B.Tech / JEE exam preparation</strong> with a consistent 4-part layout:
               </p>
               <div class="mx-format-grid">
                 <div class="mx-step-pill">
@@ -1154,7 +1195,7 @@
       const txt = notes.map(n => `=== ${n.title} (${n.time}) ===\n${n.body}`).join("\n\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
-      a.download = "MathGPT_Notes.txt";
+      a.download = "MathX_Notes.txt";
       a.click();
     }
     renderNotesList();
@@ -1241,7 +1282,7 @@
         inp.placeholder = "Describe exam topic for Study Plan / Quiz...";
       } else {
         currentMode = "solve";
-        inp.placeholder = "Ask MathGPT";
+        inp.placeholder = "Ask MathX";
       }
     }
 
@@ -1255,6 +1296,18 @@
 
     function openAuthModal() { document.getElementById("authModal").style.display = "flex"; }
     function closeAuthModal() { document.getElementById("authModal").style.display = "none"; }
+
+    async function signInWithGoogle() {
+      const msg = document.getElementById("authMsg");
+      if (msg) msg.textContent = "Redirecting to Google...";
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin
+        }
+      });
+      if (error && msg) msg.textContent = "Google sign-in error: " + error.message;
+    }
 
     function formatDisplayName(user) {
       const savedName = localStorage.getItem("mathgpt_user_name") || "";
@@ -1341,14 +1394,14 @@
       document.querySelectorAll("#modeList .gd-nav-item").forEach(b => b.classList.remove("active"));
       el.classList.add("active");
       const hints = {
-        solve: "Ask MathGPT",
+        solve: "Ask MathX",
         verify: "Paste or upload your steps to check...",
         shortcut: "Ask a problem for 30s shortcut...",
         quiz: "Enter topic for 3-MCQ Quiz...",
         cheatsheet: "Enter chapter for Formula Sheet...",
         studyplan: "Enter exam topics for 3-day plan..."
       };
-      document.getElementById("msgInput").placeholder = hints[m] || "Ask MathGPT";
+      document.getElementById("msgInput").placeholder = hints[m] || "Ask MathX";
       toggleDrawer(false);
     }
 
@@ -1360,7 +1413,7 @@
 
     function toggleModel() {
       currentModel = currentModel === "flash" ? "flash-lite" : "flash";
-      document.getElementById("modelLabel").textContent = currentModel === "flash" ? "MathGPT Flash" : "MathGPT Lite";
+      document.getElementById("modelLabel").textContent = currentModel === "flash" ? "MathX Flash" : "MathX Lite";
     }
 
     function toggleTelugu() {
@@ -1486,7 +1539,7 @@
       const blob = await res.blob();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `mathgpt_${id}.txt`;
+      a.download = `mathx_${id}.txt`;
       a.click();
     }
 
