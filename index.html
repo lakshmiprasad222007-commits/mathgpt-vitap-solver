@@ -1038,7 +1038,7 @@
                     <td>❌ None</td>
                     <td>❌ None</td>
                     <td>❌ None</td>
-                    <td class="mx-hi">✅ Chalkboard + Personal Voice Mentor</td>
+                    <td class="mx-hi">✅ Chalkboard + Telugu Voice Buddy</td>
                   </tr>
                 </tbody>
               </table>
@@ -1148,7 +1148,7 @@
     let pendingImage = null;
     let isSending = false;
 
-    // --- MathX Personal Voice Buddy State ---
+    // --- MathX Personal Voice Buddy (Telugu + Welcome on Open) ---
     let voiceBuddyGreeted = false;
     let buddyRecognition = null;
     let isVoiceBuddyTurn = false;
@@ -1159,14 +1159,38 @@
         return;
       }
       window.speechSynthesis.cancel();
-      const clean = String(text || "").replace(/[#*`>_~]/g, "").slice(0, 380);
+      const clean = String(text || "").replace(/[#*`>_~]/g, "").slice(0, 420);
       const utter = new SpeechSynthesisUtterance(clean);
-      utter.lang = teluguMode ? "te-IN" : "en-IN";
-      utter.rate = 1.0;
+      utter.lang = "te-IN";
+      utter.rate = 0.98;
       utter.onend = () => { if (onDone) onDone(); };
       utter.onerror = () => { if (onDone) onDone(); };
       window.speechSynthesis.speak(utter);
     }
+
+    function playWelcomeGreetingOnce() {
+      if (voiceBuddyGreeted) return;
+      voiceBuddyGreeted = true;
+      const savedName = localStorage.getItem("mathgpt_user_name") || "Prasad";
+      const greeting = `హాయ్ ${savedName}! MathX కి స్వాగతం. ఈరోజు ఎలా ఉన్నావ్? ఏదైనా అడగాలి అనుకుంటే కింద ఉన్న మైక్ బటన్ నొక్కి చెప్పు!`;
+      speakText(greeting);
+    }
+
+    // Try speaking on app open; if browser blocks autoplay, speak on first click/tap
+    window.addEventListener("DOMContentLoaded", () => {
+      setTimeout(() => {
+        if ("speechSynthesis" in window) {
+          playWelcomeGreetingOnce();
+        }
+      }, 600);
+      const unlockOnce = () => {
+        if (!voiceBuddyGreeted) playWelcomeGreetingOnce();
+        document.removeEventListener("click", unlockOnce);
+        document.removeEventListener("touchstart", unlockOnce);
+      };
+      document.addEventListener("click", unlockOnce, { once: true });
+      document.addEventListener("touchstart", unlockOnce, { once: true });
+    });
 
     function startVoiceBuddy() {
       const btn = document.getElementById("voiceBuddyBtn");
@@ -1185,12 +1209,11 @@
         return;
       }
 
-      const savedName = localStorage.getItem("mathgpt_user_name") || "friend";
       const listenNow = () => {
         btn.classList.add("listening");
-        label.textContent = "Listening... Tap to stop";
+        label.textContent = "వింటున్నాను... Tap to stop";
         buddyRecognition = new SR();
-        buddyRecognition.lang = teluguMode ? "te-IN" : "en-IN";
+        buddyRecognition.lang = "te-IN";
         buddyRecognition.interimResults = false;
 
         buddyRecognition.onresult = (e) => {
@@ -1204,7 +1227,7 @@
         buddyRecognition.onerror = () => {
           btn.classList.remove("listening");
           label.textContent = "Talk to MathX Buddy";
-          showToast("Didn't catch that — tap mic to try again");
+          showToast("వినపడలేదు — మళ్ళీ mic నొక్కి చెప్పండి");
         };
 
         buddyRecognition.onend = () => {
@@ -1217,10 +1240,9 @@
 
       if (!voiceBuddyGreeted) {
         voiceBuddyGreeted = true;
-        const greeting = teluguMode
-          ? `Hey ${savedName}! Eeroju ela unnav? Edhaina math doubt undha, leda casual ga matladala? Cheppu, nenu unna!`
-          : `Hey ${savedName}! How are you today? Have any math doubt, or just want to talk? Tell me, I am listening!`;
-        label.textContent = "Speaking...";
+        const savedName = localStorage.getItem("mathgpt_user_name") || "Prasad";
+        const greeting = `హాయ్ ${savedName}! MathX కి స్వాగతం. చెప్పు, ఏదైనా math doubt ఉందా లేక personal గా ఏదైనా అడగాలా?`;
+        label.textContent = "మాట్లాడుతున్నాను...";
         speakText(greeting, listenNow);
       } else {
         listenNow();
@@ -2068,7 +2090,7 @@
       let payloadMessage = text;
 
       if (fromVoiceBuddy || isVoiceBuddyTurn) {
-        payloadMessage = `${text}\n\n[Voice Buddy Mode: Reply warmly like a friendly personal study mentor in 2–3 short spoken sentences. Help with math doubts or casual/personal study talk.]`;
+        payloadMessage = `${text}\n\n[Voice Buddy Mode: You are a warm, friendly personal AI buddy who speaks natural Telugu. Answer ANY question the user asks—whether it is a math doubt, personal talk, motivation, daily life, or general question. Do NOT refuse non-math questions. Reply warmly in Telugu in 2–3 short spoken sentences.]`;
         isVoiceBuddyTurn = false;
       } else if (LEVEL_PROMPT_GUIDES[currentLevel]) {
         payloadMessage = `${text}\n\n[Style Guide: ${LEVEL_PROMPT_GUIDES[currentLevel]}]`;
