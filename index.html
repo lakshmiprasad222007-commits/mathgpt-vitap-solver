@@ -189,7 +189,7 @@
     .mode-tab:hover { color: var(--text-main); }
     .mode-tab.active { background: var(--rainbow); color: #020617; font-weight: 700; }
 
-    /* Personal Voice Buddy Pill above Chat Box */
+    /* AI Personal Buddy MathX Pill above Chat Box */
     .voice-buddy-btn {
       display: inline-flex;
       align-items: center;
@@ -769,14 +769,14 @@
       <button class="mode-tab" id="tabCompare" onclick="openCompareModal()">Compare</button>
     </div>
 
-    <!-- Personal Voice Buddy Button (Clean Rounded Mic Icon) -->
-    <button type="button" class="voice-buddy-btn" id="voiceBuddyBtn" onclick="startVoiceBuddy()" title="Talk to MathX Personal Buddy">
+    <!-- AI Personal Buddy MathX Button (Clean Rounded Mic Icon) -->
+    <button type="button" class="voice-buddy-btn" id="voiceBuddyBtn" onclick="startVoiceBuddy()" title="AI Personal Buddy MathX">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="9" y="3" width="6" height="11" rx="3"></rect>
         <path d="M5 10a7 7 0 0 0 14 0"></path>
         <line x1="12" y1="17" x2="12" y2="21"></line>
       </svg>
-      <span id="voiceBuddyLabel">Talk to MathX Buddy</span>
+      <span id="voiceBuddyLabel">AI Personal Buddy MathX</span>
     </button>
 
     <div class="img-attached-pill" id="imgPreview"></div>
@@ -1038,7 +1038,7 @@
                     <td>❌ None</td>
                     <td>❌ None</td>
                     <td>❌ None</td>
-                    <td class="mx-hi">✅ Chalkboard + Telugu Voice Buddy</td>
+                    <td class="mx-hi">✅ Chalkboard + AI Personal Buddy MathX</td>
                   </tr>
                 </tbody>
               </table>
@@ -1148,7 +1148,7 @@
     let pendingImage = null;
     let isSending = false;
 
-    // --- MathX Personal Voice Buddy (Telugu + Welcome on Open) ---
+    // --- AI Personal Buddy MathX (Telugu + Welcome on Open) ---
     let voiceBuddyGreeted = false;
     let buddyRecognition = null;
     let isVoiceBuddyTurn = false;
@@ -1172,11 +1172,10 @@
       if (voiceBuddyGreeted) return;
       voiceBuddyGreeted = true;
       const savedName = localStorage.getItem("mathgpt_user_name") || "Prasad";
-      const greeting = `హాయ్ ${savedName}! MathX కి స్వాగతం. ఈరోజు ఎలా ఉన్నావ్? ఏదైనా అడగాలి అనుకుంటే కింద ఉన్న మైక్ బటన్ నొక్కి చెప్పు!`;
+      const greeting = `హాయ్ ${savedName}! నేను AI Personal Buddy MathX ని. ఈరోజు ఎలా ఉన్నావ్? ఏదైనా డౌట్ ఉన్నా, లేక మనసులో ఉన్నది షేర్ చేసుకోవాలన్నా మైక్ నొక్కి చెప్పు!`;
       speakText(greeting);
     }
 
-    // Try speaking on app open; if browser blocks autoplay, speak on first click/tap
     window.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => {
         if ("speechSynthesis" in window) {
@@ -1205,7 +1204,7 @@
       if (btn.classList.contains("listening") && buddyRecognition) {
         buddyRecognition.stop();
         btn.classList.remove("listening");
-        label.textContent = "Talk to MathX Buddy";
+        label.textContent = "AI Personal Buddy MathX";
         return;
       }
 
@@ -1219,20 +1218,20 @@
         buddyRecognition.onresult = (e) => {
           const spoken = e.results[0][0].transcript;
           btn.classList.remove("listening");
-          label.textContent = "Talk to MathX Buddy";
+          label.textContent = "AI Personal Buddy MathX";
           isVoiceBuddyTurn = true;
           sendMessage(spoken, "solve", true);
         };
 
         buddyRecognition.onerror = () => {
           btn.classList.remove("listening");
-          label.textContent = "Talk to MathX Buddy";
+          label.textContent = "AI Personal Buddy MathX";
           showToast("వినపడలేదు — మళ్ళీ mic నొక్కి చెప్పండి");
         };
 
         buddyRecognition.onend = () => {
           btn.classList.remove("listening");
-          label.textContent = "Talk to MathX Buddy";
+          label.textContent = "AI Personal Buddy MathX";
         };
 
         buddyRecognition.start();
@@ -1241,7 +1240,7 @@
       if (!voiceBuddyGreeted) {
         voiceBuddyGreeted = true;
         const savedName = localStorage.getItem("mathgpt_user_name") || "Prasad";
-        const greeting = `హాయ్ ${savedName}! MathX కి స్వాగతం. చెప్పు, ఏదైనా math doubt ఉందా లేక personal గా ఏదైనా అడగాలా?`;
+        const greeting = `హాయ్ ${savedName}! నేను AI Personal Buddy MathX ని. ఈరోజు ఎలా ఉన్నావ్? ఏదైనా డౌట్ ఉన్నా, లేక మనసులో ఉన్నది షేర్ చేసుకోవాలన్నా మైక్ నొక్కి చెప్పు!`;
         label.textContent = "మాట్లాడుతున్నాను...";
         speakText(greeting, listenNow);
       } else {
@@ -2090,7 +2089,12 @@
       let payloadMessage = text;
 
       if (fromVoiceBuddy || isVoiceBuddyTurn) {
-        payloadMessage = `${text}\n\n[Voice Buddy Mode: You are a warm, friendly personal AI buddy who speaks natural Telugu. Answer ANY question the user asks—whether it is a math doubt, personal talk, motivation, daily life, or general question. Do NOT refuse non-math questions. Reply warmly in Telugu in 2–3 short spoken sentences.]`;
+        payloadMessage = `${text}\n\n[IDENTITY: You are "AI Personal Buddy MathX", a warm, friendly supporter and responsible teacher who speaks natural Telugu/Tenglish.
+RULES:
+1. Answer any normal question—math doubts, study tips, daily life, motivation, or friendly chat—in 2–3 short, natural spoken sentences. Do NOT refuse normal non-math questions.
+2. For sensitive, harmful, unethical, cheating, or unsafe matters, do NOT provide harmful instructions or encourage them. Respond calmly like a wise, caring teacher.
+3. If the user sounds demotivated, stressed, or headed down a wrong path (e.g., giving up on studies, cheating, bad habits), gently guide them back onto the right path with practical, supportive advice.
+4. Speak like a caring friend/senior—never lecture or scold.]`;
         isVoiceBuddyTurn = false;
       } else if (LEVEL_PROMPT_GUIDES[currentLevel]) {
         payloadMessage = `${text}\n\n[Style Guide: ${LEVEL_PROMPT_GUIDES[currentLevel]}]`;
