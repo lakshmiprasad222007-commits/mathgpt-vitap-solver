@@ -1148,7 +1148,7 @@
     let pendingImage = null;
     let isSending = false;
 
-    // --- AI Personal Buddy MathX (Real edge-tts Female Voice + Always Telugu Mic + Fast Reply) ---
+    // --- AI Personal Buddy MathX (Real edge-tts Female Voice + Always Telugu Mic + Voice-Only Mode) ---
     let voiceBuddyGreeted = false;
     let buddyRecognition = null;
     let isVoiceBuddyTurn = false;
@@ -2150,14 +2150,17 @@
       if (isSending) return;
       const inp = document.getElementById("msgInput");
       const sendBtn = document.getElementById("actionCircle");
+      const buddyBtn = document.getElementById("voiceBuddyBtn");
+      const buddyLabel = document.getElementById("voiceBuddyLabel");
       let text = (overrideText !== null ? overrideText : inp.value).trim();
       const mode = overrideMode || currentMode;
       if (!text && !pendingImage && mode === "solve") return;
 
+      const isVoiceOnly = Boolean(fromVoiceBuddy || isVoiceBuddyTurn);
       const displayPrompt = text || `[${mode.toUpperCase()} Problem]`;
       let payloadMessage = text;
 
-      if (fromVoiceBuddy || isVoiceBuddyTurn) {
+      if (isVoiceOnly) {
         payloadMessage = `${text}\n\n[IDENTITY: You are "AI Personal Buddy MathX", a warm, friendly supporter and responsible teacher who speaks fluent, natural Telugu.
 RULES:
 1. ALWAYS reply in pure Telugu script (తెలుగు లిపి) ONLY. Never write Telugu words in English letters.
@@ -2177,15 +2180,22 @@ RULES:
       sendBtn.style.opacity = "0.55";
 
       const imgToSend = pendingImage;
-      appendUserMsg(displayPrompt, imgToSend);
       if (overrideText === null) inp.value = "";
       clearImage();
 
-      const aiRow = appendAiMsg("Solving smoothly...", "", true);
-      const orbEl = aiRow.querySelector(".ai-emblem-mini");
-      const badgeEl = aiRow.querySelector(".ai-badge");
-      const mdOut = aiRow.querySelector(".md-out");
-      const bodyEl = aiRow.querySelector(".ai-body");
+      // Voice-only mode: NO chat bubbles on screen
+      let aiRow = null, orbEl = null, badgeEl = null, mdOut = null, bodyEl = null;
+      if (isVoiceOnly) {
+        if (buddyBtn) buddyBtn.classList.add("listening");
+        if (buddyLabel) buddyLabel.textContent = "ఆలోచిస్తున్నాను...";
+      } else {
+        appendUserMsg(displayPrompt, imgToSend);
+        aiRow = appendAiMsg("Solving smoothly...", "", true);
+        orbEl = aiRow.querySelector(".ai-emblem-mini");
+        badgeEl = aiRow.querySelector(".ai-badge");
+        mdOut = aiRow.querySelector(".md-out");
+        bodyEl = aiRow.querySelector(".ai-body");
+      }
 
       try {
         const res = await fetch("/chat_stream", {
@@ -2216,32 +2226,51 @@ RULES:
           for (const line of lines) {
             if (!line.startsWith("data: ")) continue;
             const payload = JSON.parse(line.slice(6));
-            if (payload.used_model) badgeEl.textContent = payload.used_model;
+            if (!isVoiceOnly && payload.used_model) badgeEl.textContent = payload.used_model;
             if (payload.chunk) {
               acc += payload.chunk;
-              mdOut.innerHTML = marked.parse(acc);
-              scrollBottom();
+              if (!isVoiceOnly) {
+                mdOut.innerHTML = marked.parse(acc);
+                scrollBottom();
+              }
             } else if (payload.final) {
-              lastAiSolutionText = payload.final;
-              orbEl.classList.remove("float-active");
-              mdOut.innerHTML = marked.parse(payload.final);
-              enhanceMarkdown(mdOut);
-              addFollowupChips(bodyEl, payload.final);
-              bumpStreak();
-              loadSessions();
-              scrollBottom();
-              if (fromVoiceBuddy) {
-                speakText(payload.final);
+              if (isVoiceOnly) {
+                if (buddyLabel) buddyLabel.textContent = "మాట్లాడుతున్నాను...";
+                speakText(payload.final, () => {
+                  if (buddyBtn) buddyBtn.classList.remove("listening");
+                  if (buddyLabel) buddyLabel.textContent = "AI Personal Buddy MathX";
+                });
+              } else {
+                lastAiSolutionText = payload.final;
+                orbEl.classList.remove("float-active");
+                mdOut.innerHTML = marked.parse(payload.final);
+                enhanceMarkdown(mdOut);
+                addFollowupChips(bodyEl, payload.final);
+                bumpStreak();
+                loadSessions();
+                scrollBottom();
               }
             } else if (payload.error) {
-              orbEl.classList.remove("float-active");
-              mdOut.textContent = payload.error;
+              if (isVoiceOnly) {
+                if (buddyBtn) buddyBtn.classList.remove("listening");
+                if (buddyLabel) buddyLabel.textContent = "AI Personal Buddy MathX";
+                showToast(payload.error);
+              } else {
+                orbEl.classList.remove("float-active");
+                mdOut.textContent = payload.error;
+              }
             }
           }
         }
       } catch (e) {
-        orbEl.classList.remove("float-active");
-        mdOut.textContent = "Connection error: " + e.message;
+        if (isVoiceOnly) {
+          if (buddyBtn) buddyBtn.classList.remove("listening");
+          if (buddyLabel) buddyLabel.textContent = "AI Personal Buddy MathX";
+          showToast("Connection error: " + e.message);
+        } else {
+          orbEl.classList.remove("float-active");
+          mdOut.textContent = "Connection error: " + e.message;
+        }
       } finally {
         isSending = false;
         sendBtn.disabled = false;
