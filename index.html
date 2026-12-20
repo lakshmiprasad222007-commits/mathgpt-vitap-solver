@@ -79,6 +79,37 @@
 
     .profile-circle { width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--rainbow); color: #020617; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
+    /* Right-side floating Help & Improvement button directly under Sign-In circle */
+    .help-fab-right {
+      position: fixed;
+      top: 66px;
+      right: 18px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      background: rgba(30, 34, 51, 0.94);
+      color: #e0f2fe;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    }
+    .help-fab-right:hover {
+      background: var(--sb-active-bg);
+      border-color: #38bdf8;
+      transform: scale(1.06);
+    }
+
+    @media (max-width: 600px) {
+      .help-fab-right { right: 14px; top: 62px; width: 32px; height: 32px; font-size: 15px; }
+    }
+
     .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 90; }
     .drawer-backdrop.open { display: block; }
 
@@ -276,6 +307,19 @@
     .m-btn { flex: 1; padding: 10px; border-radius: 999px; border: none; background: var(--rainbow); color: #020617; font-weight: 700; cursor: pointer; }
     .m-btn-alt { flex: 1; padding: 10px; border-radius: 999px; border: 1px solid var(--border-subtle); background: transparent; color: var(--text-main); font-weight: 500; cursor: pointer; }
     .m-btn-alt:hover { background: var(--sb-hover); }
+
+    .help-tip-box {
+      background: rgba(30, 34, 51, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid #38bdf8;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+    }
+    .help-tip-box strong { color: var(--text-main); }
 
     .google-auth-btn {
       width: 100%;
@@ -699,6 +743,9 @@
     </div>
   </header>
 
+  <!-- Floating Right-Side Help & Improvement Button (directly below Sign-In circle) -->
+  <button type="button" class="help-fab-right" id="helpFabBtn" title="What to Improve & Help" aria-label="What to Improve and Help" onclick="openHelpModal()">?</button>
+
   <main class="workspace" id="workspace">
     <div class="center-col" id="centerCol">
       <div class="home-hero" id="homeHero">
@@ -819,6 +866,32 @@
       </button>
     </div>
   </footer>
+
+  <!-- What to Improve & Help Modal -->
+  <div class="modal-bg" id="helpModal" onclick="if(event.target===this) closeHelpModal()">
+    <div class="modal-box notes-wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <h3>💡 Help &amp; Improvement</h3>
+        <button onclick="exportFeedback()" style="background:none;border:none;color:#93c5fd;font-size:12px;cursor:pointer;">⬇ Export</button>
+      </div>
+      <p>Quick guide to use MathX + share what we should improve.</p>
+
+      <div class="help-tip-box">
+        <strong>How to use MathX:</strong><br/>
+        • <strong>Chat box:</strong> Type any math question or upload a photo (`＋`) for step-by-step Formula Table, Part A &amp; Part B exam sheet.<br/>
+        • <strong>AI Personal Buddy:</strong> Tap the mic pill above the chat box to speak in Telugu (voice-only reply).<br/>
+        • <strong>LiveBoard / Notes:</strong> Replay steps on the chalkboard or save formulas for revision.
+      </div>
+
+      <input class="m-input" id="fbTopic" type="text" placeholder="Topic (e.g., UI, Voice, Answer clarity, Bug)" />
+      <textarea class="note-area" id="fbBody" style="min-height:85px;" placeholder="What can we improve? Write your suggestion or issue here..."></textarea>
+      <div class="m-row">
+        <button class="m-btn" onclick="saveFeedback()">Save Feedback</button>
+        <button class="m-btn-alt" onclick="closeHelpModal()">Close</button>
+      </div>
+      <div class="saved-notes-list" id="savedFeedbackList"></div>
+    </div>
+  </div>
 
   <div class="modal-bg" id="notesModal" onclick="if(event.target===this) closeNotesModal()">
     <div class="modal-box notes-wide">
@@ -1129,10 +1202,11 @@
       { key: "chatgpt", label: "4. CHATGPT", src: "/static/compare/chatgpt.jpg", note: "4 numbered steps using I.F. & product rule; no rule formula table, check line, or exam block." }
     ];
 
+    // Uniform format across all UI level buttons (buttons stay visible for show)
     const LEVEL_PROMPT_GUIDES = {
-      school: "Explain for Class 1–10th (School Mode) in very simple language with daily-life examples, zero complicated symbols, and easy step-by-step calculations.",
-      inter: "Explain for Class 11–12th (Inter / JEE Mode): crisp, formula-focused, exam & entrance oriented with shortcut tricks for calculus, matrices, and vectors.",
-      btech: "Explain for B.Tech (Engineering Mode) in university exam sheet style: Formula Table + PART A (Learn micro-steps) + PART B (Exam Sheet)."
+      school: "",
+      inter: "",
+      btech: ""
     };
 
     let compareCurrentIdx = 0;
@@ -1147,6 +1221,70 @@
     let teluguMode = false;
     let pendingImage = null;
     let isSending = false;
+
+    // --- What to Improve & Help (Local Feedback Storage) ---
+    function getFeedback() {
+      try { return JSON.parse(localStorage.getItem("mathx_feedback") || "[]"); }
+      catch (e) { return []; }
+    }
+    function setFeedback(arr) {
+      localStorage.setItem("mathx_feedback", JSON.stringify(arr));
+    }
+    function renderFeedbackList() {
+      const list = getFeedback();
+      const box = document.getElementById("savedFeedbackList");
+      if (!box) return;
+      box.innerHTML = "";
+      if (!list.length) {
+        box.innerHTML = `<div style="font-size:12px;color:#7c8594;text-align:center;padding:8px;">No suggestions saved yet.</div>`;
+        return;
+      }
+      list.forEach((f, idx) => {
+        const card = document.createElement("div");
+        card.className = "note-card";
+        card.innerHTML = `
+          <div class="note-card-head">
+            <span>${escapeHtml(f.topic)} <small style="color:#7c8594;font-weight:400;">(${escapeHtml(f.time)})</small></span>
+            <button onclick="deleteFeedback(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:11px;">✕</button>
+          </div>
+          <div class="note-card-body">${escapeHtml(f.body)}</div>`;
+        box.appendChild(card);
+      });
+    }
+    function openHelpModal() {
+      renderFeedbackList();
+      document.getElementById("helpModal").style.display = "flex";
+    }
+    function closeHelpModal() {
+      document.getElementById("helpModal").style.display = "none";
+    }
+    function saveFeedback() {
+      const topic = document.getElementById("fbTopic").value.trim() || "Improvement";
+      const body = document.getElementById("fbBody").value.trim();
+      if (!body) return showToast("Write your suggestion first!");
+      const list = getFeedback();
+      list.unshift({ topic, body, time: new Date().toLocaleDateString() });
+      setFeedback(list);
+      document.getElementById("fbTopic").value = "";
+      document.getElementById("fbBody").value = "";
+      renderFeedbackList();
+      showToast("Feedback saved! Thank you.");
+    }
+    function deleteFeedback(idx) {
+      const list = getFeedback();
+      list.splice(idx, 1);
+      setFeedback(list);
+      renderFeedbackList();
+    }
+    function exportFeedback() {
+      const list = getFeedback();
+      if (!list.length) return showToast("No feedback to export yet.");
+      const txt = list.map(f => `=== ${f.topic} (${f.time}) ===\n${f.body}`).join("\n\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
+      a.download = "MathX_Feedback.txt";
+      a.click();
+    }
 
     // --- AI Personal Buddy MathX (Real edge-tts Female Voice + Always Telugu Mic + Voice-Only Mode) ---
     let voiceBuddyGreeted = false;
@@ -1565,8 +1703,10 @@
       const zoomOpen = document.getElementById("compareZoomBox").classList.contains("open");
       const cmpOpen = document.getElementById("compareModal").classList.contains("open");
       const lbOpen = document.getElementById("liveBoardModal").classList.contains("open");
+      const helpOpen = document.getElementById("helpModal").style.display === "flex";
       if (e.key === "Escape") {
-        if (lbOpen) closeLiveBoardModal();
+        if (helpOpen) closeHelpModal();
+        else if (lbOpen) closeLiveBoardModal();
         else if (zoomOpen) closeCompareZoom();
         else if (cmpOpen) closeCompareModal();
       } else if (zoomOpen && e.key === "ArrowRight") stepCompareZoomImg(1);
@@ -2206,7 +2346,7 @@ RULES:
             image: imgToSend,
             mode: mode,
             model: currentModel,
-            level: currentLevel,
+            level: "btech",
             session_id: currentSessionId
           })
         });
