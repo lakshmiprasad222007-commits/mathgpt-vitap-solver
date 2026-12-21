@@ -644,7 +644,7 @@
       <div class="guide-scroll" id="guidePaneFeatures">
         <div class="guide-item"><strong>📐 Step-by-Step Solver (10-Question Batching)</strong>Send up to 10 questions or upload a PDF — MathX solves the first 10 clearly and offers a button for the remaining questions.</div>
         <div class="guide-item"><strong>🎯 Click Any Line to Explain Only That Line</strong>Click any sentence or step in an AI answer to open the quick bar and ask only about that particular line.</div>
-        <div class="guide-item"><strong>🎙️ AI Personal Buddy MathX (Telugu Voice-Only)</strong>Tap the mic pill above the chat box and speak in Telugu to hear a direct spoken reply with zero text clutter.</div>
+        <div class="guide-item"><strong>🎙️ AI Personal Buddy MathX (Telugu Voice-Only)</strong>Greets you on open/first tap and responds in Telugu voice with zero text clutter.</div>
         <div class="guide-item"><strong>▶ Watch on LiveBoard</strong>Replays solved steps line-by-line on a chalkboard with voice narration and speed controls.</div>
         <div class="guide-item"><strong>📄 Syllabus PDF RAG</strong>Upload your PDF in Settings → Upload PDF and ask questions directly from your notes.</div>
         <div class="guide-item"><strong>📝 My Notes &amp; Export</strong>Save formulas locally and export as a <code>.txt</code> file anytime.</div>
@@ -863,7 +863,6 @@
       { key: "chatgpt", label: "4. CHATGPT", src: "/static/compare/chatgpt.jpg", note: "4 numbered steps." }
     ];
 
-    // Uniform answer format across all UI level buttons
     const LEVEL_PROMPT_GUIDES = { school: "", inter: "", btech: "" };
 
     let compareCurrentIdx = 0, compareCurrentZoom = 100, compareLocalPickIdx = 0;
@@ -877,7 +876,7 @@
     let isSending = false;
     let pdfBatchNumber = 1;
 
-    // 24x7 Keep-Alive Ping (pings backend every 10 minutes while tab is open to prevent Render sleep)
+    // 24x7 Keep-Alive Ping
     function keepServerAwake() {
       fetch("/pdf_status", { headers: authHeaders() }).catch(() => {});
     }
@@ -933,62 +932,174 @@
       a.click();
     }
 
+    // --- Fixed AI Personal Buddy MathX (Reliable Auto-Greeting + Error Handling) ---
     let voiceBuddyGreeted = false, buddyRecognition = null, isVoiceBuddyTurn = false, cachedVoices = [], activeTtsAudio = null;
     if ("speechSynthesis" in window) {
       cachedVoices = window.speechSynthesis.getVoices();
       window.speechSynthesis.onvoiceschanged = () => { cachedVoices = window.speechSynthesis.getVoices(); };
     }
+
     function fallbackBrowserSpeak(clean, onDone = null) {
-      if (!("speechSynthesis" in window)) { if (onDone) onDone(); return; }
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(clean);
-      const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
-      const femaleVoice = voices.find(v => v.lang.startsWith("te")) || voices.find(v => v.lang === "en-IN") || voices[0];
-      if (femaleVoice) utter.voice = femaleVoice;
-      utter.lang = femaleVoice ? femaleVoice.lang : "en-IN";
-      utter.rate = 0.96; utter.pitch = 1.12;
-      utter.onend = () => { if (onDone) onDone(); };
-      utter.onerror = () => { if (onDone) onDone(); };
-      setTimeout(() => { window.speechSynthesis.resume(); window.speechSynthesis.speak(utter); }, 80);
+      if (!("speechSynthesis" in window)) {
+        if (onDone) onDone();
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(clean);
+        const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
+        const femaleVoice =
+          voices.find(v => v.lang.startsWith("te") && /shruti|female|woman|google|natural/i.test(v.name)) ||
+          voices.find(v => v.lang.startsWith("te")) ||
+          voices.find(v => v.lang === "en-IN" && /neerja|heera|female|woman|google|natural/i.test(v.name)) ||
+          voices.find(v => /zira|samantha|aria|female|woman|google/i.test(v.name)) ||
+          voices[0];
+        if (femaleVoice) utter.voice = femaleVoice;
+        utter.lang = femaleVoice ? femaleVoice.lang : "en-IN";
+        utter.rate = 0.96;
+        utter.pitch = 1.1;
+        utter.onend = () => { if (onDone) onDone(); };
+        utter.onerror = () => { if (onDone) onDone(); };
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        if (onDone) onDone();
+      }
     }
+
     async function speakText(text, onDone = null) {
       const clean = String(text || "").replace(/[#*`>_~]/g, "").slice(0, 420);
-      if (activeTtsAudio) { activeTtsAudio.pause(); activeTtsAudio = null; }
+      if (activeTtsAudio) {
+        activeTtsAudio.pause();
+        activeTtsAudio = null;
+      }
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
       try {
-        const res = await fetch("/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: clean }) });
-        if (!res.ok) throw new Error("TTS unavailable");
-        const blob = await res.blob(), url = URL.createObjectURL(blob);
+        const res = await fetch("/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean })
+        });
+        if (!res.ok) throw new Error("TTS route error");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
         activeTtsAudio = new Audio(url);
-        activeTtsAudio.onended = () => { URL.revokeObjectURL(url); activeTtsAudio = null; if (onDone) onDone(); };
-        activeTtsAudio.onerror = () => { URL.revokeObjectURL(url); activeTtsAudio = null; fallbackBrowserSpeak(clean, onDone); };
+        activeTtsAudio.onended = () => {
+          URL.revokeObjectURL(url);
+          activeTtsAudio = null;
+          if (onDone) onDone();
+        };
+        activeTtsAudio.onerror = () => {
+          URL.revokeObjectURL(url);
+          activeTtsAudio = null;
+          fallbackBrowserSpeak(clean, onDone);
+        };
         await activeTtsAudio.play();
-      } catch (err) { fallbackBrowserSpeak(clean, onDone); }
+        return true;
+      } catch (err) {
+        fallbackBrowserSpeak(clean, onDone);
+        return false;
+      }
     }
+
+    async function playWelcomeGreetingOnce() {
+      if (voiceBuddyGreeted) return;
+      voiceBuddyGreeted = true;
+      const savedName = localStorage.getItem("mathgpt_user_name") || "Prasad";
+      const greeting = `హాయ్ ${savedName}! నేను AI Personal Buddy MathX ని. ఈరోజు ఎలా ఉన్నావ్? ఏదైనా డౌట్ ఉన్నా మైక్ నొక్కి చెప్పు!`;
+      await speakText(greeting);
+    }
+
+    document.addEventListener("pointerdown", function firstTapGreet() {
+      if (!voiceBuddyGreeted) {
+        playWelcomeGreetingOnce();
+      }
+      document.removeEventListener("pointerdown", firstTapGreet);
+    }, { once: true });
+
     function startVoiceBuddy() {
-      const btn = document.getElementById("voiceBuddyBtn"), label = document.getElementById("voiceBuddyLabel");
+      const btn = document.getElementById("voiceBuddyBtn");
+      const label = document.getElementById("voiceBuddyLabel");
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return showToast("Voice not supported in this browser.");
-      if (btn.classList.contains("listening") && buddyRecognition) { buddyRecognition.stop(); return; }
-      btn.classList.add("listening"); label.textContent = "వింటున్నాను...";
-      buddyRecognition = new SR();
-      buddyRecognition.lang = "te-IN"; buddyRecognition.interimResults = true; buddyRecognition.continuous = false;
-      let finalTranscript = "", lastInterim = "";
-      buddyRecognition.onresult = (e) => {
-        let interim = "";
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript + " ";
-          else interim += e.results[i][0].transcript;
+
+      if (!SR) {
+        showToast("Voice recognition is not supported in this browser. Try Chrome or Edge.");
+        return;
+      }
+
+      if (btn.classList.contains("listening") && buddyRecognition) {
+        buddyRecognition.stop();
+        btn.classList.remove("listening");
+        label.textContent = "AI Personal Buddy MathX";
+        return;
+      }
+
+      const listenNow = () => {
+        btn.classList.add("listening");
+        label.textContent = "వింటున్నాను... Tap to stop";
+        buddyRecognition = new SR();
+        buddyRecognition.lang = "te-IN";
+        buddyRecognition.interimResults = true;
+        buddyRecognition.continuous = false;
+        buddyRecognition.maxAlternatives = 1;
+
+        let finalTranscript = "";
+        let lastInterim = "";
+
+        buddyRecognition.onresult = (e) => {
+          let interim = "";
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalTranscript += t + " ";
+            else interim += t;
+          }
+          lastInterim = (finalTranscript || interim).trim();
+          if (lastInterim) {
+            label.textContent = lastInterim.slice(0, 26) + (lastInterim.length > 26 ? "..." : "");
+          }
+        };
+
+        buddyRecognition.onerror = (e) => {
+          btn.classList.remove("listening");
+          label.textContent = "AI Personal Buddy MathX";
+          if (e.error === "not-allowed") {
+            showToast("Browser address bar lo Mic permission Allow cheyyandi!");
+          } else if (e.error === "no-speech") {
+            showToast("Voice vinapadaledhu — malli mic nokki cheppandi!");
+          } else {
+            showToast("Mic error (" + e.error + ") — malli try cheyyandi!");
+          }
+        };
+
+        buddyRecognition.onend = () => {
+          btn.classList.remove("listening");
+          label.textContent = "AI Personal Buddy MathX";
+          const spoken = (finalTranscript || lastInterim).trim();
+          if (spoken) {
+            isVoiceBuddyTurn = true;
+            sendMessage(spoken, "solve", true);
+          }
+        };
+
+        try {
+          buddyRecognition.start();
+        } catch (err) {
+          btn.classList.remove("listening");
+          label.textContent = "AI Personal Buddy MathX";
+          showToast("Mic start avvaledhu — malli tap cheyyandi!");
         }
-        lastInterim = (finalTranscript || interim).trim();
-        if (lastInterim) label.textContent = lastInterim.slice(0, 26) + "...";
       };
-      buddyRecognition.onend = () => {
-        btn.classList.remove("listening"); label.textContent = "AI Personal Buddy MathX";
-        const spoken = (finalTranscript || lastInterim).trim();
-        if (spoken) { isVoiceBuddyTurn = true; sendMessage(spoken, "solve", true); }
-      };
-      buddyRecognition.start();
+
+      if (!voiceBuddyGreeted) {
+        voiceBuddyGreeted = true;
+        const savedName = localStorage.getItem("mathgpt_user_name") || "Prasad";
+        const greeting = `హాయ్ ${savedName}! నేను AI Personal Buddy MathX ని. ఈరోజు ఎలా ఉన్నావ్? ఏదైనా డౌట్ ఉన్నా మైక్ నొక్కి చెప్పు!`;
+        label.textContent = "మాట్లాడుతున్నాను...";
+        speakText(greeting, listenNow);
+      } else {
+        listenNow();
+      }
     }
 
     let lbSteps = [], lbIndex = 0, lbPlaying = false, lbSpeed = 1, lastAiSolutionText = "";
@@ -1031,7 +1142,7 @@
       const t = document.getElementById("mxToast");
       if (!t) return;
       t.textContent = msg; t.style.display = "block";
-      clearTimeout(showToast._timer); showToast._timer = setTimeout(() => { t.style.display = "none"; }, 2600);
+      clearTimeout(showToast._timer); showToast._timer = setTimeout(() => { t.style.display = "none"; }, 2800);
     }
 
     function renderCompareGrid() {
