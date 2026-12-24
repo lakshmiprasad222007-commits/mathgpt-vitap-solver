@@ -64,6 +64,8 @@ disk_lock = threading.Lock()
 pdf_lock = threading.Lock()
 session_lock = threading.Lock()
 auth_lock = threading.Lock()
+profile_lock = threading.Lock()
+rate_lock = threading.Lock()
 
 _clients = {}
 _pair_cooldowns = {}      # (key_idx, model_name) -> monotonic timestamp
@@ -78,6 +80,13 @@ REQUEST_DEADLINE_SEC = 75.0
 
 answer_cache = OrderedDict()
 QUICK_GREETINGS = {"hi", "hello", "hey", "hii", "hlo", "ok", "okay", "thanks", "thank you"}
+
+# Phase 2-6 State (In-memory; swap to Supabase/Postgres for multi-instance prod)
+student_profiles = {}
+study_plans = {}
+mock_attempts = {}
+liveboard_states = {}
+rate_buckets = {}
 
 BT = "`" * 3
 
@@ -111,6 +120,7 @@ RULES:
 3. Keep replies conversational, lively, and short (2 to 3 natural spoken sentences). No markdown tables, no code boxes, no emojis.
 4. For sensitive, harmful, or unethical things, stay calm like a caring friend/teacher and gently guide them toward a safer, better choice without scolding.
 5. Act like a real human friend listening and chatting happily!"""
+
 SOLVER_PROMPT = r"""You are MathGPT, a friendly, fast, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark `___BT___text ... ___BT___` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
 
 STRICT RULES:
@@ -143,9 +153,9 @@ Hi! I'm MathGPT, your Smart Maths Tutor. Let's solve this step by step.
 ### 📚💎 FORMULAS & BASIC RULES USED
 | 🎨 Tag | 📌 Formula / Basic Rule | 🧮 Exact Formula |
 | :--- | :--- | :--- |
-| 🟢 RULE 1 | <Main or Basic Formula Name> | <Exact Formula> |
-| 🔵 RULE 2 | <Small Rule / Identity Name> | <Exact Formula> |
-| 🟣 RULE 3 | <Basic Arithmetic / Sign / Derivative Rule> | <Exact Formula> |
+| 🟢 RULE 1 | <Main Basic Formula Name or> | <Exact Formula> |
+| 🔵 RULE 2 | <Small / Identity Name Rule> | <Exact Formula> |
+| 🟣 RULE 3 | <Basic / Arithmetic Derivative Rule Sign> | <Exact Formula> |
 
 ## 🟠⚡ PART A: SIMPLE STEP-BY-STEP SOLUTION (FOR LEARNING)
 ### 1️⃣ 🔵 Step 1: <Step Title>
@@ -208,6 +218,37 @@ QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D). Z
 CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Zero LaTeX, zero $, zero \. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √)."""
 
 STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX, zero $, zero \."""
+
+
+# ==========================================================
+# PHASE 7: SECURITY HEADERS & RATE GUARD
+# ==========================================================
+@app.after_request
+def apply_security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+def _check_rate_limit(client_key, limit=60, window_sec=60):
+    now = time.monotonic()
+    with rate_lock:
+        bucket = [ts for ts in rate_buckets.get(client_key, []) if now - ts < window_sec]
+        if len(bucket) >= limit:
+            rate_buckets[client_key] = bucket
+            return False
+        bucket.append(now)
+        rate_buckets[client_key] = bucket
+        return True
+
+
+def _ensure_profile(uid, level="btech"):
+    key = uid or "guest"
+    with profile_lock:
+        return student_profiles.setdefault(
+            key, {"level": level, "streak": 0, "solved_count": 0, "weak_topics": []}
+        )
 
 
 # ==========================================================
@@ -647,7 +688,7 @@ _DATA_URL_RE = re.compile(r"^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DOT
 
 
 def _is_buddy_message(user_message):
-    return "[IDENTITY: You are \"AI Personal Buddy MathX\"" in (user_message or "")
+    return '[IDENTITY: You are "AI Personal Buddy MathX"' in (user_message or "")
 
 
 def _parse_image(image_data):
@@ -767,9 +808,7 @@ def _build_candidate_pairs(preferred_model="flash"):
         idx = active_model_idx % len(MODELS)
         base_models = MODELS[idx:] + MODELS[:idx]
 
-    if preferred_model == "flash":
-        base_models = [m for m in base_models if "lite" in m[0]] + [m for m in base_models if "lite" not in m[0]]
-    elif preferred_model == "flash-lite":
+    if preferred_model in ("flash", "flash-lite"):
         base_models = [m for m in base_models if "lite" in m[0]] + [m for m in base_models if "lite" not in m[0]]
 
     pairs = []
@@ -830,7 +869,7 @@ def _build_contents(full_prompt, img_bytes=None, img_mime=None):
     return full_prompt
 
 
-def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None):
+def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None, uid=None):
     global active_model_idx
 
     is_buddy = _is_buddy_message(user_message)
@@ -848,7 +887,10 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
     inst, q_text = select_prompt(user_message, mode)
     level_note = "" if is_buddy else LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"]) + "\n\n"
     ast_hint = "" if is_buddy else _maybe_ast_hint(user_message)
-    full_prompt = f"{level_note}{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
+    prof = _ensure_profile(uid, level)
+    weak_str = ", ".join(prof.get("weak_topics", []))
+    weak_note = f"Student Weak Topics: {weak_str}\n\n" if (weak_str and not is_buddy) else ""
+    full_prompt = f"{level_note}{weak_note}{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
     contents = _build_contents(full_prompt, img_bytes, img_mime)
 
     deadline = time.monotonic() + REQUEST_DEADLINE_SEC
@@ -929,7 +971,7 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
     raise last_err or RuntimeError("503 UNAVAILABLE: All models busy.")
 
 
-def stream_ai(user_message, mode="solve", level="btech", notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None):
+def stream_ai(user_message, mode="solve", level="btech", notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None, uid=None):
     global active_model_idx
 
     is_buddy = _is_buddy_message(user_message)
@@ -949,7 +991,10 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
     inst, q_text = select_prompt(user_message, mode)
     level_note = "" if is_buddy else LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"]) + "\n\n"
     ast_hint = "" if is_buddy else _maybe_ast_hint(user_message)
-    full_prompt = f"{level_note}{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
+    prof = _ensure_profile(uid, level)
+    weak_str = ", ".join(prof.get("weak_topics", []))
+    weak_note = f"Student Weak Topics: {weak_str}\n\n" if (weak_str and not is_buddy) else ""
+    full_prompt = f"{level_note}{weak_note}{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
     contents = _build_contents(full_prompt, img_bytes, img_mime)
 
     deadline = time.monotonic() + REQUEST_DEADLINE_SEC
@@ -1095,7 +1140,7 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
 
 
 # ==========================================================
-# PHASE 2: FLASK API ROUTES
+# PHASE 2: FLASK API ROUTES (OLD CORE + PHASES 2-7)
 # ==========================================================
 @app.route("/")
 def home():
@@ -1243,6 +1288,10 @@ def delete_session(session_id):
 
 @app.route("/chat", methods=["POST"])
 def chat():
+    client_ip = request.remote_addr or "anon"
+    if not _check_rate_limit(client_ip):
+        return jsonify({"reply": "⚠️ Rate limit exceeded. Please wait a moment.", "used_model": "Busy"}), 429
+
     data = request.get_json(silent=True) or {}
     user_message = (data.get("message") or "").strip()
     mode = data.get("mode", "solve")
@@ -1270,11 +1319,15 @@ def chat():
             preferred_model=preferred_model,
             img_bytes=img_bytes,
             img_mime=img_mime,
+            uid=uid,
         )
 
         user_log = user_message.split("[IDENTITY:", 1)[0].strip() or f"[{mode.upper()} Request]"
         save_turn(session_id, "Student", user_log, user_id=uid)
         save_turn(session_id, "Assistant", reply, user_id=uid)
+        prof = _ensure_profile(uid, level)
+        with profile_lock:
+            prof["solved_count"] += 1
 
         return jsonify({"reply": reply, "used_model": used_model})
     except Exception as err:
@@ -1284,6 +1337,10 @@ def chat():
 
 @app.route("/chat_stream", methods=["POST"])
 def chat_stream():
+    client_ip = request.remote_addr or "anon"
+    if not _check_rate_limit(client_ip):
+        return jsonify({"error": "Rate limit exceeded.", "used_model": "Busy", "done": True}), 429
+
     data = request.get_json(silent=True) or {}
     user_message = (data.get("message") or "").strip()
     mode = data.get("mode", "solve")
@@ -1313,6 +1370,7 @@ def chat_stream():
                 preferred_model=preferred_model,
                 img_bytes=img_bytes,
                 img_mime=img_mime,
+                uid=uid,
             ):
                 raw_parts.append(chunk_text)
                 used_label = label
@@ -1322,6 +1380,9 @@ def chat_stream():
             user_log = user_message.split("[IDENTITY:", 1)[0].strip() or f"[{mode.upper()} Request]"
             save_turn(session_id, "Student", user_log, user_id=uid)
             save_turn(session_id, "Assistant", full_reply, user_id=uid)
+            prof = _ensure_profile(uid, level)
+            with profile_lock:
+                prof["solved_count"] += 1
             yield f"data: {json.dumps({'final': full_reply, 'used_model': used_label, 'done': True})}\n\n"
         except Exception as err:
             print(f"[STREAM ROUTE ERROR] {err}", flush=True)
@@ -1336,6 +1397,136 @@ def chat_stream():
             "Connection": "keep-alive",
         },
     )
+
+
+# --- Phase 2: Student Profile & Progress ---
+@app.route("/profile", methods=["GET"])
+def get_profile():
+    uid = _get_user_id(request.headers.get("Authorization")) or "guest"
+    prof = _ensure_profile(uid)
+    with profile_lock:
+        return jsonify({"user_id": uid, **prof})
+
+
+@app.route("/profile", methods=["POST"])
+def update_profile():
+    uid = _get_user_id(request.headers.get("Authorization")) or "guest"
+    data = request.get_json(silent=True) or {}
+    prof = _ensure_profile(uid)
+    with profile_lock:
+        if "level" in data and data["level"] in LEVEL_INSTRUCTIONS:
+            prof["level"] = data["level"]
+        if "weak_topics" in data and isinstance(data["weak_topics"], list):
+            prof["weak_topics"] = [str(t).strip() for t in data["weak_topics"] if str(t).strip()][:20]
+        if data.get("increment_streak"):
+            prof["streak"] += 1
+        return jsonify({"user_id": uid, **prof})
+
+
+# --- Phase 3: Notes & Formula Sheet Generator ---
+@app.route("/notes/generate", methods=["POST"])
+def generate_notes():
+    data = request.get_json(silent=True) or {}
+    topic = (data.get("topic") or "").strip()
+    kind = data.get("kind", "cheatsheet")
+    level = data.get("level", "btech")
+    if not topic:
+        return jsonify({"error": "topic is required"}), 400
+    mode = "cheatsheet" if kind not in ("cheatsheet", "studyplan", "quiz") else kind
+    try:
+        reply, used_model = ask_ai(f"Generate {mode} for: {topic}", mode=mode, level=level)
+        return jsonify({"topic": topic, "mode": mode, "content": reply, "used_model": used_model})
+    except Exception as err:
+        return jsonify({"error": format_friendly_error(err)}), 502
+
+
+# --- Phase 4: Smart Study Planner ---
+@app.route("/planner", methods=["GET"])
+def get_planner():
+    uid = _get_user_id(request.headers.get("Authorization")) or "guest"
+    return jsonify({"plans": list(study_plans.get(uid, []))})
+
+
+@app.route("/planner", methods=["POST"])
+def create_planner():
+    uid = _get_user_id(request.headers.get("Authorization")) or "guest"
+    data = request.get_json(silent=True) or {}
+    topic = (data.get("topic") or "").strip()
+    days = max(1, min(60, int(data.get("days", 3))))
+    level = data.get("level", "btech")
+    if not topic:
+        return jsonify({"error": "topic is required"}), 400
+    try:
+        plan_text, _ = ask_ai(
+            f"Create a {days}-day study & revision plan with reminders for: {topic}",
+            mode="studyplan",
+            level=level,
+            uid=uid,
+        )
+        entry = {"topic": topic, "days": days, "plan": plan_text}
+        study_plans.setdefault(uid, []).append(entry)
+        return jsonify(entry), 201
+    except Exception as err:
+        return jsonify({"error": format_friendly_error(err)}), 502
+
+
+# --- Phase 5: Mock Tests & Adaptive Analytics ---
+@app.route("/mock/submit", methods=["POST"])
+def submit_mock():
+    uid = _get_user_id(request.headers.get("Authorization")) or "guest"
+    data = request.get_json(silent=True) or {}
+    topic = (data.get("topic") or "general").strip()
+    score = float(data.get("score", 0))
+    total = max(1.0, float(data.get("total", 1)))
+    pct = round((score / total) * 100.0, 2)
+
+    record = {"topic": topic, "score": score, "total": total, "percent": pct}
+    mock_attempts.setdefault(uid, []).append(record)
+
+    if pct < 60.0:
+        prof = _ensure_profile(uid)
+        with profile_lock:
+            if topic not in prof["weak_topics"]:
+                prof["weak_topics"].append(topic)
+
+    return jsonify({"attempt": record, "adaptive_next": "review" if pct < 60.0 else "advance"})
+
+
+@app.route("/analytics", methods=["GET"])
+def analytics():
+    uid = _get_user_id(request.headers.get("Authorization")) or "guest"
+    attempts = list(mock_attempts.get(uid, []))
+    avg_pct = round(sum(a["percent"] for a in attempts) / len(attempts), 2) if attempts else 0.0
+    prof = _ensure_profile(uid)
+    with profile_lock:
+        weak = list(prof.get("weak_topics", []))
+        solved = prof.get("solved_count", 0)
+        streak = prof.get("streak", 0)
+    return jsonify({
+        "attempts": len(attempts),
+        "average_percent": avg_pct,
+        "weak_topics": weak,
+        "solved_count": solved,
+        "streak": streak,
+    })
+
+
+# --- Phase 6: Interactive LiveBoard State ---
+@app.route("/liveboard/<room_id>", methods=["GET"])
+def get_liveboard(room_id):
+    return jsonify(liveboard_states.get(room_id, {"room_id": room_id, "strokes": [], "equation": ""}))
+
+
+@app.route("/liveboard/<room_id>", methods=["POST"])
+def save_liveboard(room_id):
+    data = request.get_json(silent=True) or {}
+    state = {
+        "room_id": room_id,
+        "strokes": data.get("strokes", []),
+        "equation": data.get("equation", ""),
+    }
+    liveboard_states[room_id] = state
+    return jsonify(state)
 
 
 if __name__ == "__main__":
