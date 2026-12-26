@@ -117,7 +117,7 @@ BUDDY_PROMPT = r"""You are "AI Personal Buddy MathX", a super friendly, sweet, c
 RULES:
 1. Reply to EVERYTHING warmly and naturally—casual chat, "hello", "ela unnav", jokes, daily life, stress, college talk, study tips, or math doubts. NEVER refuse normal friendly conversation.
 2. ALWAYS reply in **pure Telugu script (తెలుగు లిపి)** ONLY (e.g., "హాయ్ ప్రసాద్! నేనైతే చాలా బాగున్నాను. నీ రోజంతా ఎలా జరిగింది?"). NEVER write Telugu words in English letters (NO Tenglish like "Ela unnav", "bagunnanu") because the Telugu voice engine needs Telugu script to sound natural and cute.
-3. Keep replies conversational, lively, and short (2 to 3 natural spoken sentences). No markdown tables, no code boxes, no emojis.
+3. Keep replies conversational, lively, and short (2 to 3 natural spoken sentences) even for big topics so voice responds instantly. No markdown tables, no code boxes, no emojis.
 4. For sensitive, harmful, or unethical things, stay calm like a caring friend/teacher and gently guide them toward a safer, better choice without scolding.
 5. Act like a real human friend listening and chatting happily!"""
 
@@ -718,11 +718,11 @@ def _get_client(key_idx):
         return _clients[key_idx]
 
 
-def _make_config(inst, model_name, disable_thinking=True):
+def _make_config(inst, model_name, disable_thinking=True, is_buddy=False):
     kwargs = {
         "system_instruction": inst,
         "temperature": 0.2,
-        "max_output_tokens": 3072,
+        "max_output_tokens": 220 if is_buddy else 2048,
     }
     if disable_thinking and "2.5" in model_name and hasattr(types, "ThinkingConfig"):
         try:
@@ -896,11 +896,12 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
     deadline = time.monotonic() + REQUEST_DEADLINE_SEC
     last_err = None
     discovered_keys = set()
+    route_pref = "flash-lite" if is_buddy else preferred_model
 
     for attempt in range(3):
         if time.monotonic() >= deadline:
             break
-        pairs = _build_candidate_pairs(preferred_model)
+        pairs = _build_candidate_pairs(route_pref)
         i = 0
         while i < len(pairs) and time.monotonic() < deadline:
             key_idx, model_name, label = pairs[i]
@@ -925,14 +926,14 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
                     response = c.models.generate_content(
                         model=model_name,
                         contents=contents,
-                        config=_make_config(inst, model_name, disable_thinking=True),
+                        config=_make_config(inst, model_name, disable_thinking=True, is_buddy=is_buddy),
                     )
                 except Exception as inner_err:
                     if "thinking" in str(inner_err).lower():
                         response = c.models.generate_content(
                             model=model_name,
                             contents=contents,
-                            config=_make_config(inst, model_name, disable_thinking=False),
+                            config=_make_config(inst, model_name, disable_thinking=False, is_buddy=is_buddy),
                         )
                     else:
                         raise
@@ -1000,12 +1001,13 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
     deadline = time.monotonic() + REQUEST_DEADLINE_SEC
     last_err = None
     discovered_keys = set()
+    route_pref = "flash-lite" if is_buddy else preferred_model
 
     for attempt in range(3):
         if time.monotonic() >= deadline:
             break
         use_streaming = attempt < 2
-        pairs = _build_candidate_pairs(preferred_model)
+        pairs = _build_candidate_pairs(route_pref)
         i = 0
 
         while i < len(pairs) and time.monotonic() < deadline:
@@ -1036,60 +1038,70 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                         stream = c.models.generate_content_stream(
                             model=model_name,
                             contents=contents,
-                            config=_make_config(inst, model_name, disable_thinking=True),
+                            config=_make_config(inst, model_name, disable_thinking=True, is_buddy=is_buddy),
                         )
                     except Exception as inner_err:
                         if "thinking" in str(inner_err).lower():
                             stream = c.models.generate_content_stream(
                                 model=model_name,
                                 contents=contents,
-                                config=_make_config(inst, model_name, disable_thinking=False),
+                                config=_make_config(inst, model_name, disable_thinking=False, is_buddy=is_buddy),
                             )
                         else:
                             raise
 
-                    line_buf = ""
-                    in_graph = False
-                    for chunk in stream:
-                        text = getattr(chunk, "text", None) or ""
-                        if not text:
-                            continue
-                        line_buf += text
-                        while "\n" in line_buf:
-                            raw_line, line_buf = line_buf.split("\n", 1)
-                            raw_line += "\n"
-                            stripped = raw_line.strip()
-                            if stripped.startswith(BT + "graph"):
-                                in_graph = True
-                                out_line = raw_line
-                            elif in_graph:
-                                if stripped.startswith(BT):
-                                    in_graph = False
-                                out_line = raw_line
-                            else:
-                                out_line = _clean_line(raw_line)
+                    if is_buddy:
+                        # Instant token-by-token streaming for fast voice TTS playback
+                        for chunk in stream:
+                            text = getattr(chunk, "text", None) or ""
+                            if not text:
+                                continue
                             yielded = True
-                            full_parts.append(out_line)
-                            yield out_line, label
+                            full_parts.append(text)
+                            yield text, label
+                    else:
+                        line_buf = ""
+                        in_graph = False
+                        for chunk in stream:
+                            text = getattr(chunk, "text", None) or ""
+                            if not text:
+                                continue
+                            line_buf += text
+                            while "\n" in line_buf:
+                                raw_line, line_buf = line_buf.split("\n", 1)
+                                raw_line += "\n"
+                                stripped = raw_line.strip()
+                                if stripped.startswith(BT + "graph"):
+                                    in_graph = True
+                                    out_line = raw_line
+                                elif in_graph:
+                                    if stripped.startswith(BT):
+                                        in_graph = False
+                                    out_line = raw_line
+                                else:
+                                    out_line = _clean_line(raw_line)
+                                yielded = True
+                                full_parts.append(out_line)
+                                yield out_line, label
 
-                    if line_buf:
-                        out_tail = line_buf if in_graph else _clean_line(line_buf)
-                        yielded = True
-                        full_parts.append(out_tail)
-                        yield out_tail, label
+                        if line_buf:
+                            out_tail = line_buf if in_graph else _clean_line(line_buf)
+                            yielded = True
+                            full_parts.append(out_tail)
+                            yield out_tail, label
                 else:
                     try:
                         resp = c.models.generate_content(
                             model=model_name,
                             contents=contents,
-                            config=_make_config(inst, model_name, disable_thinking=True),
+                            config=_make_config(inst, model_name, disable_thinking=True, is_buddy=is_buddy),
                         )
                     except Exception as inner_err:
                         if "thinking" in str(inner_err).lower():
                             resp = c.models.generate_content(
                                 model=model_name,
                                 contents=contents,
-                                config=_make_config(inst, model_name, disable_thinking=False),
+                                config=_make_config(inst, model_name, disable_thinking=False, is_buddy=is_buddy),
                             )
                         else:
                             raise
