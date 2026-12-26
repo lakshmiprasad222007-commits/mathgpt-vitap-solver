@@ -20,9 +20,6 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-# ==========================================================
-# PHASE 1 & 2: SETUP, FLASK APP & CONFIG
-# ==========================================================
 load_dotenv()
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__)
@@ -50,7 +47,6 @@ def _load_api_keys():
 
 API_KEYS = _load_api_keys()
 
-# Fast, verified Gemini models first (zero wasted 404 retries)
 MODELS = [
     ("gemini-2.5-flash-lite", "🚀 Flash-Lite"),
     ("gemini-2.0-flash-lite", "🚀 Flash-Lite 2.0"),
@@ -68,10 +64,10 @@ profile_lock = threading.Lock()
 rate_lock = threading.Lock()
 
 _clients = {}
-_pair_cooldowns = {}      # (key_idx, model_name) -> monotonic timestamp
-_key_cooldowns = {}       # key_idx -> monotonic timestamp
-_discovered_models = {}   # key_idx -> (list of (model, label), expiry)
-_auth_cache = {}          # token -> (user_id, expiry)
+_pair_cooldowns = {}
+_key_cooldowns = {}
+_discovered_models = {}
+_auth_cache = {}
 
 active_model_idx = 0
 CACHE_FILE = "/tmp/mathgpt_cache.json"
@@ -81,7 +77,6 @@ REQUEST_DEADLINE_SEC = 75.0
 answer_cache = OrderedDict()
 QUICK_GREETINGS = {"hi", "hello", "hey", "hii", "hlo", "ok", "okay", "thanks", "thank you"}
 
-# Phase 2-6 State (In-memory; swap to Supabase/Postgres for multi-instance prod)
 student_profiles = {}
 study_plans = {}
 mock_attempts = {}
@@ -220,9 +215,6 @@ CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Ze
 STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX, zero $, zero \."""
 
 
-# ==========================================================
-# PHASE 7: SECURITY HEADERS & RATE GUARD
-# ==========================================================
 @app.after_request
 def apply_security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -251,57 +243,26 @@ def _ensure_profile(uid, level="btech"):
         )
 
 
-# ==========================================================
-# SYMBOL SANITIZER (100% ZERO LATEX GUARANTEE — PROTECTS ```graph```)
-# ==========================================================
 _SUP_MAP = str.maketrans("0123456789+-=()nxi", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿˣⁱ")
 _SUB_MAP = str.maketrans("0123456789+-=()", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎")
 
 _LATEX_SYMBOLS = [
-    (r"\\iiint\b", "∭"),
-    (r"\\iint\b", "∬"),
-    (r"\\int\b", "∫"),
-    (r"\\sum\b", "∑"),
-    (r"\\prod\b", "∏"),
-    (r"\\infty\b", "∞"),
-    (r"\\partial\b", "∂"),
-    (r"\\nabla\b", "∇"),
-    (r"\\times\b", "×"),
-    (r"\\cdot\b", "·"),
-    (r"\\div\b", "÷"),
-    (r"\\pm\b", "±"),
-    (r"\\mp\b", "∓"),
-    (r"\\leq\b|\\le\b", "≤"),
-    (r"\\geq\b|\\ge\b", "≥"),
-    (r"\\neq\b|\\ne\b", "≠"),
-    (r"\\approx\b", "≈"),
-    (r"\\equiv\b", "≡"),
-    (r"\\propto\b", "∝"),
-    (r"\\implies\b|\\Rightarrow\b", "⇒"),
-    (r"\\iff\b|\\Leftrightarrow\b", "⇔"),
-    (r"\\rightarrow\b|\\to\b", "→"),
-    (r"\\leftarrow\b", "←"),
-    (r"\\alpha\b", "α"),
-    (r"\\beta\b", "β"),
-    (r"\\gamma\b", "γ"),
-    (r"\\delta\b", "δ"),
-    (r"\\Delta\b", "Δ"),
-    (r"\\theta\b", "θ"),
-    (r"\\lambda\b", "λ"),
-    (r"\\mu\b", "μ"),
-    (r"\\pi\b", "π"),
-    (r"\\sigma\b", "σ"),
-    (r"\\phi\b", "φ"),
-    (r"\\omega\b", "ω"),
-    (r"\\Omega\b", "Ω"),
-    (r"\\deg\b|\^\\circ\b|\\circ\b", "°"),
-    (r"\\langle\b", "⟨"),
-    (r"\\rangle\b", "⟩"),
-    (r"\\cdots\b|\\ldots\b|\\dots\b", "..."),
+    (r"\\iiint\b", "∭"), (r"\\iint\b", "∬"), (r"\\int\b", "∫"), (r"\\sum\b", "∑"),
+    (r"\\prod\b", "∏"), (r"\\infty\b", "∞"), (r"\\partial\b", "∂"), (r"\\nabla\b", "∇"),
+    (r"\\times\b", "×"), (r"\\cdot\b", "·"), (r"\\div\b", "÷"), (r"\\pm\b", "±"),
+    (r"\\mp\b", "∓"), (r"\\leq\b|\\le\b", "≤"), (r"\\geq\b|\\ge\b", "≥"),
+    (r"\\neq\b|\\ne\b", "≠"), (r"\\approx\b", "≈"), (r"\\equiv\b", "≡"),
+    (r"\\propto\b", "∝"), (r"\\implies\b|\\Rightarrow\b", "⇒"),
+    (r"\\iff\b|\\Leftrightarrow\b", "⇔"), (r"\\rightarrow\b|\\to\b", "→"),
+    (r"\\leftarrow\b", "←"), (r"\\alpha\b", "α"), (r"\\beta\b", "β"),
+    (r"\\gamma\b", "γ"), (r"\\delta\b", "δ"), (r"\\Delta\b", "Δ"),
+    (r"\\theta\b", "θ"), (r"\\lambda\b", "λ"), (r"\\mu\b", "μ"),
+    (r"\\pi\b", "π"), (r"\\sigma\b", "σ"), (r"\\phi\b", "φ"),
+    (r"\\omega\b", "ω"), (r"\\Omega\b", "Ω"), (r"\\deg\b|\^\\circ\b|\\circ\b", "°"),
+    (r"\\langle\b", "⟨"), (r"\\rangle\b", "⟩"), (r"\\cdots\b|\\ldots\b|\\dots\b", "..."),
     (r"\\(sin|cos|tan|cot|sec|csc|log|ln|exp|lim|det|max|min)\b", r"\1"),
     (r"\\(left|right|big|Big|bigg|Bigg|displaystyle|limits)\b", ""),
-    (r"\\(quad|qquad)\b", "  "),
-    (r"\\[,;:!]", " "),
+    (r"\\(quad|qquad)\b", "  "), (r"\\[,;:!]", " "),
 ]
 
 
@@ -322,22 +283,14 @@ def _to_sub(text):
 def _clean_line(line):
     if not line:
         return line
-    s = line
-
-    # Remove $/$$ and ~ / ~~~ s = s.replace("$$", "").replace("$", "")
+    s = line.replace("$$", "").replace("$", "")
     s = re.sub(r"~+", " ", s)
-
-    # Unwrap \text{...}, \mathrm{...}, \mathbf{...}, \operatorname{...}
     for _ in range(3):
         new_s = re.sub(r"\\(?:text|mathrm|mathbf|mathit|mathbb|operatorname|boldsymbol)\s*\{([^{}]*)\}", r"\1", s)
         if new_s == s:
             break
         s = new_s
-
-    # Convert \bar{x} or bar{x}
     s = re.sub(r"\\?bar\s*\{([^{}]+)\}", lambda m: m.group(1) + "̄", s)
-
-    # Convert \frac{a}{b} or frac{a}{b}
     for _ in range(3):
         def _frac_repl(m):
             a, b = m.group(1).strip(), m.group(2).strip()
@@ -348,8 +301,6 @@ def _clean_line(line):
         if new_s == s:
             break
         s = new_s
-
-    # Convert \sqrt{x}
     for _ in range(2):
         def _sqrt_repl(m):
             inner = m.group(1).strip()
@@ -358,28 +309,18 @@ def _clean_line(line):
         if new_s == s:
             break
         s = new_s
-
-    # Replace LaTeX math symbols
     for pat, rep in _LATEX_SYMBOLS:
         s = re.sub(pat, rep, s)
-
-    # Powers: ^{...} and ^2, ^3, ^n, ^x
     s = re.sub(r"\^\{([^{}]+)\}", lambda m: _to_sup(m.group(1)), s)
     s = re.sub(r"\^(\-?[0-9]+|[nx])\b", lambda m: _to_sup(m.group(1)), s)
-
-    # Subscripts after variables only (keeps markdown _italic_ and snake_case safe)
     s = re.sub(r"(?<=[A-Za-z])_\{([^{}]+)\}", lambda m: _to_sub(m.group(1)), s)
     s = re.sub(r"(?<=[A-Za-z])_([0-9]+)", lambda m: _to_sub(m.group(1)), s)
-
-    # Clean leftover backslashes
     s = s.replace("\\\\", " ")
     s = re.sub(r"\\([A-Za-z]+)", r"\1", s)
-    s = s.replace("\\", "")
-    return s
+    return s.replace("\\", "")
 
 
 def clean_math_symbols(full_text):
-    """Sanitizes entire Markdown response while leaving ```graph JSON untouched."""
     out = []
     in_graph = False
     for line in full_text.splitlines(keepends=True):
@@ -397,9 +338,6 @@ def clean_math_symbols(full_text):
     return "".join(out)
 
 
-# ==========================================================
-# CACHE HELPERS (THREAD-SAFE + /tmp PERSISTENCE)
-# ==========================================================
 def _load_cache_from_disk():
     try:
         if not os.path.exists(CACHE_FILE):
@@ -455,10 +393,6 @@ def _cache_put(key, reply, label):
 
 _load_cache_from_disk()
 
-
-# ==========================================================
-# PHASE 5: MEMORY (SLIDING WINDOW - LAST 6 MESSAGES + CLOUD SESSIONS)
-# ==========================================================
 sessions = {}
 user_sessions = {}
 
@@ -504,7 +438,6 @@ def save_turn(session_id, role, message, user_id=None):
         sessions[session_id].append({"role": role, "message": message[:350]})
         if len(sessions[session_id]) > 6:
             sessions[session_id].pop(0)
-
         if user_id:
             if user_id not in user_sessions:
                 if len(user_sessions) > 150:
@@ -536,9 +469,6 @@ def format_history(session_id):
     return "Recent Context:\n" + "\n".join(lines) + "\n\n"
 
 
-# ==========================================================
-# PHASE 4: RAG (PDF CHUNKING & KEYWORD SEARCH)
-# ==========================================================
 pdf_chunks = []
 pdf_filename = ""
 STOP_WORDS = {"the", "is", "in", "of", "and", "to", "a", "for", "with", "solve", "find", "what", "by"}
@@ -555,7 +485,6 @@ def load_pdf_chunks(pdf_bytes, filename, chunk_size=800, overlap=100):
     full_text = "\n".join(pages_text).strip()
     if not full_text:
         return False, len(reader.pages), "Could not read text from this PDF."
-
     chunks = []
     start = 0
     step = chunk_size - overlap
@@ -564,7 +493,6 @@ def load_pdf_chunks(pdf_bytes, filename, chunk_size=800, overlap=100):
         if chunk:
             chunks.append(chunk)
         start += step
-
     with pdf_lock:
         pdf_chunks = chunks
         pdf_filename = filename
@@ -575,31 +503,25 @@ def search_notes(question, top_k=3):
     with pdf_lock:
         local_chunks = list(pdf_chunks)
         local_name = pdf_filename
-
     if not local_chunks or not question:
         return ""
-
     query_words = {
         w for w in re.findall(r"[a-zA-Z0-9]+", question.lower())
         if w not in STOP_WORDS and len(w) > 1
     }
     if not query_words:
         return ""
-
     scored = []
     for chunk in local_chunks:
         chunk_words = set(re.findall(r"[a-zA-Z0-9]+", chunk.lower()))
         score = len(query_words & chunk_words)
         if score > 0:
             scored.append((score, chunk))
-
     scored.sort(key=lambda item: item[0], reverse=True)
     top_chunks = [chunk for _, chunk in scored[:top_k]]
     if not top_chunks:
         return ""
-
-    joined = "\n\n".join(top_chunks)
-    return f"Reference Notes PDF ({local_name}):\n---\n{joined}\n---\n\n"
+    return f"Reference Notes PDF ({local_name}):\n---\n" + "\n\n".join(top_chunks) + "\n---\n\n"
 
 
 def clear_pdf_data():
@@ -619,17 +541,9 @@ def get_pdf_status():
         }
 
 
-# ==========================================================
-# PHASE 5: SAFE PYTHON CALCULATOR TOOL (AST)
-# ==========================================================
 OPS = {
-    ast.Add: operator.add,
-    ast.Sub: operator.sub,
-    ast.Mult: operator.mul,
-    ast.Div: operator.truediv,
-    ast.Pow: operator.pow,
-    ast.USub: operator.neg,
-    ast.UAdd: operator.pos,
+    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+    ast.Div: operator.truediv, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos,
 }
 
 
@@ -648,15 +562,8 @@ def _eval_node(node):
 
 
 def calculate(expression: str) -> str:
-    """Safe arithmetic evaluator using Python AST (no eval)."""
     try:
-        cleaned = (
-            expression.strip()
-            .replace("^", "**")
-            .replace("×", "*")
-            .replace("÷", "/")
-            .replace("−", "-")
-        )
+        cleaned = expression.strip().replace("^", "**").replace("×", "*").replace("÷", "/").replace("−", "-")
         tree = ast.parse(cleaned, mode="eval")
         return str(_eval_node(tree.body))
     except Exception as err:
@@ -666,24 +573,15 @@ def calculate(expression: str) -> str:
 def _maybe_ast_hint(user_message):
     candidate = re.sub(
         r"^(?:calculate|compute|evaluate|what\s+is|solve)\s+",
-        "",
-        (user_message or "").strip(),
-        flags=re.IGNORECASE,
+        "", (user_message or "").strip(), flags=re.IGNORECASE
     ).strip(" ?=.")
-    if (
-        re.search(r"[+\-*/^×÷−]", candidate)
-        and re.fullmatch(r"[0-9\s+\-*/^().×÷−]+", candidate)
-        and re.search(r"\d", candidate)
-    ):
+    if re.search(r"[+\-*/^×÷−]", candidate) and re.fullmatch(r"[0-9\s+\-*/^().×÷−]+", candidate) and re.search(r"\d", candidate):
         val = calculate(candidate)
         if not val.startswith("Calculation error"):
             return f"[Verified Python AST Calculation: {candidate} = {val}]\n\n"
     return ""
 
 
-# ==========================================================
-# PHASE 3: GEMINI API, FAST ROUTING & ANTI-BUSY FALLBACK
-# ==========================================================
 _DATA_URL_RE = re.compile(r"^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DOTALL)
 
 
@@ -777,7 +675,6 @@ def _discover_models(key_idx):
         cached = _discovered_models.get(key_idx)
         if cached and cached[1] > now:
             return list(cached[0])
-
     found = []
     try:
         c = _get_client(key_idx)
@@ -795,9 +692,8 @@ def _discover_models(key_idx):
                 lbl = "🚀 Flash-Lite (Auto)" if "lite" in low else "⚡ Flash (Auto)"
                 found.append((name, lbl))
         found.sort(key=lambda x: ("lite" not in x[0], x[0]))
-    except Exception as exc:
-        print(f"[DISCOVER] key#{key_idx+1} error: {str(exc)[:100]}", flush=True)
-
+    except Exception:
+        pass
     with state_lock:
         _discovered_models[key_idx] = (found, now + 3600.0)
     return found
@@ -807,18 +703,14 @@ def _build_candidate_pairs(preferred_model="flash"):
     with state_lock:
         idx = active_model_idx % len(MODELS)
         base_models = MODELS[idx:] + MODELS[:idx]
-
     if preferred_model in ("flash", "flash-lite"):
         base_models = [m for m in base_models if "lite" in m[0]] + [m for m in base_models if "lite" not in m[0]]
-
-    pairs = []
-    seen = set()
+    pairs, seen = [], set()
     for m_name, m_label in base_models:
         for k_idx in range(len(API_KEYS)):
             if (k_idx, m_name) not in seen:
                 seen.add((k_idx, m_name))
                 pairs.append((k_idx, m_name, m_label))
-
     with state_lock:
         for k_idx, (disc_list, _) in _discovered_models.items():
             for m_name, m_label in disc_list:
@@ -871,16 +763,13 @@ def _build_contents(full_prompt, img_bytes=None, img_mime=None):
 
 def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None, uid=None):
     global active_model_idx
-
     is_buddy = _is_buddy_message(user_message)
     if not is_buddy and mode == "solve" and not img_bytes and user_message.lower() in QUICK_GREETINGS:
         return "హాయ్! నేను AI Personal Buddy MathX ని. నాకు ఏదైనా డౌట్ ఉన్నా లేదా మ్యాథ్స్ ప్రాబ్లమ్ ఉన్నా అడుగు!", "⚡ Instant"
-
     ckey = _cache_key(user_message, mode, level, notes, history_text, img_bytes)
     cached = _cache_get(ckey)
     if cached and mode != "quiz" and not is_buddy:
         return cached[0], f"{cached[1]} (Instant)"
-
     if not API_KEYS:
         raise RuntimeError("NO_API_KEY")
 
@@ -908,7 +797,6 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
             i += 1
             now = time.monotonic()
             wait_left = _cooldown_left(key_idx, model_name, now)
-
             if attempt == 0 and wait_left > 0:
                 continue
             if attempt > 0 and wait_left > 45:
@@ -918,26 +806,21 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
                     time.sleep(wait_left + 0.1)
                 else:
                     continue
-
             try:
-                print(f"[ASK] Attempt {attempt + 1} | key#{key_idx+1} | Trying {model_name}", flush=True)
                 c = _get_client(key_idx)
                 try:
                     response = c.models.generate_content(
-                        model=model_name,
-                        contents=contents,
+                        model=model_name, contents=contents,
                         config=_make_config(inst, model_name, disable_thinking=True, is_buddy=is_buddy),
                     )
                 except Exception as inner_err:
                     if "thinking" in str(inner_err).lower():
                         response = c.models.generate_content(
-                            model=model_name,
-                            contents=contents,
+                            model=model_name, contents=contents,
                             config=_make_config(inst, model_name, disable_thinking=False, is_buddy=is_buddy),
                         )
                     else:
                         raise
-
                 reply = clean_math_symbols((response.text or "").strip())
                 if reply:
                     _clear_cooldown(key_idx, model_name)
@@ -948,13 +831,11 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
                                 break
                     if not is_buddy:
                         _cache_put(ckey, reply, label)
-                    print(f"[ASK] Success {model_name}", flush=True)
                     return reply, label
             except Exception as err:
                 last_err = err
                 kind, cd = _classify_error(err)
                 _set_cooldown(key_idx, model_name, kind, cd)
-                print(f"[ASK] Error {model_name} ({kind}, cd={cd:.0f}s): {str(err)[:120]}", flush=True)
                 if kind == "not_found" and key_idx not in discovered_keys:
                     discovered_keys.add(key_idx)
                     for dm_name, dm_lbl in _discover_models(key_idx):
@@ -963,7 +844,6 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
                 if _is_retryable(err):
                     continue
                 raise
-
         if attempt < 2 and time.monotonic() < deadline - 6:
             time.sleep(0.8 + attempt * 1.0 + random.uniform(0.1, 0.4))
 
@@ -974,18 +854,15 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
 
 def stream_ai(user_message, mode="solve", level="btech", notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None, uid=None):
     global active_model_idx
-
     is_buddy = _is_buddy_message(user_message)
     if not is_buddy and mode == "solve" and not img_bytes and user_message.lower() in QUICK_GREETINGS:
         yield "హాయ్! నేను AI Personal Buddy MathX ని. నాకు ఏదైనా డౌట్ ఉన్నా లేదా మ్యాథ్స్ ప్రాబ్లమ్ ఉన్నా అడుగు!", "⚡ Instant"
         return
-
     ckey = _cache_key(user_message, mode, level, notes, history_text, img_bytes)
     cached = _cache_get(ckey)
     if cached and mode != "quiz" and not is_buddy:
         yield cached[0], f"{cached[1]} (Instant)"
         return
-
     if not API_KEYS:
         raise RuntimeError("NO_API_KEY")
 
@@ -1009,13 +886,11 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
         use_streaming = attempt < 2
         pairs = _build_candidate_pairs(route_pref)
         i = 0
-
         while i < len(pairs) and time.monotonic() < deadline:
             key_idx, model_name, label = pairs[i]
             i += 1
             now = time.monotonic()
             wait_left = _cooldown_left(key_idx, model_name, now)
-
             if attempt == 0 and wait_left > 0:
                 continue
             if attempt > 0 and wait_left > 45:
@@ -1025,33 +900,25 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                     time.sleep(wait_left + 0.1)
                 else:
                     continue
-
             yielded = False
             full_parts = []
             try:
-                mode_tag = "STREAM" if use_streaming else "RESCUE"
-                print(f"[{mode_tag}] Attempt {attempt + 1} | key#{key_idx+1} | Trying {model_name}", flush=True)
                 c = _get_client(key_idx)
-
                 if use_streaming:
                     try:
                         stream = c.models.generate_content_stream(
-                            model=model_name,
-                            contents=contents,
+                            model=model_name, contents=contents,
                             config=_make_config(inst, model_name, disable_thinking=True, is_buddy=is_buddy),
                         )
                     except Exception as inner_err:
                         if "thinking" in str(inner_err).lower():
                             stream = c.models.generate_content_stream(
-                                model=model_name,
-                                contents=contents,
+                                model=model_name, contents=contents,
                                 config=_make_config(inst, model_name, disable_thinking=False, is_buddy=is_buddy),
                             )
                         else:
                             raise
-
                     if is_buddy:
-                        # Instant token-by-token streaming for fast voice TTS playback
                         for chunk in stream:
                             text = getattr(chunk, "text", None) or ""
                             if not text:
@@ -1083,7 +950,6 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                                 yielded = True
                                 full_parts.append(out_line)
                                 yield out_line, label
-
                         if line_buf:
                             out_tail = line_buf if in_graph else _clean_line(line_buf)
                             yielded = True
@@ -1092,15 +958,13 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                 else:
                     try:
                         resp = c.models.generate_content(
-                            model=model_name,
-                            contents=contents,
+                            model=model_name, contents=contents,
                             config=_make_config(inst, model_name, disable_thinking=True, is_buddy=is_buddy),
                         )
                     except Exception as inner_err:
                         if "thinking" in str(inner_err).lower():
                             resp = c.models.generate_content(
-                                model=model_name,
-                                contents=contents,
+                                model=model_name, contents=contents,
                                 config=_make_config(inst, model_name, disable_thinking=False, is_buddy=is_buddy),
                             )
                         else:
@@ -1110,7 +974,6 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                         yielded = True
                         full_parts.append(cleaned)
                         yield cleaned, label
-
                 if yielded:
                     _clear_cooldown(key_idx, model_name)
                     with state_lock:
@@ -1121,18 +984,13 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                     final_clean = clean_math_symbols("".join(full_parts).strip())
                     if not is_buddy:
                         _cache_put(ckey, final_clean, label)
-                    print(f"[{mode_tag}] Done {model_name}", flush=True)
                     return
-
             except Exception as err:
                 last_err = err
                 if yielded:
-                    print(f"[STREAM] Partial finish on {model_name}: {str(err)[:100]}", flush=True)
                     return
-
                 kind, cd = _classify_error(err)
                 _set_cooldown(key_idx, model_name, kind, cd)
-                print(f"[{mode_tag}] Error {model_name} ({kind}, cd={cd:.0f}s): {str(err)[:120]}", flush=True)
                 if kind == "not_found" and key_idx not in discovered_keys:
                     discovered_keys.add(key_idx)
                     for dm_name, dm_lbl in _discover_models(key_idx):
@@ -1141,7 +999,6 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                 if _is_retryable(err):
                     continue
                 raise
-
         if attempt < 2 and time.monotonic() < deadline - 6:
             time.sleep(0.8 + attempt * 1.0 + random.uniform(0.1, 0.4))
 
@@ -1151,9 +1008,6 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
     raise last_err or RuntimeError("503 UNAVAILABLE: All models busy.")
 
 
-# ==========================================================
-# PHASE 2: FLASK API ROUTES (OLD CORE + PHASES 2-7)
-# ==========================================================
 @app.route("/")
 def home():
     return send_file(os.path.join(BASE_DIR, "index.html"))
@@ -1173,12 +1027,42 @@ def tts_audio():
                     buf.write(chunk["data"])
             buf.seek(0)
             return buf
-
         audio_buf = asyncio.run(_gen())
         return send_file(audio_buf, mimetype="audio/mpeg")
     except Exception as err:
-        print(f"[TTS ERROR] {err}", flush=True)
         return jsonify({"error": str(err)}), 500
+
+
+@app.route("/voice_buddy", methods=["POST"])
+def voice_buddy():
+    if not API_KEYS:
+        return jsonify({"error": "NO_API_KEY"}), 500
+    if "audio" not in request.files:
+        return jsonify({"error": "No audio"}), 400
+    f = request.files["audio"]
+    audio_bytes = f.read()
+    mime = (f.mimetype or "audio/webm").split(";")[0]
+    if not audio_bytes:
+        return jsonify({"error": "Empty audio"}), 400
+    contents = [
+        types.Part.from_bytes(data=audio_bytes, mime_type=mime),
+        "Listen to the user audio and reply warmly in pure Telugu script in 2-3 short spoken sentences."
+    ]
+    last_err = None
+    for key_idx, model_name, _ in _build_candidate_pairs("flash-lite"):
+        try:
+            c = _get_client(key_idx)
+            resp = c.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=_make_config(BUDDY_PROMPT, model_name, disable_thinking=True, is_buddy=True),
+            )
+            reply = (resp.text or "").strip()
+            if reply:
+                return jsonify({"reply": reply})
+        except Exception as err:
+            last_err = err
+    return jsonify({"error": format_friendly_error(last_err or "Busy")}), 500
 
 
 @app.route("/health", methods=["GET"])
@@ -1216,12 +1100,7 @@ def upload_pdf():
         ok, total_pages, msg = load_pdf_chunks(file.read(), file.filename)
         if not ok:
             return jsonify({"status": "error", "message": msg}), 400
-        return jsonify({
-            "status": "success",
-            "filename": file.filename,
-            "pages": total_pages,
-            "message": msg,
-        })
+        return jsonify({"status": "success", "filename": file.filename, "pages": total_pages, "message": msg})
     except Exception as err:
         return jsonify({"status": "error", "message": f"PDF Error: {err}"}), 500
 
@@ -1303,7 +1182,6 @@ def chat():
     client_ip = request.remote_addr or "anon"
     if not _check_rate_limit(client_ip):
         return jsonify({"reply": "⚠️ Rate limit exceeded. Please wait a moment.", "used_model": "Busy"}), 429
-
     data = request.get_json(silent=True) or {}
     user_message = (data.get("message") or "").strip()
     mode = data.get("mode", "solve")
@@ -1312,38 +1190,23 @@ def chat():
     session_id = data.get("session_id", "default_session")
     img_bytes, img_mime = _parse_image(data.get("image"))
     uid = _get_user_id(request.headers.get("Authorization"))
-
     if not user_message and not img_bytes and mode == "solve":
-        return jsonify({
-            "reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.",
-            "used_model": "🚀 Flash-Lite",
-        })
-
+        return jsonify({"reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "🚀 Flash-Lite"})
     try:
         notes = search_notes(user_message)
         history_text = format_history(session_id)
         reply, used_model = ask_ai(
-            user_message,
-            mode=mode,
-            level=level,
-            notes=notes,
-            history_text=history_text,
-            preferred_model=preferred_model,
-            img_bytes=img_bytes,
-            img_mime=img_mime,
-            uid=uid,
+            user_message, mode=mode, level=level, notes=notes, history_text=history_text,
+            preferred_model=preferred_model, img_bytes=img_bytes, img_mime=img_mime, uid=uid
         )
-
         user_log = user_message.split("[IDENTITY:", 1)[0].strip() or f"[{mode.upper()} Request]"
         save_turn(session_id, "Student", user_log, user_id=uid)
         save_turn(session_id, "Assistant", reply, user_id=uid)
         prof = _ensure_profile(uid, level)
         with profile_lock:
             prof["solved_count"] += 1
-
         return jsonify({"reply": reply, "used_model": used_model})
     except Exception as err:
-        print(f"[CHAT ROUTE ERROR] {err}", flush=True)
         return jsonify({"reply": format_friendly_error(err), "used_model": "Busy"}), 500
 
 
@@ -1352,7 +1215,6 @@ def chat_stream():
     client_ip = request.remote_addr or "anon"
     if not _check_rate_limit(client_ip):
         return jsonify({"error": "Rate limit exceeded.", "used_model": "Busy", "done": True}), 429
-
     data = request.get_json(silent=True) or {}
     user_message = (data.get("message") or "").strip()
     mode = data.get("mode", "solve")
@@ -1372,22 +1234,13 @@ def chat_stream():
             history_text = format_history(session_id)
             raw_parts = []
             used_label = "🚀 Flash-Lite"
-
             for chunk_text, label in stream_ai(
-                user_message,
-                mode=mode,
-                level=level,
-                notes=notes,
-                history_text=history_text,
-                preferred_model=preferred_model,
-                img_bytes=img_bytes,
-                img_mime=img_mime,
-                uid=uid,
+                user_message, mode=mode, level=level, notes=notes, history_text=history_text,
+                preferred_model=preferred_model, img_bytes=img_bytes, img_mime=img_mime, uid=uid
             ):
                 raw_parts.append(chunk_text)
                 used_label = label
                 yield f"data: {json.dumps({'chunk': chunk_text, 'used_model': label})}\n\n"
-
             full_reply = clean_math_symbols("".join(raw_parts).strip())
             user_log = user_message.split("[IDENTITY:", 1)[0].strip() or f"[{mode.upper()} Request]"
             save_turn(session_id, "Student", user_log, user_id=uid)
@@ -1397,21 +1250,15 @@ def chat_stream():
                 prof["solved_count"] += 1
             yield f"data: {json.dumps({'final': full_reply, 'used_model': used_label, 'done': True})}\n\n"
         except Exception as err:
-            print(f"[STREAM ROUTE ERROR] {err}", flush=True)
             yield f"data: {json.dumps({'error': format_friendly_error(err), 'used_model': 'Busy', 'done': True})}\n\n"
 
     return Response(
         stream_with_context(event_stream()),
         mimetype="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-            "Connection": "keep-alive",
-        },
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"},
     )
 
 
-# --- Phase 2: Student Profile & Progress ---
 @app.route("/profile", methods=["GET"])
 def get_profile():
     uid = _get_user_id(request.headers.get("Authorization")) or "guest"
@@ -1435,7 +1282,6 @@ def update_profile():
         return jsonify({"user_id": uid, **prof})
 
 
-# --- Phase 3: Notes & Formula Sheet Generator ---
 @app.route("/notes/generate", methods=["POST"])
 def generate_notes():
     data = request.get_json(silent=True) or {}
@@ -1452,7 +1298,6 @@ def generate_notes():
         return jsonify({"error": format_friendly_error(err)}), 502
 
 
-# --- Phase 4: Smart Study Planner ---
 @app.route("/planner", methods=["GET"])
 def get_planner():
     uid = _get_user_id(request.headers.get("Authorization")) or "guest"
@@ -1469,12 +1314,7 @@ def create_planner():
     if not topic:
         return jsonify({"error": "topic is required"}), 400
     try:
-        plan_text, _ = ask_ai(
-            f"Create a {days}-day study & revision plan with reminders for: {topic}",
-            mode="studyplan",
-            level=level,
-            uid=uid,
-        )
+        plan_text, _ = ask_ai(f"Create a {days}-day study & revision plan with reminders for: {topic}", mode="studyplan", level=level, uid=uid)
         entry = {"topic": topic, "days": days, "plan": plan_text}
         study_plans.setdefault(uid, []).append(entry)
         return jsonify(entry), 201
@@ -1482,7 +1322,6 @@ def create_planner():
         return jsonify({"error": format_friendly_error(err)}), 502
 
 
-# --- Phase 5: Mock Tests & Adaptive Analytics ---
 @app.route("/mock/submit", methods=["POST"])
 def submit_mock():
     uid = _get_user_id(request.headers.get("Authorization")) or "guest"
@@ -1491,16 +1330,13 @@ def submit_mock():
     score = float(data.get("score", 0))
     total = max(1.0, float(data.get("total", 1)))
     pct = round((score / total) * 100.0, 2)
-
     record = {"topic": topic, "score": score, "total": total, "percent": pct}
     mock_attempts.setdefault(uid, []).append(record)
-
     if pct < 60.0:
         prof = _ensure_profile(uid)
         with profile_lock:
             if topic not in prof["weak_topics"]:
                 prof["weak_topics"].append(topic)
-
     return jsonify({"attempt": record, "adaptive_next": "review" if pct < 60.0 else "advance"})
 
 
@@ -1514,16 +1350,9 @@ def analytics():
         weak = list(prof.get("weak_topics", []))
         solved = prof.get("solved_count", 0)
         streak = prof.get("streak", 0)
-    return jsonify({
-        "attempts": len(attempts),
-        "average_percent": avg_pct,
-        "weak_topics": weak,
-        "solved_count": solved,
-        "streak": streak,
-    })
+    return jsonify({"attempts": len(attempts), "average_percent": avg_pct, "weak_topics": weak, "solved_count": solved, "streak": streak})
 
 
-# --- Phase 6: Interactive LiveBoard State ---
 @app.route("/liveboard/<room_id>", methods=["GET"])
 def get_liveboard(room_id):
     return jsonify(liveboard_states.get(room_id, {"room_id": room_id, "strokes": [], "equation": ""}))
@@ -1532,11 +1361,7 @@ def get_liveboard(room_id):
 @app.route("/liveboard/<room_id>", methods=["POST"])
 def save_liveboard(room_id):
     data = request.get_json(silent=True) or {}
-    state = {
-        "room_id": room_id,
-        "strokes": data.get("strokes", []),
-        "equation": data.get("equation", ""),
-    }
+    state = {"room_id": room_id, "strokes": data.get("strokes", []), "equation": data.get("equation", "")}
     liveboard_states[room_id] = state
     return jsonify(state)
 
