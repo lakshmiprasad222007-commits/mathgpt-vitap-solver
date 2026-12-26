@@ -14,19 +14,10 @@
 
   <style>
     :root {
-      --bg-main: #0c0e14;
-      --bg-mid: #111630;
-      --bg-glow: #1c2963;
-      --sb-surface: #1e2233;
-      --sb-hover: #272d42;
-      --sb-active-bg: #223b8a;
-      --sb-active-text: #e0f2fe;
-      --border-subtle: rgba(255, 255, 255, 0.11);
-      --text-main: #f9fafb;
-      --text-dim: #b4bcc8;
-      --text-muted: #7c8594;
-      --gem-blue: #93c5fd;
-      --gem-blue-dark: #0a1433;
+      --bg-main: #0c0e14; --bg-mid: #111630; --bg-glow: #1c2963;
+      --sb-surface: #1e2233; --sb-hover: #272d42; --sb-active-bg: #223b8a; --sb-active-text: #e0f2fe;
+      --border-subtle: rgba(255, 255, 255, 0.11); --text-main: #f9fafb; --text-dim: #b4bcc8; --text-muted: #7c8594;
+      --gem-blue: #93c5fd; --gem-blue-dark: #0a1433;
       --rainbow: linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3);
       --rainbow-ring: conic-gradient(from 0deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3, #ff0000);
     }
@@ -36,25 +27,15 @@
     body {
       background-color: var(--bg-main);
       background-image: radial-gradient(ellipse 118% 52% at 50% 100%, var(--bg-glow) 0%, var(--bg-mid) 52%, var(--bg-main) 92%);
-      color: var(--text-main);
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      color: var(--text-main); font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
     }
 
     body::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      padding: 3px;
-      pointer-events: none;
-      z-index: 99999;
+      content: ""; position: fixed; inset: 0; padding: 3px; pointer-events: none; z-index: 99999;
       background: var(--rainbow-ring);
       -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
+      -webkit-mask-composite: xor; mask-composite: exclude;
     }
 
     ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -62,101 +43,67 @@
     ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
 
     .topbar { height: 58px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .tb-left { display: flex; align-items: center; gap: 10px; }
+    .tb-left, .tb-right { display: flex; align-items: center; gap: 8px; }
     .hamburger-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent; color: var(--text-dim); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .hamburger-btn:hover { background: var(--sb-hover); color: var(--text-main); }
 
     .model-dropdown { background: transparent; border: none; color: var(--text-main); font-size: 16.5px; font-weight: 500; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; }
     .model-dropdown:hover { background: var(--sb-surface); }
-    .model-dropdown span.chevron { font-size: 12px; line-height: 1; color: var(--text-dim); display: inline-flex; align-items: center; }
+    .model-dropdown span.chevron { font-size: 12px; color: var(--text-dim); }
 
-    .tb-right { display: flex; align-items: center; gap: 8px; }
-    .temp-chat-btn { width: 36px; height: 36px; border-radius: 50%; border: none; background: transparent; color: var(--text-dim); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .temp-chat-btn { width: 36px; height: 36px; border-radius: 50%; border: none; background: transparent; color: var(--text-dim); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .temp-chat-btn:hover { background: var(--sb-surface); color: var(--text-main); }
 
-    .noise-shield-pill { display: none; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(147, 197, 253, 0.28); background: rgba(34, 59, 138, 0.6); color: #e0f2fe; font-size: 12px; font-weight: 500; cursor: pointer; flex-shrink: 0; }
+    .noise-shield-pill { display: none; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(147, 197, 253, 0.28); background: rgba(34, 59, 138, 0.6); color: #e0f2fe; font-size: 12px; font-weight: 500; cursor: pointer; }
     body.distraction-free .noise-shield-pill { display: inline-flex; }
 
-    .profile-circle { width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--rainbow); color: #020617; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .profile-circle { width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--rainbow); color: #020617; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 
-    .right-fab-stack {
-      position: fixed; top: 66px; right: 18px;
-      display: flex; flex-direction: column; gap: 10px; z-index: 30;
-    }
-    .fab-circle {
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 1px solid rgba(147, 197, 253, 0.4);
-      background: rgba(20, 24, 38, 0.94); cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-      transition: transform 0.16s, border-color 0.16s, background 0.16s;
-    }
+    .right-fab-stack { position: fixed; top: 66px; right: 18px; display: flex; flex-direction: column; gap: 10px; z-index: 30; }
+    .fab-circle { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(147, 197, 253, 0.4); background: rgba(20, 24, 38, 0.94); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); transition: transform 0.16s, border-color 0.16s, background 0.16s; }
     .fab-circle:hover { background: var(--sb-active-bg); border-color: #38bdf8; transform: scale(1.08); }
-    @media (max-width: 600px) {
-      .right-fab-stack { right: 14px; top: 62px; gap: 8px; }
-      .fab-circle { width: 33px; height: 33px; }
-    }
 
     .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 90; }
     .drawer-backdrop.open { display: block; }
-
-    .gem-drawer {
-      position: fixed; top: 0; left: 0; bottom: 0; width: 296px; max-width: 84vw;
-      background-color: var(--bg-main);
-      background-image: radial-gradient(ellipse 140% 52% at 50% 100%, var(--bg-glow) 0%, var(--bg-mid) 52%, var(--bg-main) 92%);
-      border-right: 1px solid var(--border-subtle);
-      transform: translateX(-100%); transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 100; display: flex; flex-direction: column; padding: 12px 10px; gap: 4px; overflow-y: auto;
-    }
+    .gem-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 296px; max-width: 84vw; background-color: var(--bg-main); background-image: radial-gradient(ellipse 140% 52% at 50% 100%, var(--bg-glow) 0%, var(--bg-mid) 52%, var(--bg-main) 92%); border-right: 1px solid var(--border-subtle); transform: translateX(-100%); transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1); z-index: 100; display: flex; flex-direction: column; padding: 12px 10px; gap: 4px; overflow-y: auto; }
     .gem-drawer.open { transform: translateX(0); }
 
     .gd-top-row { display: flex; align-items: center; gap: 8px; padding: 2px 2px 10px; }
     .gd-search-wrap { flex: 1; display: flex; align-items: center; gap: 9px; background: var(--sb-surface); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 999px; padding: 9px 14px; }
-    .gd-search-wrap svg { color: var(--text-dim); flex-shrink: 0; }
     .gd-search { width: 100%; background: transparent; border: none; outline: none; color: var(--text-main); font-size: 13.5px; font-family: inherit; }
     .gd-search::placeholder { color: var(--text-dim); }
 
-    .gd-nav-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 9px 14px; border-radius: 999px; border: none; background: transparent; color: var(--text-main); font-size: 13.8px; font-weight: 400; cursor: pointer; text-align: left; transition: background 0.14s, color 0.14s; }
+    .gd-nav-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 9px 14px; border-radius: 999px; border: none; background: transparent; color: var(--text-main); font-size: 13.8px; cursor: pointer; text-align: left; }
     .gd-nav-item:hover { background: var(--sb-hover); }
     .gd-nav-item.active { background: var(--sb-active-bg); color: var(--sb-active-text); font-weight: 500; }
-    .gd-nav-item.active .gd-nav-icon { color: var(--sb-active-text); }
-
     .gd-nav-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
-    .gd-nav-icon { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-dim); flex-shrink: 0; }
+    .gd-nav-icon { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--text-dim); }
     .gd-divider { height: 1px; background: var(--border-subtle); margin: 5px 12px; }
     .gd-section-head { font-size: 12px; font-weight: 500; color: var(--text-dim); padding: 6px 14px 4px; display: flex; align-items: center; justify-content: space-between; }
-    .gd-scroll { flex: 1; min-height: 100px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
-
+    .gd-scroll { flex: 1; min-height: 100px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
     .gd-chat-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; border-radius: 999px; cursor: pointer; font-size: 13.5px; color: var(--text-main); gap: 6px; }
     .gd-chat-row:hover { background: var(--sb-hover); }
     .gd-chat-row.active { background: var(--sb-active-bg); color: var(--sb-active-text); font-weight: 500; }
     .gd-chat-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
     .gd-bottom { padding-top: 6px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 2px; }
     .gd-badge-sub { font-size: 11.5px; color: var(--text-dim); font-weight: 500; }
 
-    .workspace {
-      flex: 1; overflow-y: auto; padding: 12px 20px 14px;
-      display: flex; flex-direction: column; min-height: 0;
-      -webkit-overflow-scrolling: touch; touch-action: pan-y;
-    }
+    .workspace { flex: 1; overflow-y: auto; padding: 12px 20px 14px; display: flex; flex-direction: column; min-height: 0; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
     .center-col { max-width: 720px; width: 100%; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
 
     .home-hero { margin: auto 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px 8px; gap: 18px; }
     .math-float-emblem { width: 76px; height: 76px; margin: 0 auto; display: flex; align-items: center; justify-content: center; border-radius: 24px; border: 2px solid transparent; background: linear-gradient(#101526, #101526) padding-box, var(--rainbow) border-box; box-shadow: -6px 0 24px rgba(56, 189, 248, 0.35), 0 -6px 24px rgba(232, 121, 249, 0.35), 6px 0 24px rgba(251, 191, 36, 0.35); animation: gentleFloatUp 4.2s ease-in-out infinite; cursor: pointer; }
-    @keyframes gentleFloatUp { 0% { transform: translateY(6px) scale(0.98); } 50% { transform: translateY(-9px) scale(1.03); } 100% { transform: translateY(6px) scale(0.98); } }
-    .hero-greeting { font-size: clamp(27px, 6.2vw, 36px); font-weight: 600; line-height: 1.25; letter-spacing: -0.4px; background: var(--rainbow); -webkit-background-clip: text; -webkit-text-fill-color: transparent; max-width: 420px; margin: 0 auto 8px; text-align: center; }
-    .calm-sub { display: none; font-size: 13.5px; color: #93c5fd; margin-top: -6px; margin-bottom: 12px; opacity: 0.95; }
+    @keyframes gentleFloatUp { 0%, 100% { transform: translateY(6px) scale(0.98); } 50% { transform: translateY(-9px) scale(1.03); } }
+    .hero-greeting { font-size: clamp(27px, 6.2vw, 36px); font-weight: 600; line-height: 1.25; background: var(--rainbow); -webkit-background-clip: text; -webkit-text-fill-color: transparent; max-width: 420px; margin: 0 auto 8px; }
+    .calm-sub { display: none; font-size: 13.5px; color: #93c5fd; margin-top: -6px; margin-bottom: 12px; }
 
     .suggestion-list { width: 100%; max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; text-align: left; }
     .sug-row { display: flex; align-items: center; gap: 14px; cursor: pointer; color: var(--text-main); font-size: 14.5px; line-height: 1.4; padding: 2px 0; transition: opacity 0.15s, transform 0.15s; }
     .sug-row:hover { opacity: 0.92; transform: translateX(3px); }
     .sug-icon { width: 22px; height: 22px; color: #e879f9; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
-    .sug-row span { flex: 1; min-width: 0; }
 
-    body.distraction-free .suggestion-list, body.distraction-free .mode-switch-row, body.distraction-free .temp-chat-btn { display: none !important; }
+    body.distraction-free .suggestion-list, body.distraction-free .mode-switch-row, body.distraction-free .temp-chat-btn, body.distraction-free .followup-chips { display: none !important; }
     body.distraction-free .calm-sub { display: block; }
-    body.distraction-free .followup-chips { display: none; }
 
     .chat-stream { display: flex; flex-direction: column; gap: 22px; padding-bottom: 16px; }
     .user-bubble { align-self: flex-end; max-width: 82%; background: linear-gradient(135deg, #1e293b, #1e1b4b); border: 1px solid rgba(232, 121, 249, 0.35); color: var(--text-main); padding: 11px 16px; border-radius: 20px 20px 6px 20px; font-size: 14.5px; line-height: 1.55; word-wrap: break-word; }
@@ -165,41 +112,32 @@
     .ai-turn { display: flex; gap: 12px; align-items: flex-start; width: 100%; }
     .ai-emblem-mini { width: 28px; height: 28px; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: rgba(96, 165, 250, 0.15); }
     .ai-emblem-mini.float-active svg { animation: gentleFloatUp 2.6s ease-in-out infinite; }
-
     .ai-body { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.7; color: var(--text-main); }
     .ai-badge { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
     .ai-body h1 { font-size: 17.5px; font-weight: 600; color: var(--gem-blue); margin: 10px 0 6px; }
     .ai-body h2 { font-size: 15px; font-weight: 600; color: #fdd663; margin: 14px 0 6px; }
     .ai-body h3 { font-size: 14px; font-weight: 600; color: var(--sb-active-text); margin: 10px 0 5px; }
-    .ai-body p, .ai-body li { margin: 6px 0; border-radius: 6px; transition: background 0.15s; cursor: pointer; padding: 1px 4px; }
+    .ai-body p, .ai-body li { margin: 6px 0; border-radius: 6px; cursor: pointer; padding: 1px 4px; }
     .ai-body p:hover, .ai-body li:hover { background: rgba(147, 197, 253, 0.12); }
     .ai-body ul, .ai-body ol { padding-left: 20px; margin: 6px 0; }
 
-    .line-ask-bar {
-      display: none; margin-top: 8px; padding: 8px 12px; border-radius: 12px;
-      background: rgba(34, 59, 138, 0.45); border: 1px solid rgba(147, 197, 253, 0.45);
-      align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: #e0f2fe;
-    }
+    .line-ask-bar { display: none; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(34, 59, 138, 0.45); border: 1px solid rgba(147, 197, 253, 0.45); align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: #e0f2fe; }
     .line-ask-bar.show { display: flex; flex-wrap: wrap; }
     .line-ask-text { flex: 1; min-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .ai-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; background: #141929; border-radius: 10px; overflow: hidden; display: block; overflow-x: auto; touch-action: pan-x pan-y; }
+    .ai-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; background: #141929; border-radius: 10px; overflow: hidden; display: block; overflow-x: auto; }
     .ai-body th, .ai-body td { border: 1px solid var(--border-subtle); padding: 8px 10px; text-align: left; }
     .ai-body th { background: var(--sb-surface); color: var(--gem-blue); }
 
     .code-box-wrap { position: relative; margin: 10px 0; }
-    .ai-body pre { background: #0d1018; color: #f1f5f9; padding: 13px 14px; border-radius: 14px; overflow-x: auto; border: 1px solid var(--border-subtle); font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 13px; line-height: 1.55; white-space: pre; touch-action: pan-x pan-y; }
+    .ai-body pre { background: #0d1018; color: #f1f5f9; padding: 13px 14px; border-radius: 14px; overflow-x: auto; border: 1px solid var(--border-subtle); font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.55; white-space: pre; }
     .copy-mini { position: absolute; top: 8px; right: 8px; background: var(--sb-surface); border: 1px solid var(--border-subtle); color: var(--text-dim); font-size: 11px; padding: 3px 8px; border-radius: 6px; cursor: pointer; }
     .copy-mini:hover { background: var(--sb-hover); color: #fff; }
 
     .ai-body blockquote { border-left: 3px solid var(--gem-blue); background: var(--sb-surface); padding: 10px 13px; border-radius: 0 12px 12px 0; margin: 10px 0; }
     .ai-body blockquote.final-ans { border-left: 4px solid #81c995; background: #122b23; color: #81c995; font-weight: 600; }
 
-    .graph-box {
-      width: 100%; height: 300px; margin: 12px 0; border-radius: 14px;
-      border: 1px solid var(--border-subtle); overflow: hidden; background: #fff; touch-action: pan-y;
-    }
-
+    .graph-box { width: 100%; height: 300px; margin: 12px 0; border-radius: 14px; border: 1px solid var(--border-subtle); overflow: hidden; background: #fff; }
     .followup-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
     .f-chip { padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--sb-surface); color: var(--text-main); font-size: 12px; cursor: pointer; }
     .f-chip:hover { background: var(--sb-hover); border-color: #e879f9; }
@@ -207,67 +145,42 @@
 
     .bottom-dock { padding: 6px 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; flex-shrink: 0; width: 100%; }
     .mode-switch-row { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; }
-    .mode-tab { padding: 7px 14px; border-radius: 999px; border: none; background: transparent; color: var(--text-dim); font-size: 13px; font-weight: 500; line-height: 1.2; cursor: pointer; transition: 0.15s; white-space: nowrap; }
+    .mode-tab { padding: 7px 14px; border-radius: 999px; border: none; background: transparent; color: var(--text-dim); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
     .mode-tab:hover { color: var(--text-main); }
     .mode-tab.active { background: var(--rainbow); color: #020617; font-weight: 700; }
 
     .voice-buddy-wrap { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; max-width: 100%; }
-    .voice-buddy-btn {
-      display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px;
-      border-radius: 999px; border: 1px solid rgba(147, 197, 253, 0.35);
-      background: rgba(30, 34, 51, 0.92); color: var(--text-main);
-      font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer;
-      transition: transform 0.15s, border-color 0.2s, background 0.2s;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-    }
-    .voice-buddy-btn:hover { border-color: #38bdf8; background: #272d42; transform: translateY(-1px); }
+    .voice-buddy-btn { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(147, 197, 253, 0.35); background: rgba(30, 34, 51, 0.92); color: var(--text-main); font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
+    .voice-buddy-btn:hover { border-color: #38bdf8; background: #272d42; }
     .voice-buddy-btn.listening { border-color: #34d399; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; animation: buddyPulse 1.4s infinite; }
-    .voice-action-btn {
-      display: none; align-items: center; gap: 5px; padding: 7px 14px;
-      border-radius: 999px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;
-      transition: transform 0.15s, opacity 0.15s;
-    }
-    .voice-action-btn:hover { transform: translateY(-1px); }
+    .voice-action-btn { display: none; align-items: center; gap: 5px; padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer; }
     .voice-send-btn { border: 1px solid #34d399; background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
     .voice-cancel-btn { border: 1px solid #f87171; background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
-    @keyframes buddyPulse {
-      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45); }
-      70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
-    }
+    @keyframes buddyPulse { 0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45); } 70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); } 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); } }
 
     .img-attached-pill { display: none; align-items: center; gap: 8px; background: var(--sb-surface); color: var(--gem-blue); font-size: 12px; padding: 4px 12px; border-radius: 999px; }
 
     .ask-capsule { position: relative; width: 100%; max-width: 680px; height: 58px; border-radius: 999px; padding: 0 10px 0 14px; display: flex; align-items: center; gap: 10px; background: #12131a; border: 3px solid transparent; z-index: 1; }
     .ask-capsule::before { content: ""; position: absolute; inset: -3px; border-radius: 999px; padding: 3px; background: var(--rainbow-ring); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; z-index: -1; }
-
-    .plus-btn { background: none; border: none; color: var(--text-main); font-size: 24px; font-weight: 400; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
+    .plus-btn { background: none; border: none; color: var(--text-main); font-size: 24px; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
     .plus-btn:hover { background: var(--sb-hover); }
-
-    .ask-input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-main); font-size: 15.5px; line-height: 1.3; font-family: inherit; min-width: 0; padding: 4px 2px; }
+    .ask-input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-main); font-size: 15.5px; font-family: inherit; min-width: 0; }
     .ask-input::placeholder { color: var(--text-dim); }
-
-    .mic-btn { background: none; border: none; color: var(--text-dim); cursor: pointer; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .mic-btn { background: none; border: none; color: var(--text-dim); cursor: pointer; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
     .mic-btn:hover { background: var(--sb-hover); color: var(--text-main); }
-
-    .live-send-circle { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--rainbow); color: #020617; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.15s; }
-    .live-send-circle:hover { transform: scale(1.05); }
+    .live-send-circle { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--rainbow); color: #020617; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 
     @media (max-width: 600px) {
-      .topbar { padding: 0 14px; }
-      .workspace { padding: 12px 14px 12px; }
-      .bottom-dock { padding: 6px 14px 16px; gap: 8px; }
-      .mode-switch-row { gap: 3px; }
-      .mode-tab { padding: 7px 10px; font-size: 12px; }
-      .ask-capsule { height: 54px; padding: 0 8px 0 10px; gap: 6px; }
-      .ask-input { font-size: 15px; }
-      .live-send-circle { width: 38px; height: 38px; }
+      .topbar { padding: 0 14px; } .workspace { padding: 12px 14px; } .bottom-dock { padding: 6px 14px 16px; gap: 8px; }
+      .mode-tab { padding: 7px 10px; font-size: 12px; } .ask-capsule { height: 54px; padding: 0 8px 0 10px; gap: 6px; }
+      .ask-input { font-size: 15px; } .live-send-circle { width: 38px; height: 38px; }
+      .right-fab-stack { right: 14px; top: 62px; gap: 8px; } .fab-circle { width: 33px; height: 33px; }
     }
 
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 999; align-items: center; justify-content: center; padding: 14px; }
     .modal-box { background-color: #111524; background-image: radial-gradient(ellipse 130% 60% at 50% 100%, #1c2963 0%, #111524 75%); border: 1px solid var(--border-subtle); border-radius: 24px; padding: 22px; width: 365px; max-width: 100%; }
     .modal-box.notes-wide { width: 520px; max-height: 88vh; display: flex; flex-direction: column; }
-    .modal-box h3 { font-size: 17px; font-weight: 500; margin-bottom: 4px; color: var(--text-main); }
+    .modal-box h3 { font-size: 17px; font-weight: 500; margin-bottom: 4px; }
     .modal-box p { font-size: 12.5px; color: var(--text-dim); margin-bottom: 12px; }
 
     .m-input, .note-area { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--bg-main); color: var(--text-main); font-size: 13.5px; margin-bottom: 10px; outline: none; font-family: inherit; }
@@ -284,37 +197,21 @@
     .m-btn-alt { flex: 1; padding: 10px; border-radius: 999px; border: 1px solid var(--border-subtle); background: transparent; color: var(--text-main); font-weight: 500; cursor: pointer; }
     .m-btn-alt:hover { background: var(--sb-hover); }
 
-    .help-tip-box {
-      background: rgba(30, 34, 51, 0.78); border: 1px solid var(--border-subtle); border-left: 3px solid #38bdf8;
-      border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.55; color: var(--text-dim); margin-bottom: 12px;
-    }
-    .help-tip-box strong { color: var(--text-main); }
-
+    .help-tip-box { background: rgba(30, 34, 51, 0.78); border: 1px solid var(--border-subtle); border-left: 3px solid #38bdf8; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.55; color: var(--text-dim); margin-bottom: 12px; }
     .guide-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-    .guide-tab {
-      flex: 1; min-width: 90px; padding: 8px 10px; border-radius: 999px; border: 1px solid var(--border-subtle);
-      background: var(--bg-main); color: var(--text-dim); font-size: 12px; font-weight: 600; cursor: pointer;
-    }
+    .guide-tab { flex: 1; min-width: 90px; padding: 8px 10px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-main); color: var(--text-dim); font-size: 12px; font-weight: 600; cursor: pointer; }
     .guide-tab.active { background: var(--sb-active-bg); color: var(--sb-active-text); border-color: var(--gem-blue); }
     .guide-scroll { overflow-y: auto; max-height: 55vh; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; margin-bottom: 12px; }
-    .guide-item {
-      background: rgba(30, 34, 51, 0.85); border: 1px solid var(--border-subtle); border-left: 3px solid #34d399;
-      border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; color: var(--text-dim);
-    }
+    .guide-item { background: rgba(30, 34, 51, 0.85); border: 1px solid var(--border-subtle); border-left: 3px solid #34d399; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; color: var(--text-dim); }
     .guide-item.err { border-left-color: #fbbf24; }
     .guide-item strong { color: var(--text-main); display: block; margin-bottom: 2px; font-size: 13px; }
     .guide-item code { color: var(--gem-blue); background: rgba(12,14,20,0.7); padding: 1px 5px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
 
-    .google-auth-btn {
-      width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
-      background: #ffffff; color: #1f2937; border: none; border-radius: 999px;
-      padding: 11px 16px; font-size: 13.8px; font-weight: 600; font-family: inherit; cursor: pointer;
-    }
-    .google-auth-btn:hover { background: #f3f4f6; }
+    .google-auth-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f2937; border: none; border-radius: 999px; padding: 11px 16px; font-size: 13.8px; font-weight: 600; cursor: pointer; }
     .auth-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--text-muted); font-size: 11.5px; }
     .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border-subtle); }
 
-    .set-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.09); font-size: 13.5px; color: var(--text-main); gap: 8px; }
+    .set-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.09); font-size: 13.5px; gap: 8px; }
     .set-row:last-of-type { border-bottom: none; }
     .seg-pills { display: flex; gap: 3px; background: var(--bg-main); padding: 3px; border-radius: 999px; }
     .seg-btn { padding: 6px 12px; border-radius: 999px; border: none; background: var(--bg-main); color: var(--text-dim); font-size: 12px; cursor: pointer; }
@@ -328,37 +225,33 @@
 
     #liveBoardModal { display: none; position: fixed; inset: 0; z-index: 10050; background: rgba(5, 7, 15, 0.92); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 14px; }
     #liveBoardModal.open { display: flex; }
-    .lb-shell { width: min(920px, 100%); max-height: 90vh; background: #0d1f18; border: 6px solid #5c3a21; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75); }
-    .lb-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: rgba(0, 0, 0, 0.35); border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+    .lb-shell { width: min(920px, 100%); max-height: 90vh; background: #0d1f18; border: 6px solid #5c3a21; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
+    .lb-header, .lb-controls { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: rgba(0, 0, 0, 0.35); flex-wrap: wrap; gap: 8px; }
     .lb-title { color: #fde68a; font-size: 16px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
-    .lb-board { flex: 1; padding: 20px 24px; overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 15px; line-height: 1.75; color: #f8fafc; }
-    .lb-step { opacity: 0; transform: translateY(8px); padding: 8px 12px; margin-bottom: 8px; border-left: 3px solid transparent; border-radius: 6px; transition: opacity 0.35s ease, transform 0.35s ease, background 0.25s ease; }
+    .lb-board { flex: 1; padding: 20px 24px; overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 15px; line-height: 1.75; }
+    .lb-step { opacity: 0; transform: translateY(8px); padding: 8px 12px; margin-bottom: 8px; border-left: 3px solid transparent; border-radius: 6px; transition: opacity 0.35s, transform 0.35s; }
     .lb-step.show { opacity: 1; transform: translateY(0); }
     .lb-step.active { background: rgba(253, 230, 138, 0.13); border-left-color: #fde68a; color: #fef3c7; }
-    .lb-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 18px; background: rgba(0, 0, 0, 0.4); border-top: 1px solid rgba(255, 255, 255, 0.14); }
-    .lb-btn { background: #1e293b; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.2); padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; cursor: pointer; }
-    .lb-btn:hover { background: #334155; }
+    .lb-btn { background: #1e293b; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.2); padding: 7px 14px; border-radius: 999px; font-size: 13px; cursor: pointer; }
     .lb-btn.primary { background: #fde68a; color: #020617; border: none; font-weight: 700; }
 
     #compareModal { display: none; position: fixed; inset: 0; z-index: 10000; background: rgba(5, 7, 15, 0.88); backdrop-filter: blur(8px); padding: 14px; align-items: center; justify-content: center; }
     #compareModal.open { display: flex; }
-    .mx-cmp-shell { width: min(1320px, 100%); height: min(92vh, 900px); border-radius: 22px; padding: 2px; background: var(--rainbow-ring); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72); display: flex; }
-    .mx-cmp-inner { flex: 1; display: flex; flex-direction: column; background-color: var(--bg-main); background-image: radial-gradient(ellipse 115% 50% at 50% 100%, var(--bg-glow) 0%, var(--bg-mid) 45%, var(--bg-main) 90%); border-radius: 20px; overflow: hidden; }
+    .mx-cmp-shell { width: min(1320px, 100%); height: min(92vh, 900px); border-radius: 22px; padding: 2px; background: var(--rainbow-ring); display: flex; }
+    .mx-cmp-inner { flex: 1; display: flex; flex-direction: column; background-color: var(--bg-main); border-radius: 20px; overflow: hidden; }
     .mx-cmp-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: rgba(12, 14, 20, 0.9); border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
-    .mx-cmp-title h2 { font-size: 17.5px; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+    .mx-cmp-title h2 { font-size: 17.5px; font-weight: 600; }
     .mx-cmp-title p { margin-top: 4px; font-size: 12.5px; color: var(--text-dim); }
     .mx-cmp-title code { color: var(--gem-blue); background: rgba(34, 59, 138, 0.45); padding: 2px 7px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 11.8px; }
-    .mx-cmp-actions { display: flex; align-items: center; gap: 8px; }
-    .mx-btn { border: 1px solid var(--border-subtle); background: var(--sb-surface); color: var(--text-main); padding: 8px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 500; font-family: inherit; cursor: pointer; }
-    .mx-btn:hover { background: var(--sb-hover); }
+    .mx-cmp-actions, .mx-cmp-tabs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mx-cmp-tabs { padding: 10px 20px; background: rgba(12, 14, 20, 0.55); border-bottom: 1px solid var(--border-subtle); }
+    .mx-btn { border: 1px solid var(--border-subtle); background: var(--sb-surface); color: var(--text-main); padding: 8px 13px; border-radius: 999px; font-size: 12.5px; cursor: pointer; }
     .mx-btn-primary { background: var(--rainbow); color: #020617; border: none; font-weight: 700; }
-    .mx-btn-close { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
-    .mx-cmp-tabs { display: flex; gap: 8px; padding: 10px 20px; background: rgba(12, 14, 20, 0.55); border-bottom: 1px solid var(--border-subtle); overflow-x: auto; }
-    .mx-tab-btn { border: 1px solid var(--border-subtle); background: var(--sb-surface); color: var(--text-dim); padding: 7px 14px; border-radius: 999px; font-size: 12.8px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .mx-btn-close { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .mx-tab-btn { border: 1px solid var(--border-subtle); background: var(--sb-surface); color: var(--text-dim); padding: 7px 14px; border-radius: 999px; font-size: 12.8px; cursor: pointer; }
     .mx-tab-btn.active { background: var(--sb-active-bg); color: var(--sb-active-text); border-color: var(--gem-blue); font-weight: 600; }
     .mx-cmp-body { flex: 1; overflow-y: auto; padding: 16px 20px 20px; }
-    .mx-pane { display: none; }
-    .mx-pane.active { display: block; }
+    .mx-pane { display: none; } .mx-pane.active { display: block; }
     .mx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     @media (max-width: 820px) { .mx-grid { grid-template-columns: 1fr; } }
     .mx-card { background: #0f1320; border: 1px solid var(--border-subtle); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
@@ -367,26 +260,26 @@
     .mx-card-bar.grok { background: linear-gradient(90deg, #b45309, #d97706); }
     .mx-card-bar.gemini { background: linear-gradient(90deg, #6d28d9, #7c3aed); }
     .mx-card-bar.chatgpt { background: linear-gradient(90deg, #047857, #059669); }
-    .mx-zoom-hint { font-size: 11px; font-weight: 500; background: rgba(255, 255, 255, 0.2); padding: 3px 9px; border-radius: 999px; }
-    .mx-shot-wrap { position: relative; background: #07090f; aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: zoom-in; }
-    .mx-shot-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .mx-shot-missing { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 18px; font-size: 12.5px; color: var(--text-dim); }
-    .mx-card-foot { padding: 9px 13px; font-size: 12px; color: var(--text-dim); border-top: 1px solid var(--border-subtle); background: rgba(12, 14, 20, 0.92); }
-    .mx-table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 14px; background: rgba(12, 14, 20, 0.75); }
+    .mx-zoom-hint { font-size: 11px; background: rgba(255, 255, 255, 0.2); padding: 3px 9px; border-radius: 999px; }
+    .mx-shot-wrap { background: #07090f; aspect-ratio: 16 / 10; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: zoom-in; }
+    .mx-shot-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .mx-shot-missing { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; font-size: 12.5px; color: var(--text-dim); }
+    .mx-card-foot { padding: 9px 13px; font-size: 12px; color: var(--text-dim); border-top: 1px solid var(--border-subtle); }
+    .mx-table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 14px; }
     .mx-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
-    .mx-table th, .mx-table td { padding: 11px 13px; text-align: left; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
-    .mx-table th { background: var(--sb-surface); color: var(--text-main); font-weight: 600; }
+    .mx-table th, .mx-table td { padding: 11px 13px; text-align: left; border-bottom: 1px solid var(--border-subtle); }
+    .mx-table th { background: var(--sb-surface); }
     .mx-table td.mx-hi, .mx-table th.mx-hi { background: rgba(34, 59, 138, 0.36); color: #e0f2fe; font-weight: 600; }
-    .mx-format-box { background: rgba(15, 19, 32, 0.85); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 16px; font-size: 13.2px; line-height: 1.6; }
+    .mx-format-box { background: rgba(15, 19, 32, 0.85); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 16px; font-size: 13.2px; }
 
     #compareZoomBox { display: none; position: fixed; inset: 0; z-index: 10100; background: rgba(5, 7, 15, 0.97); flex-direction: column; }
     #compareZoomBox.open { display: flex; }
-    .mx-zoom-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 18px; background: var(--bg-main); border-bottom: 1px solid var(--border-subtle); color: var(--text-main); flex-wrap: wrap; }
+    .mx-zoom-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 18px; background: var(--bg-main); border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
     .mx-zoom-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     #mxZoomLabel { min-width: 48px; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--gem-blue); font-family: 'JetBrains Mono', monospace; }
     .mx-zoom-stage { flex: 1; overflow: auto; padding: 18px; text-align: center; }
-    #mxZoomImg { display: inline-block; width: 100%; max-width: none; height: auto; border-radius: 10px; background: #fff; }
-    #mxZoomFallback { display: none; margin: 60px auto; max-width: 420px; padding: 24px; border-radius: 16px; background: var(--sb-surface); border: 1px solid var(--border-subtle); color: var(--text-dim); }
+    #mxZoomImg { display: inline-block; width: 100%; height: auto; border-radius: 10px; background: #fff; }
+    #mxZoomFallback { display: none; margin: 60px auto; max-width: 420px; padding: 24px; border-radius: 16px; background: var(--sb-surface); color: var(--text-dim); }
     .mx-zoom-note { padding: 8px 18px; background: var(--bg-main); border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-dim); text-align: center; }
 
     #mxToast { display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 10200; background: var(--rainbow); color: #020617; padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
@@ -398,198 +291,87 @@
   <aside class="gem-drawer" id="gemDrawer">
     <div class="gd-top-row">
       <button class="hamburger-btn" title="Close menu" onclick="toggleDrawer(false)">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="4" y1="9" x2="20" y2="9"></line>
-          <line x1="4" y1="15" x2="20" y2="15"></line>
-        </svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line></svg>
       </button>
       <div class="gd-search-wrap">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         <input class="gd-search" type="text" placeholder="Search for chats" oninput="loadSessions(this.value)" />
       </div>
     </div>
 
-    <button class="gd-nav-item" onclick="newChat()">
-      <span class="gd-nav-left"><span class="gd-nav-icon">✏️</span><span>New chat</span></span>
-      <span class="gd-badge-sub" id="streakBadge">0 solved</span>
-    </button>
-
-    <button class="gd-nav-item" onclick="openNotesModal()">
-      <span class="gd-nav-left"><span class="gd-nav-icon">📝</span><span>My Notes</span></span>
-      <span class="gd-badge-sub" id="notesCountBadge">0</span>
-    </button>
-
-    <button class="gd-nav-item" onclick="openPhaseModal('profile')">
-      <span class="gd-nav-left"><span class="gd-nav-icon">📈</span><span>Progress &amp; Profile</span></span>
-      <span class="gd-badge-sub">Phase 2–5</span>
-    </button>
-
-    <button class="gd-nav-item" onclick="openPhaseModal('planner')">
-      <span class="gd-nav-left"><span class="gd-nav-icon">🗓️</span><span>Study Planner</span></span>
-      <span class="gd-badge-sub">Phase 4</span>
-    </button>
-
-    <button class="gd-nav-item" onclick="openPhaseModal('mock')">
-      <span class="gd-nav-left"><span class="gd-nav-icon">🧪</span><span>Mock Test &amp; Board</span></span>
-      <span class="gd-badge-sub">Phase 5–6</span>
-    </button>
-
-    <button class="gd-nav-item" id="compareDrawerBtn" onclick="openCompareModal()">
-      <span class="gd-nav-left"><span class="gd-nav-icon">📊</span><span>AI Tool Compare</span></span>
-      <span class="gd-badge-sub">4 AI</span>
-    </button>
+    <button class="gd-nav-item" onclick="newChat()"><span class="gd-nav-left"><span class="gd-nav-icon">✏️</span><span>New chat</span></span><span class="gd-badge-sub" id="streakBadge">0 solved</span></button>
+    <button class="gd-nav-item" onclick="openNotesModal()"><span class="gd-nav-left"><span class="gd-nav-icon">📝</span><span>My Notes</span></span><span class="gd-badge-sub" id="notesCountBadge">0</span></button>
+    <button class="gd-nav-item" onclick="openPhaseModal('profile')"><span class="gd-nav-left"><span class="gd-nav-icon">📈</span><span>Progress &amp; Profile</span></span><span class="gd-badge-sub">Phase 2–5</span></button>
+    <button class="gd-nav-item" onclick="openPhaseModal('planner')"><span class="gd-nav-left"><span class="gd-nav-icon">🗓️</span><span>Study Planner</span></span><span class="gd-badge-sub">Phase 4</span></button>
+    <button class="gd-nav-item" onclick="openPhaseModal('mock')"><span class="gd-nav-left"><span class="gd-nav-icon">🧪</span><span>Mock Test &amp; Board</span></span><span class="gd-badge-sub">Phase 5–6</span></button>
+    <button class="gd-nav-item" onclick="openCompareModal()"><span class="gd-nav-left"><span class="gd-nav-icon">📊</span><span>AI Tool Compare</span></span><span class="gd-badge-sub">4 AI</span></button>
 
     <div class="gd-divider"></div>
-
     <div class="gd-section-head"><span>Gems</span></div>
     <div id="modeList">
-      <button class="gd-nav-item active" onclick="selectMode('solve', this)">
-        <span class="gd-nav-left"><span class="gd-nav-icon">∫</span><span>Step-by-Step Solver</span></span>
-      </button>
-      <button class="gd-nav-item" id="liveBoardGemBtn" onclick="openLiveBoardModal()">
-        <span class="gd-nav-left"><span class="gd-nav-icon">▶</span><span>Watch on LiveBoard</span></span>
-        <span class="gd-badge-sub" style="color:#fde68a;">NEW</span>
-      </button>
-      <button class="gd-nav-item" onclick="selectMode('shortcut', this)">
-        <span class="gd-nav-left"><span class="gd-nav-icon">⚡</span><span>30s Exam Shortcut</span></span>
-      </button>
-      <button class="gd-nav-item" onclick="selectMode('quiz', this)">
-        <span class="gd-nav-left"><span class="gd-nav-icon">🎯</span><span>MCQ Practice Quiz</span></span>
-      </button>
-      <button class="gd-nav-item" onclick="selectMode('cheatsheet', this)">
-        <span class="gd-nav-left"><span class="gd-nav-icon">Σ</span><span>Formula Cheat-Sheet</span></span>
-      </button>
-      <button class="gd-nav-item" onclick="selectMode('studyplan', this)">
-        <span class="gd-nav-left"><span class="gd-nav-icon">📅</span><span>3-Day Study Plan</span></span>
-      </button>
-      <button class="gd-nav-item" id="studyToolsGemBtn" onclick="openStudyToolsModal()">
-        <span class="gd-nav-left"><span class="gd-nav-icon">✨</span><span>Study tools</span></span>
-      </button>
+      <button class="gd-nav-item active" onclick="selectMode('solve', this)"><span class="gd-nav-left"><span class="gd-nav-icon">∫</span><span>Step-by-Step Solver</span></span></button>
+      <button class="gd-nav-item" onclick="openLiveBoardModal()"><span class="gd-nav-left"><span class="gd-nav-icon">▶</span><span>Watch on LiveBoard</span></span><span class="gd-badge-sub" style="color:#fde68a;">NEW</span></button>
+      <button class="gd-nav-item" onclick="selectMode('shortcut', this)"><span class="gd-nav-left"><span class="gd-nav-icon">⚡</span><span>30s Exam Shortcut</span></span></button>
+      <button class="gd-nav-item" onclick="selectMode('quiz', this)"><span class="gd-nav-left"><span class="gd-nav-icon">🎯</span><span>MCQ Practice Quiz</span></span></button>
+      <button class="gd-nav-item" onclick="selectMode('cheatsheet', this)"><span class="gd-nav-left"><span class="gd-nav-icon">Σ</span><span>Formula Cheat-Sheet</span></span></button>
+      <button class="gd-nav-item" onclick="selectMode('studyplan', this)"><span class="gd-nav-left"><span class="gd-nav-icon">📅</span><span>3-Day Study Plan</span></span></button>
+      <button class="gd-nav-item" onclick="openStudyToolsModal()"><span class="gd-nav-left"><span class="gd-nav-icon">✨</span><span>Study tools</span></span></button>
     </div>
 
     <div class="gd-divider"></div>
-
     <div class="gd-section-head"><span>Academic Level</span></div>
     <div id="levelList" style="display:flex; gap:6px; padding:4px 10px 6px;">
-      <button class="seg-btn" style="flex:1; padding:7px 4px; font-size:12px;" data-level="school" onclick="setLevel('school', 'Class 1–10th')">1–10th</button>
-      <button class="seg-btn" style="flex:1; padding:7px 4px; font-size:12px;" data-level="inter" onclick="setLevel('inter', 'Class 11–12th')">11–12th</button>
-      <button class="seg-btn active" style="flex:1; padding:7px 4px; font-size:12px;" data-level="btech" onclick="setLevel('btech', 'B.Tech')">B.Tech</button>
+      <button class="seg-btn" style="flex:1; padding:7px 4px;" data-level="school" onclick="setLevel('school', 'Class 1–10th')">1–10th</button>
+      <button class="seg-btn" style="flex:1; padding:7px 4px;" data-level="inter" onclick="setLevel('inter', 'Class 11–12th')">11–12th</button>
+      <button class="seg-btn active" style="flex:1; padding:7px 4px;" data-level="btech" onclick="setLevel('btech', 'B.Tech')">B.Tech</button>
     </div>
 
     <div class="gd-divider"></div>
-
     <div class="gd-section-head"><span>Recent</span></div>
-    <div class="gd-scroll" id="sessionsList">
-      <div style="font-size:12.5px;color:#7c8594;padding:8px 14px;">Sign in to save chat history</div>
-    </div>
+    <div class="gd-scroll" id="sessionsList"><div style="font-size:12.5px;color:#7c8594;padding:8px 14px;">Sign in to save chat history</div></div>
 
     <div class="gd-bottom">
-      <button class="gd-nav-item" onclick="openSettingsModal()">
-        <span class="gd-nav-left"><span class="gd-nav-icon">⚙️</span><span>Settings</span></span>
-      </button>
+      <button class="gd-nav-item" onclick="openSettingsModal()"><span class="gd-nav-left"><span class="gd-nav-icon">⚙️</span><span>Settings</span></span></button>
     </div>
   </aside>
 
   <header class="topbar">
     <div class="tb-left">
       <button class="hamburger-btn" title="Menu" onclick="toggleDrawer(true)">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="4" y1="9" x2="20" y2="9"></line>
-          <line x1="4" y1="15" x2="20" y2="15"></line>
-        </svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line></svg>
       </button>
-      <button class="model-dropdown" id="modelBtn" onclick="toggleModel()">
-        <span id="modelLabel">MathX Flash</span>
-        <span class="chevron">▾</span>
-      </button>
+      <button class="model-dropdown" id="modelBtn" onclick="toggleModel()"><span id="modelLabel">MathX Flash</span><span class="chevron">▾</span></button>
     </div>
-
     <div class="tb-right">
-      <button class="noise-shield-pill" id="noiseShieldBtn" onclick="toggleFocusAudio()" title="Toggle Ambient Noise Shield">
-        <span id="noiseShieldText">🔇 Tap for Noise Shield</span>
-      </button>
-      <button class="temp-chat-btn" title="New Quick Chat" onclick="newChat()">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3">
-          <circle cx="12" cy="12" r="9"></circle>
-        </svg>
-      </button>
-      <button class="profile-circle" id="profileBtn" title="Guest Mode — Sign in to save chats" onclick="openAuthModal()">M</button>
+      <button class="noise-shield-pill" id="noiseShieldBtn" onclick="toggleFocusAudio()"><span id="noiseShieldText">🔇 Tap for Noise Shield</span></button>
+      <button class="temp-chat-btn" title="New Quick Chat" onclick="newChat()"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3"><circle cx="12" cy="12" r="9"></circle></svg></button>
+      <button class="profile-circle" id="profileBtn" onclick="openAuthModal()">M</button>
     </div>
   </header>
 
   <div class="right-fab-stack">
-    <button type="button" class="fab-circle" id="helpFabBtn" title="What to Improve & Feedback" aria-label="What to Improve and Feedback" onclick="openHelpModal()">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="url(#helpIconGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <defs>
-          <linearGradient id="helpIconGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="50%" stop-color="#e879f9"/>
-            <stop offset="100%" stop-color="#fde68a"/>
-          </linearGradient>
-        </defs>
-        <path d="M9 18h6"></path>
-        <path d="M10 22h4"></path>
-        <path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z"></path>
-      </svg>
-    </button>
-
-    <button type="button" class="fab-circle" id="guideFabBtn" title="Features Guide & Error Fixes" aria-label="Features Guide and Error Fixes" onclick="openGuideModal()">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="url(#guideIconGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <defs>
-          <linearGradient id="guideIconGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#34d399"/>
-            <stop offset="50%" stop-color="#38bdf8"/>
-            <stop offset="100%" stop-color="#a78bfa"/>
-          </linearGradient>
-        </defs>
-        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-      </svg>
-    </button>
+    <button type="button" class="fab-circle" title="Feedback" onclick="openHelpModal()">💡</button>
+    <button type="button" class="fab-circle" title="Guide & Fixes" onclick="openGuideModal()">🛠️</button>
   </div>
 
   <main class="workspace" id="workspace">
     <div class="center-col" id="centerCol">
       <div class="home-hero" id="homeHero">
-        <div class="math-float-emblem" title="MathX — Float to focus">
+        <div class="math-float-emblem" title="MathX">
           <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
-            <defs>
-              <linearGradient id="mOrb1" x1="6" y1="8" x2="42" y2="40" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#38bdf8"/>
-                <stop offset="50%" stop-color="#e879f9"/>
-                <stop offset="100%" stop-color="#fbbf24"/>
-              </linearGradient>
-              <linearGradient id="mOrb2" x1="12" y1="36" x2="36" y2="12" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#34d399"/>
-                <stop offset="100%" stop-color="#818cf8"/>
-              </linearGradient>
-            </defs>
-            <ellipse cx="24" cy="24" rx="18" ry="8.5" transform="rotate(-28 24 24)" stroke="url(#mOrb1)" stroke-width="2.6"/>
-            <ellipse cx="24" cy="24" rx="18" ry="8.5" transform="rotate(28 24 24)" stroke="url(#mOrb2)" stroke-width="2.6"/>
+            <ellipse cx="24" cy="24" rx="18" ry="8.5" transform="rotate(-28 24 24)" stroke="#38bdf8" stroke-width="2.6"/>
+            <ellipse cx="24" cy="24" rx="18" ry="8.5" transform="rotate(28 24 24)" stroke="#34d399" stroke-width="2.6"/>
             <circle cx="24" cy="24" r="4.5" fill="#f9fafb"/>
           </svg>
         </div>
-
         <h1 class="hero-greeting" id="heroGreeting">What’s next, Solver?</h1>
-        <p class="calm-sub" id="calmSub">Silent Zen mode active — outside noise &amp; clutter blocked.</p>
-
+        <p class="calm-sub">Silent Zen mode active — outside noise &amp; clutter blocked.</p>
         <div class="suggestion-list">
-          <div class="sug-row" onclick="sendMessage('Solve dy/dx + 2y = e^(-2x), given y(0) = 1')">
-            <div class="sug-icon">📐</div>
-            <span>Solve dy/dx + 2y = e⁻²ˣ, y(0) = 1</span>
-          </div>
-          <div class="sug-row" onclick="sendMessage('Plot y = x² - 4x + 3 and find its roots')">
-            <div class="sug-icon">📈</div>
-            <span>Plot y = x² - 4x + 3 &amp; find roots</span>
-          </div>
-          <div class="sug-row" onclick="sendMessage('Solve the first 10 questions from the uploaded PDF with full steps and list remaining questions')">
-            <div class="sug-icon">📄</div>
-            <span>Solve 10 PDF questions + Remaining list</span>
-          </div>
+          <div class="sug-row" onclick="sendMessage('Solve dy/dx + 2y = e^(-2x), given y(0) = 1')"><div class="sug-icon">📐</div><span>Solve dy/dx + 2y = e⁻²ˣ, y(0) = 1</span></div>
+          <div class="sug-row" onclick="sendMessage('Plot y = x² - 4x + 3 and find its roots')"><div class="sug-icon">📈</div><span>Plot y = x² - 4x + 3 &amp; find roots</span></div>
+          <div class="sug-row" onclick="sendMessage('Solve the first 10 questions from the uploaded PDF with full steps and list remaining questions')"><div class="sug-icon">📄</div><span>Solve 10 PDF questions + Remaining list</span></div>
         </div>
       </div>
-
       <div class="chat-stream" id="chatStream" style="display:none;"></div>
     </div>
   </main>
@@ -606,11 +388,7 @@
 
     <div class="voice-buddy-wrap">
       <button type="button" class="voice-buddy-btn" id="voiceBuddyBtn" onclick="startVoiceBuddy()" title="AI Personal Buddy MathX">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
-          <path d="M5 10a7 7 0 0 0 14 0"></path>
-          <line x1="12" y1="17" x2="12" y2="21"></line>
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><line x1="12" y1="17" x2="12" y2="21"></line></svg>
         <span id="voiceBuddyLabel">AI Personal Buddy MathX</span>
       </button>
       <button type="button" class="voice-action-btn voice-send-btn" id="voiceBuddySendBtn" onclick="sendVoiceBuddy()">✅ Send</button>
@@ -622,38 +400,13 @@
     <div class="ask-capsule">
       <input type="file" id="imgInput" accept="image/*" style="display:none;" onchange="handleImage(this)" />
       <button class="plus-btn" type="button" title="Upload Problem Photo" onclick="document.getElementById('imgInput').click()">＋</button>
-
-      <input
-        type="text"
-        class="ask-input"
-        id="msgInput"
-        name="math_query"
-        autocomplete="off"
-        autocorrect="off"
-        spellcheck="false"
-        placeholder="Ask MathX (or click any answer line to ask about it)"
-        oninput="updateSendIcon()"
-        onkeydown="if(event.key==='Enter') sendMessage()"
-      />
-
+      <input type="text" class="ask-input" id="msgInput" autocomplete="off" placeholder="Ask MathX (or click any answer line to ask about it)" oninput="updateSendIcon()" onkeydown="if(event.key==='Enter') sendMessage()" />
       <button class="mic-btn" type="button" title="Voice Input" onclick="startVoice()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
-          <path d="M5 10a7 7 0 0 0 14 0"></path>
-          <line x1="12" y1="17" x2="12" y2="21"></line>
-        </svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><line x1="12" y1="17" x2="12" y2="21"></line></svg>
       </button>
-
       <button class="live-send-circle" id="actionCircle" type="button" title="Send" onclick="sendMessage()">
-        <svg id="liveWaveIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-          <path d="M9 18V6"></path>
-          <path d="M13 15V9"></path>
-          <path d="M17 19V5"></path>
-          <path d="M5 14v-4"></path>
-        </svg>
-        <svg id="sendArrowIcon" style="display:none;" width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
-        </svg>
+        <svg id="liveWaveIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6"></path><path d="M13 15V9"></path><path d="M17 19V5"></path><path d="M5 14v-4"></path></svg>
+        <svg id="sendArrowIcon" style="display:none;" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
       </button>
     </div>
   </footer>
@@ -663,7 +416,6 @@
     <div class="modal-box notes-wide">
       <h3>🚀 MathX Suite (Phases 2–6)</h3>
       <p>Progress analytics, formula generator, study planner, mock tests &amp; LiveBoard sync.</p>
-
       <div class="guide-tabs">
         <button type="button" class="guide-tab active" id="pTabProfile" onclick="switchPhaseTab('profile')">Profile</button>
         <button type="button" class="guide-tab" id="pTabNotes" onclick="switchPhaseTab('notes')">Notes Gen</button>
@@ -671,7 +423,6 @@
         <button type="button" class="guide-tab" id="pTabMock" onclick="switchPhaseTab('mock')">Mock</button>
         <button type="button" class="guide-tab" id="pTabBoard" onclick="switchPhaseTab('board')">Board Sync</button>
       </div>
-
       <div id="pPaneProfile" class="guide-scroll">
         <div class="kpi-grid">
           <div class="kpi-card"><div class="kpi-val" id="kpiSolved">0</div><div class="kpi-lbl">Solved</div></div>
@@ -679,273 +430,140 @@
           <div class="kpi-card"><div class="kpi-val" id="kpiStreak">0</div><div class="kpi-lbl">Streak</div></div>
         </div>
         <input class="m-input" id="weakTopicsInput" type="text" placeholder="Weak topics (comma separated, e.g., Laplace, ODE)" />
-        <div class="m-row">
-          <button class="m-btn" onclick="saveProfileData()">Save Profile &amp; +1 Streak</button>
-          <button class="m-btn-alt" onclick="refreshAnalytics()">Refresh</button>
-        </div>
-        <div class="note-card" style="margin-top:10px;">
-          <div class="note-card-head"><span>Detected Weak Topics</span></div>
-          <div class="note-card-body" id="weakTopicsDisplay">None yet</div>
-        </div>
+        <div class="m-row"><button class="m-btn" onclick="saveProfileData()">Save Profile &amp; +1 Streak</button><button class="m-btn-alt" onclick="refreshAnalytics()">Refresh</button></div>
+        <div class="note-card" style="margin-top:10px;"><div class="note-card-head"><span>Detected Weak Topics</span></div><div class="note-card-body" id="weakTopicsDisplay">None yet</div></div>
       </div>
-
       <div id="pPaneNotes" class="guide-scroll" style="display:none;">
         <input class="m-input" id="genTopicInput" type="text" placeholder="Topic (e.g., Integration by Parts, Matrices)" />
-        <select class="m-input" id="genKindSelect">
-          <option value="cheatsheet">Formula Cheat-Sheet</option>
-          <option value="studyplan">Revision Plan</option>
-          <option value="quiz">3-MCQ Quiz</option>
-        </select>
+        <select class="m-input" id="genKindSelect"><option value="cheatsheet">Formula Cheat-Sheet</option><option value="studyplan">Revision Plan</option><option value="quiz">3-MCQ Quiz</option></select>
         <button class="m-btn" style="width:100%;" onclick="runNotesGenerate()">Generate with AI</button>
-        <div class="note-card" style="margin-top:10px;">
-          <div class="note-card-head"><span>Generated Output</span><button class="copy-mini" style="position:static;" onclick="copyGeneratedNotes()">Copy</button></div>
-          <div class="note-card-body" id="genNotesOutput">Enter a topic and click Generate.</div>
-        </div>
+        <div class="note-card" style="margin-top:10px;"><div class="note-card-head"><span>Generated Output</span><button class="copy-mini" style="position:static;" onclick="copyGeneratedNotes()">Copy</button></div><div class="note-card-body" id="genNotesOutput">Enter a topic and click Generate.</div></div>
       </div>
-
       <div id="pPanePlanner" class="guide-scroll" style="display:none;">
         <input class="m-input" id="planTopicInput" type="text" placeholder="Syllabus topic (e.g., Vector Calculus)" />
         <input class="m-input" id="planDaysInput" type="number" min="1" max="60" value="3" placeholder="Days" />
         <button class="m-btn" style="width:100%;" onclick="runCreatePlan()">Create Study Plan</button>
         <div class="saved-notes-list" id="plannerListBox"></div>
       </div>
-
       <div id="pPaneMock" class="guide-scroll" style="display:none;">
         <input class="m-input" id="mockTopicInput" type="text" placeholder="Mock topic (e.g., Differential Equations)" />
-        <div class="m-row">
-          <input class="m-input" id="mockScoreInput" type="number" step="0.5" placeholder="Score (e.g., 7)" />
-          <input class="m-input" id="mockTotalInput" type="number" step="0.5" placeholder="Total (e.g., 10)" />
-        </div>
+        <div class="m-row"><input class="m-input" id="mockScoreInput" type="number" step="0.5" placeholder="Score (e.g., 7)" /><input class="m-input" id="mockTotalInput" type="number" step="0.5" placeholder="Total (e.g., 10)" /></div>
         <button class="m-btn" style="width:100%;" onclick="runSubmitMock()">Submit Mock Attempt</button>
-        <div class="note-card" style="margin-top:10px;">
-          <div class="note-card-head"><span>Adaptive Feedback</span></div>
-          <div class="note-card-body" id="mockResultBox">No attempt submitted yet.</div>
-        </div>
+        <div class="note-card" style="margin-top:10px;"><div class="note-card-head"><span>Adaptive Feedback</span></div><div class="note-card-body" id="mockResultBox">No attempt submitted yet.</div></div>
       </div>
-
       <div id="pPaneBoard" class="guide-scroll" style="display:none;">
         <input class="m-input" id="boardRoomInput" type="text" value="vitap-room-1" placeholder="Room ID" />
         <textarea class="note-area" id="boardEqInput" placeholder="Equation / chalkboard notes to sync..."></textarea>
-        <div class="m-row">
-          <button class="m-btn" onclick="runSaveBoard()">Save Room State</button>
-          <button class="m-btn-alt" onclick="runLoadBoard()">Load Room</button>
-        </div>
+        <div class="m-row"><button class="m-btn" onclick="runSaveBoard()">Save Room State</button><button class="m-btn-alt" onclick="runLoadBoard()">Load Room</button></div>
       </div>
-
       <button class="m-btn-alt" style="width:100%;" onclick="closePhaseModal()">Close</button>
     </div>
   </div>
 
-  <!-- All Features Guide & Error Fixer Modal -->
+  <!-- Guide Modal -->
   <div class="modal-bg" id="guideModal" onclick="if(event.target===this) closeGuideModal()">
     <div class="modal-box notes-wide">
       <h3>🛠️ MathX Features &amp; Error Fix Guide</h3>
-      <p>Learn every feature and quickly fix common dashboard issues.</p>
-
+      <p>Learn every feature and quickly fix common issues.</p>
       <div class="guide-tabs">
-        <button type="button" class="guide-tab active" id="gTabFeat" onclick="switchGuideTab('features')">✨ All Features &amp; Uses</button>
+        <button type="button" class="guide-tab active" id="gTabFeat" onclick="switchGuideTab('features')">✨ Features</button>
         <button type="button" class="guide-tab" id="gTabErr" onclick="switchGuideTab('errors')">⚠️ Fix Errors</button>
       </div>
-
       <div class="guide-scroll" id="guidePaneFeatures">
-        <div class="guide-item"><strong>📐 Step-by-Step Solver (10-Question Batching)</strong>Send up to 10 questions or upload a PDF — MathX solves the first 10 clearly and offers a button for the remaining questions.</div>
-        <div class="guide-item"><strong>🎯 Click Any Line to Explain Only That Line</strong>Click any sentence or step in an AI answer to open the quick bar and ask only about that particular line.</div>
-        <div class="guide-item"><strong>🎙️ AI Personal Buddy MathX (Manual Send &amp; Instant Cancel)</strong>Tap to speak, tap ✅ Send when ready for instant Telugu voice reply, or tap ❌ Cancel anytime to stop immediately.</div>
-        <div class="guide-item"><strong>▶ Watch on LiveBoard</strong>Replays solved steps line-by-line on a chalkboard with voice narration and speed controls.</div>
-        <div class="guide-item"><strong>📄 Syllabus PDF RAG</strong>Upload your PDF in Settings → Upload PDF and ask questions directly from your notes.</div>
-        <div class="guide-item"><strong>📝 My Notes &amp; Export</strong>Save formulas locally and export as a <code>.txt</code> file anytime.</div>
+        <div class="guide-item"><strong>🎙️ AI Personal Buddy MathX</strong>Tap to speak, tap ✅ Send for instant Telugu voice reply, or ❌ Cancel anytime to stop.</div>
+        <div class="guide-item"><strong>📐 Step-by-Step Solver</strong>Click any line in an AI answer to explain only that line.</div>
       </div>
-
       <div class="guide-scroll" id="guidePaneErrors" style="display:none;">
-        <div class="guide-item err"><strong>1. Server busy / slow response</strong>MathX automatically retries failed requests up to 2 times and keeps the server warm with periodic pings.</div>
-        <div class="guide-item err"><strong>2. `localhost refused to connect`</strong>Open <code>https://mathgpt-pro.onrender.com</code> or run <code>python app.py</code> locally first.</div>
-        <div class="guide-item err"><strong>3. Google Sign-In redirects to localhost</strong>Set Site URL and Redirect URLs in Supabase to <code>https://mathgpt-pro.onrender.com</code>.</div>
-        <div class="guide-item err"><strong>4. Mic not listening</strong>Allow Microphone permission in your browser's address bar lock icon and refresh.</div>
-        <div class="guide-item err"><strong>5. Old UI showing after GitHub update</strong>Wait 1–2 minutes for Render deploy, then press <code>Ctrl + Shift + R</code>.</div>
+        <div class="guide-item err"><strong>Mic Error</strong>Use Google Chrome on HTTPS or localhost and allow Microphone permission in the address bar.</div>
       </div>
-
       <button class="m-btn-alt" style="width:100%;" onclick="closeGuideModal()">Close</button>
     </div>
   </div>
 
-  <!-- What to Improve & Feedback Modal -->
+  <!-- Feedback Modal -->
   <div class="modal-bg" id="helpModal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-box notes-wide">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <h3>💡 What to Improve &amp; Feedback</h3>
-        <button onclick="exportFeedback()" style="background:none;border:none;color:#93c5fd;font-size:12px;cursor:pointer;">⬇ Export</button>
-      </div>
-      <p>Share your ideas, missing features, or bugs to make MathX better.</p>
-      <div class="help-tip-box"><strong>Tip:</strong> Need help using features or fixing errors? Tap the <strong>Wrench (🛠️)</strong> icon right below the lightbulb!</div>
-      <input class="m-input" id="fbTopic" type="text" placeholder="Topic (e.g., UI, Voice, Answer clarity, Bug)" />
-      <textarea class="note-area" id="fbBody" style="min-height:85px;" placeholder="What can we improve? Write your suggestion or issue here..."></textarea>
-      <div class="m-row">
-        <button class="m-btn" onclick="saveFeedback()">Save Feedback</button>
-        <button class="m-btn-alt" onclick="closeHelpModal()">Close</button>
-      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><h3>💡 Feedback</h3><button onclick="exportFeedback()" style="background:none;border:none;color:#93c5fd;font-size:12px;cursor:pointer;">⬇ Export</button></div>
+      <input class="m-input" id="fbTopic" type="text" placeholder="Topic" />
+      <textarea class="note-area" id="fbBody" style="min-height:85px;" placeholder="Write your suggestion..."></textarea>
+      <div class="m-row"><button class="m-btn" onclick="saveFeedback()">Save</button><button class="m-btn-alt" onclick="closeHelpModal()">Close</button></div>
       <div class="saved-notes-list" id="savedFeedbackList"></div>
     </div>
   </div>
 
+  <!-- Notes Modal -->
   <div class="modal-bg" id="notesModal" onclick="if(event.target===this) closeNotesModal()">
     <div class="modal-box notes-wide">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <h3>📝 Quick Math Notes</h3>
-        <button onclick="downloadAllNotes()" style="background:none;border:none;color:#93c5fd;font-size:12px;cursor:pointer;">⬇ Export .txt</button>
-      </div>
-      <p>Save important formulas, shortcuts &amp; revision points.</p>
-      <input class="m-input" id="noteTitle" type="text" placeholder="Topic / Formula title (e.g., Laplace Rules)" />
-      <textarea class="note-area" id="noteBody" placeholder="Write your formula, shortcut, or exam note here..."></textarea>
-      <div class="m-row">
-        <button class="m-btn" onclick="saveNote()">Save Note</button>
-        <button class="m-btn-alt" onclick="closeNotesModal()">Close</button>
-      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><h3>📝 Quick Math Notes</h3><button onclick="downloadAllNotes()" style="background:none;border:none;color:#93c5fd;font-size:12px;cursor:pointer;">⬇ Export .txt</button></div>
+      <input class="m-input" id="noteTitle" type="text" placeholder="Topic / Formula title" />
+      <textarea class="note-area" id="noteBody" placeholder="Write your formula or note..."></textarea>
+      <div class="m-row"><button class="m-btn" onclick="saveNote()">Save Note</button><button class="m-btn-alt" onclick="closeNotesModal()">Close</button></div>
       <div class="saved-notes-list" id="savedNotesList"></div>
     </div>
   </div>
 
+  <!-- Settings Modal -->
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettingsModal()">
     <div class="modal-box">
       <h3>Settings &amp; study tools</h3>
-      <p>Noise shield, calm focus, level, language &amp; PDF.</p>
-      <div class="set-row">
-        <span>Calm &amp; Noise-Free Mode</span>
-        <button class="seg-btn" id="calmBtn" style="border:1px solid rgba(255,255,255,0.14);padding:5px 12px;" onclick="toggleDistractionFree()">OFF</button>
-      </div>
-      <div class="set-row">
-        <span>Academic Level</span>
-        <div class="seg-pills" id="levelSeg">
-          <button class="seg-btn" data-level="school" onclick="setLevel('school', 'Class 1–10th')">1–10th</button>
-          <button class="seg-btn" data-level="inter" onclick="setLevel('inter', 'Class 11–12th')">11–12th</button>
-          <button class="seg-btn active" data-level="btech" onclick="setLevel('btech', 'B.Tech')">B.Tech</button>
-        </div>
-      </div>
-      <div class="set-row">
-        <span>తెలుగు Explanation</span>
-        <button class="seg-btn" id="teluguBtn" style="border:1px solid rgba(255,255,255,0.14);padding:5px 12px;" onclick="toggleTelugu()">OFF</button>
-      </div>
-      <div class="set-row">
-        <span id="pdfStatus" style="max-width:175px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">No Syllabus PDF</span>
-        <div style="display:flex;gap:6px;">
-          <input type="file" id="pdfInput" accept=".pdf" multiple style="display:none;" onchange="uploadPdf(this)" />
-          <button class="seg-btn active" onclick="document.getElementById('pdfInput').click()">Upload PDF</button>
-          <button class="seg-btn" onclick="clearPdf()">✕</button>
-        </div>
-      </div>
+      <div class="set-row"><span>Calm &amp; Noise-Free Mode</span><button class="seg-btn" id="calmBtn" onclick="toggleDistractionFree()">OFF</button></div>
+      <div class="set-row"><span>Academic Level</span><div class="seg-pills" id="levelSeg"><button class="seg-btn" data-level="school" onclick="setLevel('school', 'Class 1–10th')">1–10th</button><button class="seg-btn" data-level="inter" onclick="setLevel('inter', 'Class 11–12th')">11–12th</button><button class="seg-btn active" data-level="btech" onclick="setLevel('btech', 'B.Tech')">B.Tech</button></div></div>
+      <div class="set-row"><span>తెలుగు Explanation</span><button class="seg-btn" id="teluguBtn" onclick="toggleTelugu()">OFF</button></div>
+      <div class="set-row"><span id="pdfStatus" style="max-width:175px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">No Syllabus PDF</span><div style="display:flex;gap:6px;"><input type="file" id="pdfInput" accept=".pdf" multiple style="display:none;" onchange="uploadPdf(this)" /><button class="seg-btn active" onclick="document.getElementById('pdfInput').click()">Upload PDF</button><button class="seg-btn" onclick="clearPdf()">✕</button></div></div>
       <button class="m-btn-alt" style="width:100%;margin-top:14px;" onclick="closeSettingsModal()">Done</button>
     </div>
   </div>
 
+  <!-- Auth Modal -->
   <div class="modal-bg" id="authModal" onclick="if(event.target===this) closeAuthModal()">
     <div class="modal-box">
       <h3>MathX Cloud Sync</h3>
-      <p>Sign in in 1 click with Google — no password needed.</p>
-      <button type="button" class="google-auth-btn" onclick="signInWithGoogle()">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" width="18" height="18" />
-        Continue with Google
-      </button>
+      <p>Sign in in 1 click with Google.</p>
+      <button type="button" class="google-auth-btn" onclick="signInWithGoogle()"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" width="18" height="18" />Continue with Google</button>
       <div class="auth-divider">or use email</div>
-      <input class="m-input" id="authName" type="text" placeholder="Your Name (optional)" autocomplete="name" />
-      <input class="m-input" id="authEmail" type="email" placeholder="Email address" autocomplete="email" />
-      <input class="m-input" id="authPass" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password" onkeydown="if(event.key==='Enter') handleAuth()" />
+      <input class="m-input" id="authEmail" type="email" placeholder="Email address" />
+      <input class="m-input" id="authPass" type="password" placeholder="Password (min 6 chars)" onkeydown="if(event.key==='Enter') handleAuth()" />
       <button class="m-btn" style="width:100%;" onclick="handleAuth()">Continue with Email</button>
       <p id="authMsg" style="color:#fcd34d;margin-top:10px;margin-bottom:0;"></p>
       <button class="m-btn-alt" style="width:100%;margin-top:10px;border:none;" onclick="closeAuthModal()">Close</button>
     </div>
   </div>
 
-  <div id="liveBoardModal" role="dialog" aria-modal="true" aria-label="MathX LiveBoard" onclick="if(event.target===this) closeLiveBoardModal()">
+  <!-- LiveBoard Modal -->
+  <div id="liveBoardModal" onclick="if(event.target===this) closeLiveBoardModal()">
     <div class="lb-shell">
-      <div class="lb-header">
-        <div class="lb-title">▶ MathX LiveBoard — Chalkboard Tutor</div>
-        <button type="button" class="lb-btn" onclick="closeLiveBoardModal()">✕ Close</button>
-      </div>
-      <div class="lb-board" id="lbBoardBody">
-        <div class="lb-step show">Solve a math problem first, then click <strong>▶ Watch on LiveBoard</strong>!</div>
-      </div>
+      <div class="lb-header"><div class="lb-title">▶ MathX LiveBoard</div><button type="button" class="lb-btn" onclick="closeLiveBoardModal()">✕ Close</button></div>
+      <div class="lb-board" id="lbBoardBody"><div class="lb-step show">Solve a math problem first, then click <strong>▶ Watch on LiveBoard</strong>!</div></div>
       <div class="lb-controls">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="lb-btn primary" id="lbPlayBtn" onclick="toggleLiveBoardPlay()">▶ Play</button>
-          <button type="button" class="lb-btn" onclick="replayLiveBoard()">↺ Replay</button>
-          <button type="button" class="lb-btn" id="lbSpeedBtn" onclick="toggleLiveBoardSpeed()">1x</button>
-        </div>
+        <div style="display:flex;gap:8px;"><button type="button" class="lb-btn primary" id="lbPlayBtn" onclick="toggleLiveBoardPlay()">▶ Play</button><button type="button" class="lb-btn" onclick="replayLiveBoard()">↺ Replay</button><button type="button" class="lb-btn" id="lbSpeedBtn" onclick="toggleLiveBoardSpeed()">1x</button></div>
         <span id="lbStatus" style="font-size:12px;color:#cbd5e1;">Ready</span>
       </div>
     </div>
   </div>
 
-  <div id="compareModal" role="dialog" aria-modal="true" aria-label="AI Tools vs MathX Comparison" onclick="if(event.target===this) closeCompareModal()">
-    <div class="mx-cmp-shell">
-      <div class="mx-cmp-inner">
-        <div class="mx-cmp-header">
-          <div class="mx-cmp-title">
-            <h2>📊 AI Tool Comparison: General AI vs MathX</h2>
-            <p>Test Question: <code>Solve dy/dx + 2y = e^(-2x), given y(0) = 1</code> &nbsp;|&nbsp; Verified Answer: <code>y = (x + 1)e⁻²ˣ</code></p>
-          </div>
-          <div class="mx-cmp-actions">
-            <button type="button" class="mx-btn mx-btn-primary" onclick="runSameOdeInMathX()">🚀 Load in MathX</button>
-            <button type="button" class="mx-btn mx-btn-close" onclick="closeCompareModal()" aria-label="Close">✕</button>
-          </div>
-        </div>
-        <div class="mx-cmp-tabs">
-          <button type="button" class="mx-tab-btn active" onclick="switchCompareTab('shots', this)">📸 Full Screenshots (4 Tools)</button>
-          <button type="button" class="mx-tab-btn" onclick="switchCompareTab('matrix', this)">📋 Feature Matrix</button>
-          <button type="button" class="mx-tab-btn" onclick="switchCompareTab('layout', this)">📝 MathX Workflow</button>
-        </div>
-        <div class="mx-cmp-body">
-          <div id="mx-pane-shots" class="mx-pane active">
-            <div class="mx-grid" id="mxShotsGrid"></div>
-            <input type="file" id="mxLocalFileInput" accept="image/*" style="display:none;" onchange="handleLocalCompareFile(this)" />
-          </div>
-          <div id="mx-pane-matrix" class="mx-pane">
-            <div class="mx-table-wrap">
-              <table class="mx-table">
-                <thead>
-                  <tr><th>Feature</th><th>Perplexity</th><th>Grok</th><th>Gemini</th><th>ChatGPT</th><th class="mx-hi">MathX (Our App)</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td><strong>Formula Table &amp; Part A/B</strong></td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td class="mx-hi">✅ Yes</td></tr>
-                  <tr><td><strong>10-Question Batching</strong></td><td>Manual</td><td>Manual</td><td>Manual</td><td>Manual</td><td class="mx-hi">✅ Auto + Next Remaining</td></tr>
-                  <tr><td><strong>Click-Line Explanation</strong></td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td class="mx-hi">✅ 1-Tap Line Explainer</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div id="mx-pane-layout" class="mx-pane">
-            <div class="mx-format-box">
-              <p><strong>MathX Workflow:</strong> Formula Table → PART A (Learning) → PART B (Exam Sheet) → Final Answer Box + Line-by-Line Click Explainer.</p>
-            </div>
-          </div>
-        </div>
+  <!-- Compare Modal -->
+  <div id="compareModal" onclick="if(event.target===this) closeCompareModal()">
+    <div class="mx-cmp-shell"><div class="mx-cmp-inner">
+      <div class="mx-cmp-header">
+        <div class="mx-cmp-title"><h2>📊 AI Tool Comparison</h2><p>Test: <code>dy/dx + 2y = e^(-2x), y(0) = 1</code> → <code>y = (x + 1)e⁻²ˣ</code></p></div>
+        <div class="mx-cmp-actions"><button type="button" class="mx-btn mx-btn-primary" onclick="runSameOdeInMathX()">🚀 Load in MathX</button><button type="button" class="mx-btn mx-btn-close" onclick="closeCompareModal()">✕</button></div>
       </div>
-    </div>
+      <div class="mx-cmp-tabs">
+        <button type="button" class="mx-tab-btn active" onclick="switchCompareTab('shots', this)">📸 Screenshots</button>
+        <button type="button" class="mx-tab-btn" onclick="switchCompareTab('matrix', this)">📋 Matrix</button>
+        <button type="button" class="mx-tab-btn" onclick="switchCompareTab('layout', this)">📝 Workflow</button>
+      </div>
+      <div class="mx-cmp-body">
+        <div id="mx-pane-shots" class="mx-pane active"><div class="mx-grid" id="mxShotsGrid"></div><input type="file" id="mxLocalFileInput" accept="image/*" style="display:none;" onchange="handleLocalCompareFile(this)" /></div>
+        <div id="mx-pane-matrix" class="mx-pane"><div class="mx-table-wrap"><table class="mx-table"><thead><tr><th>Feature</th><th>Perplexity</th><th>Grok</th><th>Gemini</th><th>ChatGPT</th><th class="mx-hi">MathX</th></tr></thead><tbody><tr><td><strong>Formula Table &amp; Part A/B</strong></td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td class="mx-hi">✅ Yes</td></tr><tr><td><strong>Click-Line Explanation</strong></td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td class="mx-hi">✅ 1-Tap</td></tr></tbody></table></div></div>
+        <div id="mx-pane-layout" class="mx-pane"><div class="mx-format-box"><p><strong>MathX Workflow:</strong> Formula Table → PART A (Learning) → PART B (Exam Sheet) → Final Answer Box.</p></div></div>
+      </div>
+    </div></div>
   </div>
 
-  <div id="compareZoomBox" role="dialog" aria-modal="true" aria-label="Screenshot Zoom Viewer">
-    <div class="mx-zoom-bar">
-      <strong id="mxZoomTitle" style="font-size:14.5px;">Screenshot</strong>
-      <div class="mx-zoom-controls">
-        <button type="button" class="mx-btn" onclick="stepCompareZoomImg(-1)">← Prev</button>
-        <button type="button" class="mx-btn" onclick="stepCompareZoomImg(1)">Next →</button>
-        <button type="button" class="mx-btn" onclick="adjustCompareZoom(-25)">−</button>
-        <span id="mxZoomLabel">100%</span>
-        <button type="button" class="mx-btn" onclick="adjustCompareZoom(25)">+</button>
-        <button type="button" class="mx-btn" onclick="setCompareZoom(200)">200%</button>
-        <button type="button" class="mx-btn" onclick="setCompareZoom(100)">Fit</button>
-        <button type="button" class="mx-btn mx-btn-close" onclick="closeCompareZoom()">✕</button>
-      </div>
-    </div>
-    <div class="mx-zoom-stage" id="mxZoomStage">
-      <img id="mxZoomImg" src="" alt="Full screenshot zoom preview"
-           onerror="this.style.display='none'; document.getElementById('mxZoomFallback').style.display='block';"
-           onload="this.style.display='inline-block'; document.getElementById('mxZoomFallback').style.display='none';" />
-      <div id="mxZoomFallback">
-        <strong style="color:var(--text-main);">Screenshot file not found</strong><br/><br/>
-        <code id="mxZoomFallbackPath" style="color:var(--gem-blue);"></code><br/><br/>
-        <button type="button" class="mx-btn mx-btn-primary" onclick="triggerLocalCompareFile(compareCurrentIdx)">Pick local image</button>
-      </div>
-    </div>
-    <div class="mx-zoom-note" id="mxZoomNote">Shortcuts: + / − to zoom, Arrow Left/Right to switch tools, Esc to close.</div>
+  <div id="compareZoomBox">
+    <div class="mx-zoom-bar"><strong id="mxZoomTitle">Screenshot</strong><div class="mx-zoom-controls"><button class="mx-btn" onclick="stepCompareZoomImg(-1)">←</button><button class="mx-btn" onclick="stepCompareZoomImg(1)">→</button><button class="mx-btn" onclick="adjustCompareZoom(-25)">−</button><span id="mxZoomLabel">100%</span><button class="mx-btn" onclick="adjustCompareZoom(25)">+</button><button class="mx-btn mx-btn-close" onclick="closeCompareZoom()">✕</button></div></div>
+    <div class="mx-zoom-stage"><img id="mxZoomImg" src="" onerror="this.style.display='none'; document.getElementById('mxZoomFallback').style.display='block';" onload="this.style.display='inline-block'; document.getElementById('mxZoomFallback').style.display='none';" /><div id="mxZoomFallback">Screenshot not found. <button class="mx-btn mx-btn-primary" onclick="triggerLocalCompareFile(compareCurrentIdx)">Pick image</button></div></div>
   </div>
 
   <div id="mxToast"></div>
@@ -955,46 +573,26 @@
     const SUPABASE_KEY = "sb_publishable_vswDHswEkdEcKWOX6MnuQw__TDYkXcZ";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const MINI_ORB = `<svg width="18" height="18" viewBox="0 0 48 48" fill="none">
-      <ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(-28 24 24)" stroke="#60a5fa" stroke-width="2.8"/>
-      <ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(28 24 24)" stroke="#34d399" stroke-width="2.8"/>
-      <circle cx="24" cy="24" r="4.5" fill="#f9fafb"/>
-    </svg>`;
-
+    const MINI_ORB = `<svg width="18" height="18" viewBox="0 0 48 48" fill="none"><ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(-28 24 24)" stroke="#60a5fa" stroke-width="2.8"/><ellipse cx="24" cy="24" rx="17" ry="8" transform="rotate(28 24 24)" stroke="#34d399" stroke-width="2.8"/><circle cx="24" cy="24" r="4.5" fill="#f9fafb"/></svg>`;
     const ODE_COMPARE_QUESTION = "Solve dy/dx + 2y = e^(-2x), given y(0) = 1";
     const COMPARE_TOOLS = [
-      { key: "perplexity", label: "1. PERPLEXITY", src: "/static/compare/perplexity.jpg", note: "Compact prose, μ(x) notation." },
-      { key: "grok", label: "2. GROK", src: "/static/compare/grok.jpg", note: "Shortest direct derivation." },
-      { key: "gemini", label: "3. GEMINI", src: "/static/compare/gemini.jpg", note: "Answer + Python SymPy code." },
+      { key: "perplexity", label: "1. PERPLEXITY", src: "/static/compare/perplexity.jpg", note: "Compact prose." },
+      { key: "grok", label: "2. GROK", src: "/static/compare/grok.jpg", note: "Direct derivation." },
+      { key: "gemini", label: "3. GEMINI", src: "/static/compare/gemini.jpg", note: "Answer + SymPy." },
       { key: "chatgpt", label: "4. CHATGPT", src: "/static/compare/chatgpt.jpg", note: "4 numbered steps." }
     ];
 
     let compareCurrentIdx = 0, compareCurrentZoom = 100, compareLocalPickIdx = 0;
-    let currentAccessToken = null;
-    let currentSessionId = "sess_" + Date.now();
-    let currentLevel = localStorage.getItem("mathx_level") || "btech";
-    let currentMode = "solve";
-    let currentModel = "flash";
-    let teluguMode = false;
-    let pendingImage = null;
-    let isSending = false;
-    let pdfBatchNumber = 1;
-    let lastGeneratedNotes = "";
+    let currentAccessToken = null, currentSessionId = "sess_" + Date.now();
+    let currentLevel = localStorage.getItem("mathx_level") || "btech", currentMode = "solve", currentModel = "flash";
+    let teluguMode = false, pendingImage = null, isSending = false, pdfBatchNumber = 1, lastGeneratedNotes = "";
 
-    function keepServerAwake() {
-      fetch("/health", { headers: authHeaders() }).catch(() => {});
-    }
-    keepServerAwake();
-    setInterval(keepServerAwake, 10 * 60 * 1000);
+    function keepServerAwake() { fetch("/health", { headers: authHeaders() }).catch(() => {}); }
+    keepServerAwake(); setInterval(keepServerAwake, 10 * 60 * 1000);
 
-    // --- Phases 2-6 Modal Handlers ---
     function openPhaseModal(tab = "profile") {
-      toggleDrawer(false);
-      switchPhaseTab(tab);
-      document.getElementById("phaseModal").style.display = "flex";
-      if (tab === "profile") refreshAnalytics();
-      if (tab === "planner") runLoadPlans();
-      if (tab === "board") runLoadBoard();
+      toggleDrawer(false); switchPhaseTab(tab); document.getElementById("phaseModal").style.display = "flex";
+      if (tab === "profile") refreshAnalytics(); if (tab === "planner") runLoadPlans(); if (tab === "board") runLoadBoard();
     }
     function closePhaseModal() { document.getElementById("phaseModal").style.display = "none"; }
     function switchPhaseTab(tab) {
@@ -1003,15 +601,9 @@
       Object.entries(map).forEach(([k, id]) => document.getElementById(id)?.classList.toggle("active", k === tab));
       Object.entries(panes).forEach(([k, id]) => { const el = document.getElementById(id); if (el) el.style.display = k === tab ? "flex" : "none"; });
     }
-
     async function refreshAnalytics() {
       try {
-        const [pRes, aRes] = await Promise.all([
-          fetch("/profile", { headers: authHeaders() }),
-          fetch("/analytics", { headers: authHeaders() })
-        ]);
-        const p = await pRes.json();
-        const a = await aRes.json();
+        const [p, a] = await Promise.all([fetch("/profile", { headers: authHeaders() }).then(r => r.json()), fetch("/analytics", { headers: authHeaders() }).then(r => r.json())]);
         document.getElementById("kpiSolved").textContent = a.solved_count ?? 0;
         document.getElementById("kpiAvg").textContent = (a.average_percent ?? 0) + "%";
         document.getElementById("kpiStreak").textContent = a.streak ?? 0;
@@ -1020,157 +612,77 @@
         document.getElementById("weakTopicsInput").value = weak.join(", ");
       } catch (e) { showToast("Could not load analytics"); }
     }
-
     async function saveProfileData() {
-      const raw = document.getElementById("weakTopicsInput").value || "";
-      const weak_topics = raw.split(",").map(s => s.trim()).filter(Boolean);
-      const res = await fetch("/profile", {
-        method: "POST",
-        headers: authHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ level: currentLevel, weak_topics, increment_streak: true })
-      });
+      const weak_topics = (document.getElementById("weakTopicsInput").value || "").split(",").map(s => s.trim()).filter(Boolean);
+      const res = await fetch("/profile", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ level: currentLevel, weak_topics, increment_streak: true }) });
       if (res.ok) { showToast("Profile updated!"); refreshAnalytics(); }
     }
-
     async function runNotesGenerate() {
-      const topic = document.getElementById("genTopicInput").value.trim();
-      const kind = document.getElementById("genKindSelect").value;
+      const topic = document.getElementById("genTopicInput").value.trim(), kind = document.getElementById("genKindSelect").value;
       if (!topic) return showToast("Enter a topic first");
       document.getElementById("genNotesOutput").textContent = "Generating...";
-      const res = await fetch("/notes/generate", {
-        method: "POST",
-        headers: authHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ topic, kind, level: currentLevel })
-      });
-      const d = await res.json();
-      lastGeneratedNotes = d.content || d.error || "No output";
-      document.getElementById("genNotesOutput").textContent = lastGeneratedNotes;
+      const d = await (await fetch("/notes/generate", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ topic, kind, level: currentLevel }) })).json();
+      lastGeneratedNotes = d.content || d.error || "No output"; document.getElementById("genNotesOutput").textContent = lastGeneratedNotes;
     }
-
-    function copyGeneratedNotes() {
-      if (!lastGeneratedNotes) return;
-      navigator.clipboard.writeText(lastGeneratedNotes);
-      showToast("Copied!");
-    }
-
+    function copyGeneratedNotes() { if (lastGeneratedNotes) { navigator.clipboard.writeText(lastGeneratedNotes); showToast("Copied!"); } }
     async function runLoadPlans() {
-      const res = await fetch("/planner", { headers: authHeaders() });
-      const d = await res.json();
-      const box = document.getElementById("plannerListBox");
-      box.innerHTML = "";
-      (d.plans || []).forEach(pl => {
-        const card = document.createElement("div");
-        card.className = "note-card";
-        card.innerHTML = `<div class="note-card-head"><span>${escapeHtml(pl.topic)} (${pl.days}d)</span></div><div class="note-card-body">${escapeHtml(pl.plan)}</div>`;
-        box.appendChild(card);
-      });
+      const d = await (await fetch("/planner", { headers: authHeaders() })).json(), box = document.getElementById("plannerListBox");
+      box.innerHTML = ""; (d.plans || []).forEach(pl => { const c = document.createElement("div"); c.className = "note-card"; c.innerHTML = `<div class="note-card-head"><span>${escapeHtml(pl.topic)} (${pl.days}d)</span></div><div class="note-card-body">${escapeHtml(pl.plan)}</div>`; box.appendChild(c); });
     }
-
     async function runCreatePlan() {
-      const topic = document.getElementById("planTopicInput").value.trim();
-      const days = Number(document.getElementById("planDaysInput").value || 3);
+      const topic = document.getElementById("planTopicInput").value.trim(), days = Number(document.getElementById("planDaysInput").value || 3);
       if (!topic) return showToast("Enter a syllabus topic");
-      const res = await fetch("/planner", {
-        method: "POST",
-        headers: authHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ topic, days, level: currentLevel })
-      });
+      const res = await fetch("/planner", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ topic, days, level: currentLevel }) });
       if (res.ok) { showToast("Study plan saved!"); runLoadPlans(); }
     }
-
     async function runSubmitMock() {
-      const topic = document.getElementById("mockTopicInput").value.trim() || "general";
-      const score = Number(document.getElementById("mockScoreInput").value || 0);
-      const total = Number(document.getElementById("mockTotalInput").value || 10);
-      const res = await fetch("/mock/submit", {
-        method: "POST",
-        headers: authHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ topic, score, total })
-      });
-      const d = await res.json();
-      document.getElementById("mockResultBox").textContent =
-        `Score: ${d.attempt?.percent ?? 0}% | Next: ${d.adaptive_next || "review"}`;
-      refreshAnalytics();
+      const topic = document.getElementById("mockTopicInput").value.trim() || "general", score = Number(document.getElementById("mockScoreInput").value || 0), total = Number(document.getElementById("mockTotalInput").value || 10);
+      const d = await (await fetch("/mock/submit", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ topic, score, total }) })).json();
+      document.getElementById("mockResultBox").textContent = `Score: ${d.attempt?.percent ?? 0}% | Next: ${d.adaptive_next || "review"}`; refreshAnalytics();
     }
-
     async function runLoadBoard() {
       const room = encodeURIComponent(document.getElementById("boardRoomInput").value.trim() || "vitap-room-1");
-      const res = await fetch(`/liveboard/${room}`, { headers: authHeaders() });
-      const d = await res.json();
+      const d = await (await fetch(`/liveboard/${room}`, { headers: authHeaders() })).json();
       document.getElementById("boardEqInput").value = d.equation || "";
     }
-
     async function runSaveBoard() {
       const room = encodeURIComponent(document.getElementById("boardRoomInput").value.trim() || "vitap-room-1");
-      const equation = document.getElementById("boardEqInput").value;
-      const res = await fetch(`/liveboard/${room}`, {
-        method: "POST",
-        headers: authHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ equation, strokes: [] })
-      });
-      if (res.ok) showToast("LiveBoard state synced!");
+      const res = await fetch(`/liveboard/${room}`, { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ equation: document.getElementById("boardEqInput").value, strokes: [] }) });
+      if (res.ok) showToast("LiveBoard synced!");
     }
 
-    // --- Guide & Feedback ---
     function openGuideModal() { switchGuideTab("features"); document.getElementById("guideModal").style.display = "flex"; }
     function closeGuideModal() { document.getElementById("guideModal").style.display = "none"; }
     function switchGuideTab(tab) {
-      const isFeat = tab === "features";
-      document.getElementById("gTabFeat").classList.toggle("active", isFeat);
-      document.getElementById("gTabErr").classList.toggle("active", !isFeat);
-      document.getElementById("guidePaneFeatures").style.display = isFeat ? "flex" : "none";
-      document.getElementById("guidePaneErrors").style.display = isFeat ? "none" : "flex";
+      const f = tab === "features";
+      document.getElementById("gTabFeat").classList.toggle("active", f); document.getElementById("gTabErr").classList.toggle("active", !f);
+      document.getElementById("guidePaneFeatures").style.display = f ? "flex" : "none"; document.getElementById("guidePaneErrors").style.display = f ? "none" : "flex";
     }
 
     function getFeedback() { try { return JSON.parse(localStorage.getItem("mathx_feedback") || "[]"); } catch (e) { return []; } }
-    function setFeedback(arr) { localStorage.setItem("mathx_feedback", JSON.stringify(arr)); }
     function renderFeedbackList() {
-      const list = getFeedback(), box = document.getElementById("savedFeedbackList");
-      if (!box) return;
-      box.innerHTML = "";
-      if (!list.length) { box.innerHTML = `<div style="font-size:12px;color:#7c8594;text-align:center;padding:8px;">No suggestions saved yet.</div>`; return; }
-      list.forEach((f, idx) => {
-        const card = document.createElement("div");
-        card.className = "note-card";
-        card.innerHTML = `<div class="note-card-head"><span>${escapeHtml(f.topic)} <small style="color:#7c8594;font-weight:400;">(${escapeHtml(f.time)})</small></span><button onclick="deleteFeedback(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:11px;">✕</button></div><div class="note-card-body">${escapeHtml(f.body)}</div>`;
-        box.appendChild(card);
-      });
+      const list = getFeedback(), box = document.getElementById("savedFeedbackList"); if (!box) return;
+      box.innerHTML = list.length ? "" : `<div style="font-size:12px;color:#7c8594;text-align:center;padding:8px;">No suggestions saved yet.</div>`;
+      list.forEach((f, idx) => { const c = document.createElement("div"); c.className = "note-card"; c.innerHTML = `<div class="note-card-head"><span>${escapeHtml(f.topic)}</span><button onclick="deleteFeedback(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;">✕</button></div><div class="note-card-body">${escapeHtml(f.body)}</div>`; box.appendChild(c); });
     }
     function openHelpModal() { renderFeedbackList(); document.getElementById("helpModal").style.display = "flex"; }
     function closeHelpModal() { document.getElementById("helpModal").style.display = "none"; }
     function saveFeedback() {
-      const topic = document.getElementById("fbTopic").value.trim() || "Improvement";
-      const body = document.getElementById("fbBody").value.trim();
+      const topic = document.getElementById("fbTopic").value.trim() || "Improvement", body = document.getElementById("fbBody").value.trim();
       if (!body) return showToast("Write your suggestion first!");
-      const list = getFeedback();
-      list.unshift({ topic, body, time: new Date().toLocaleDateString() });
-      setFeedback(list);
-      document.getElementById("fbTopic").value = "";
-      document.getElementById("fbBody").value = "";
-      renderFeedbackList();
-      showToast("Feedback saved! Thank you.");
+      const list = getFeedback(); list.unshift({ topic, body, time: new Date().toLocaleDateString() }); localStorage.setItem("mathx_feedback", JSON.stringify(list));
+      document.getElementById("fbTopic").value = ""; document.getElementById("fbBody").value = ""; renderFeedbackList(); showToast("Feedback saved!");
     }
-    function deleteFeedback(idx) { const list = getFeedback(); list.splice(idx, 1); setFeedback(list); renderFeedbackList(); }
+    function deleteFeedback(idx) { const list = getFeedback(); list.splice(idx, 1); localStorage.setItem("mathx_feedback", JSON.stringify(list)); renderFeedbackList(); }
     function exportFeedback() {
-      const list = getFeedback();
-      if (!list.length) return showToast("No feedback to export yet.");
-      const txt = list.map(f => `=== ${f.topic} (${f.time}) ===\n${f.body}`).join("\n\n");
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
-      a.download = "MathX_Feedback.txt";
-      a.click();
+      const list = getFeedback(); if (!list.length) return showToast("No feedback yet.");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([list.map(f => `=== ${f.topic} ===\n${f.body}`).join("\n\n")], { type: "text/plain" })); a.download = "MathX_Feedback.txt"; a.click();
     }
 
-    // --- FAST VOICE BUDDY (Manual Send + Instant Cancel + Sentence Streaming TTS) ---
-    let buddyRecognition = null;
-    let buddyTranscript = "";
-    let buddyAbortCtrl = null;
-    let buddyTtsQueue = [];
-    let buddyTtsPlaying = false;
-    let buddyStreamDone = true;
-    let isVoiceBuddyTurn = false;
-    let cachedVoices = [];
-    let activeTtsAudio = null;
+    // --- FAST VOICE BUDDY (Fixed Mic Error + Manual Send + Instant Cancel + Sentence Streaming TTS) ---
+    let buddyRecognition = null, buddyTranscript = "", buddyAbortCtrl = null;
+    let buddyTtsQueue = [], buddyTtsPlaying = false, buddyStreamDone = true, isVoiceBuddyTurn = false;
+    let cachedVoices = [], activeTtsAudio = null;
 
     if ("speechSynthesis" in window) {
       cachedVoices = window.speechSynthesis.getVoices();
@@ -1178,31 +690,21 @@
     }
 
     function setBuddyUI(state, customText = "") {
-      const btn = document.getElementById("voiceBuddyBtn");
-      const label = document.getElementById("voiceBuddyLabel");
-      const sendBtn = document.getElementById("voiceBuddySendBtn");
-      const cancelBtn = document.getElementById("voiceBuddyCancelBtn");
+      const btn = document.getElementById("voiceBuddyBtn"), label = document.getElementById("voiceBuddyLabel");
+      const sendBtn = document.getElementById("voiceBuddySendBtn"), cancelBtn = document.getElementById("voiceBuddyCancelBtn");
       if (!btn) return;
       if (state === "listening") {
-        btn.classList.add("listening");
-        label.textContent = customText || "వింటున్నాను... (Send nokku)";
-        sendBtn.style.display = "inline-flex";
-        cancelBtn.style.display = "inline-flex";
+        btn.classList.add("listening"); label.textContent = customText || "వింటున్నాను... (Send nokku)";
+        sendBtn.style.display = "inline-flex"; cancelBtn.style.display = "inline-flex";
       } else if (state === "thinking") {
-        btn.classList.add("listening");
-        label.textContent = customText || "ఆలోచిస్తున్నాను...";
-        sendBtn.style.display = "none";
-        cancelBtn.style.display = "inline-flex";
+        btn.classList.add("listening"); label.textContent = customText || "ఆలోచిస్తున్నాను...";
+        sendBtn.style.display = "none"; cancelBtn.style.display = "inline-flex";
       } else if (state === "speaking") {
-        btn.classList.add("listening");
-        label.textContent = customText || "మాట్లాడుతున్నాను...";
-        sendBtn.style.display = "none";
-        cancelBtn.style.display = "inline-flex";
+        btn.classList.add("listening"); label.textContent = customText || "మాట్లాడుతున్నాను...";
+        sendBtn.style.display = "none"; cancelBtn.style.display = "inline-flex";
       } else {
-        btn.classList.remove("listening");
-        label.textContent = "AI Personal Buddy MathX";
-        sendBtn.style.display = "none";
-        cancelBtn.style.display = "none";
+        btn.classList.remove("listening"); label.textContent = "AI Personal Buddy MathX";
+        sendBtn.style.display = "none"; cancelBtn.style.display = "none";
       }
     }
 
@@ -1212,13 +714,10 @@
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(clean);
         const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
-        const femaleVoice =
-          voices.find(v => v.lang.startsWith("te") && /shruti|female|woman|google|natural/i.test(v.name)) ||
-          voices.find(v => v.lang.startsWith("te")) || voices[0];
+        const femaleVoice = voices.find(v => v.lang.startsWith("te") && /shruti|female|woman|google|natural/i.test(v.name)) || voices.find(v => v.lang.startsWith("te")) || voices[0];
         if (femaleVoice) utter.voice = femaleVoice;
         utter.lang = femaleVoice ? femaleVoice.lang : "en-IN";
-        utter.onend = () => { if (onDone) onDone(); };
-        utter.onerror = () => { if (onDone) onDone(); };
+        utter.onend = () => { if (onDone) onDone(); }; utter.onerror = () => { if (onDone) onDone(); };
         window.speechSynthesis.speak(utter);
       } catch (e) { if (onDone) onDone(); }
     }
@@ -1231,70 +730,60 @@
     }
 
     async function playNextBuddyTTS() {
-      if (!buddyTtsQueue.length) {
-        buddyTtsPlaying = false;
-        if (buddyStreamDone) setBuddyUI("idle");
-        return;
-      }
-      buddyTtsPlaying = true;
-      setBuddyUI("speaking");
+      if (!buddyTtsQueue.length) { buddyTtsPlaying = false; if (buddyStreamDone) setBuddyUI("idle"); return; }
+      buddyTtsPlaying = true; setBuddyUI("speaking");
       const chunkText = buddyTtsQueue.shift();
       try {
-        const res = await fetch("/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: buddyAbortCtrl?.signal,
-          body: JSON.stringify({ text: chunkText.slice(0, 450) })
-        });
+        const res = await fetch("/tts", { method: "POST", headers: { "Content-Type": "application/json" }, signal: buddyAbortCtrl?.signal, body: JSON.stringify({ text: chunkText.slice(0, 450) }) });
         if (!res.ok) throw new Error("TTS error");
         const blob = await res.blob();
         if (buddyAbortCtrl?.signal.aborted) return;
         const url = URL.createObjectURL(blob);
         activeTtsAudio = new Audio(url);
-        activeTtsAudio.onended = () => {
-          URL.revokeObjectURL(url);
-          activeTtsAudio = null;
-          playNextBuddyTTS();
-        };
-        activeTtsAudio.onerror = () => {
-          URL.revokeObjectURL(url);
-          activeTtsAudio = null;
-          fallbackBrowserSpeak(chunkText, () => playNextBuddyTTS());
-        };
+        activeTtsAudio.onended = () => { URL.revokeObjectURL(url); activeTtsAudio = null; playNextBuddyTTS(); };
+        activeTtsAudio.onerror = () => { URL.revokeObjectURL(url); activeTtsAudio = null; fallbackBrowserSpeak(chunkText, () => playNextBuddyTTS()); };
         await activeTtsAudio.play();
       } catch (err) {
-        if (err.name === "AbortError") {
-          buddyTtsPlaying = false;
-          return;
-        }
+        if (err.name === "AbortError") { buddyTtsPlaying = false; return; }
         fallbackBrowserSpeak(chunkText, () => playNextBuddyTTS());
       }
     }
 
-    function startVoiceBuddy() {
+    async function startVoiceBuddy() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return showToast("Voice recognition not supported in this browser.");
+      if (!SR) return showToast("Use Google Chrome for Voice Buddy.");
+      if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        return showToast("Mic needs HTTPS or localhost!");
+      }
       cancelVoiceBuddy(false);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(t => t.stop());
+      } catch (err) {
+        return showToast("Mic permission denied! Allow mic in browser settings.");
+      }
+
       buddyTranscript = "";
       buddyRecognition = new SR();
       buddyRecognition.lang = "te-IN";
-      buddyRecognition.continuous = true;
+      buddyRecognition.continuous = false;
       buddyRecognition.interimResults = true;
 
       buddyRecognition.onresult = (e) => {
         let full = "";
-        for (let i = 0; i < e.results.length; i++) {
-          full += e.results[i][0].transcript + " ";
-        }
+        for (let i = 0; i < e.results.length; i++) full += e.results[i][0].transcript + " ";
         buddyTranscript = full.trim();
-        if (buddyTranscript) {
-          setBuddyUI("listening", buddyTranscript.slice(0, 26) + (buddyTranscript.length > 26 ? "..." : ""));
-        }
+        if (buddyTranscript) setBuddyUI("listening", buddyTranscript.slice(0, 26) + (buddyTranscript.length > 26 ? "..." : ""));
       };
-
       buddyRecognition.onerror = (e) => {
-        if (e.error !== "aborted") showToast("Mic error — try again!");
+        if (e.error === "aborted" || e.error === "no-speech") return;
+        showToast("Mic error: " + e.error);
         cancelVoiceBuddy(false);
+      };
+      buddyRecognition.onend = () => {
+        if (buddyRecognition && document.getElementById("voiceBuddySendBtn").style.display === "inline-flex") {
+          try { buddyRecognition.start(); } catch (e) {}
+        }
       };
 
       buddyRecognition.start();
@@ -1303,57 +792,34 @@
 
     function sendVoiceBuddy() {
       if (buddyRecognition) {
-        buddyRecognition.onresult = null;
-        buddyRecognition.onerror = null;
-        buddyRecognition.onend = null;
+        buddyRecognition.onresult = null; buddyRecognition.onerror = null; buddyRecognition.onend = null;
         try { buddyRecognition.stop(); } catch (e) {}
         buddyRecognition = null;
       }
-      const spoken = buddyTranscript.trim();
-      buddyTranscript = "";
-      if (!spoken) {
-        setBuddyUI("idle");
-        return showToast("Em matladaledhu — malli try cheyyi!");
-      }
+      const spoken = buddyTranscript.trim(); buddyTranscript = "";
+      if (!spoken) { setBuddyUI("idle"); return showToast("Em matladaledhu — malli try cheyyi!"); }
       isVoiceBuddyTurn = true;
       sendMessage(spoken, "solve", true);
     }
 
     function cancelVoiceBuddy(showMsg = true) {
       if (buddyRecognition) {
-        buddyRecognition.onresult = null;
-        buddyRecognition.onerror = null;
-        buddyRecognition.onend = null;
+        buddyRecognition.onresult = null; buddyRecognition.onerror = null; buddyRecognition.onend = null;
         try { buddyRecognition.abort(); } catch (e) {}
         buddyRecognition = null;
       }
-      if (buddyAbortCtrl) {
-        buddyAbortCtrl.abort();
-        buddyAbortCtrl = null;
-      }
-      if (activeTtsAudio) {
-        activeTtsAudio.pause();
-        activeTtsAudio = null;
-      }
-      if ("speechSynthesis" in window) {
-        try { window.speechSynthesis.cancel(); } catch (e) {}
-      }
-      buddyTtsQueue = [];
-      buddyTtsPlaying = false;
-      buddyStreamDone = true;
-      buddyTranscript = "";
-      isVoiceBuddyTurn = false;
+      if (buddyAbortCtrl) { buddyAbortCtrl.abort(); buddyAbortCtrl = null; }
+      if (activeTtsAudio) { activeTtsAudio.pause(); activeTtsAudio = null; }
+      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      buddyTtsQueue = []; buddyTtsPlaying = false; buddyStreamDone = true; buddyTranscript = ""; isVoiceBuddyTurn = false;
       setBuddyUI("idle");
       if (showMsg) showToast("Cancelled");
     }
 
-    // --- LiveBoard ---
     let lbSteps = [], lbIndex = 0, lbPlaying = false, lbSpeed = 1, lastAiSolutionText = "";
     function openLiveBoardModal(rawText = null) {
-      toggleDrawer(false);
-      const text = (rawText || lastAiSolutionText || "").trim();
-      document.getElementById("liveBoardModal").classList.add("open");
-      if (!text) return;
+      toggleDrawer(false); const text = (rawText || lastAiSolutionText || "").trim();
+      document.getElementById("liveBoardModal").classList.add("open"); if (!text) return;
       lbSteps = text.replace(/[#*`>]/g, "").split(/\n+/).map(s => s.trim()).filter(s => s.length > 2);
       document.getElementById("lbBoardBody").innerHTML = lbSteps.map((s, i) => `<div class="lb-step" id="lbStep_${i}">${escapeHtml(s)}</div>`).join("");
       lbIndex = 0; lbPlaying = false; startLiveBoardPlayback();
@@ -1372,57 +838,21 @@
       lbIndex++; setTimeout(playNextLiveBoardStep, 1600 / lbSpeed);
     }
 
-    function getPdfScopeId() {
-      let id = localStorage.getItem("mathgpt_device_scope");
-      if (!id) { id = "dev_" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("mathgpt_device_scope", id); }
-      return id;
-    }
-    function authHeaders(extra = {}) {
-      const h = { ...extra, "X-PDF-Scope": getPdfScopeId() };
-      if (currentAccessToken) h["Authorization"] = "Bearer " + currentAccessToken;
-      return h;
-    }
+    function getPdfScopeId() { let id = localStorage.getItem("mathgpt_device_scope"); if (!id) { id = "dev_" + Math.random().toString(36).slice(2); localStorage.setItem("mathgpt_device_scope", id); } return id; }
+    function authHeaders(extra = {}) { const h = { ...extra, "X-PDF-Scope": getPdfScopeId() }; if (currentAccessToken) h["Authorization"] = "Bearer " + currentAccessToken; return h; }
     function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-    function showToast(msg) {
-      const t = document.getElementById("mxToast");
-      if (!t) return;
-      t.textContent = msg; t.style.display = "block";
-      clearTimeout(showToast._timer); showToast._timer = setTimeout(() => { t.style.display = "none"; }, 2800);
-    }
+    function showToast(msg) { const t = document.getElementById("mxToast"); if (!t) return; t.textContent = msg; t.style.display = "block"; clearTimeout(showToast._timer); showToast._timer = setTimeout(() => { t.style.display = "none"; }, 2800); }
 
     function renderCompareGrid() {
-      const grid = document.getElementById("mxShotsGrid");
-      if (!grid) return;
-      grid.innerHTML = COMPARE_TOOLS.map((item, idx) => `
-        <div class="mx-card">
-          <div class="mx-card-bar ${item.key}"><span>${item.label}</span><span class="mx-zoom-hint">🔍 Zoom</span></div>
-          <div class="mx-shot-wrap" onclick="openCompareZoom(${idx})">
-            <img id="mxCardImg_${idx}" src="${item.src}" alt="${item.label}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-            <div class="mx-shot-missing"><code>${item.src}</code><button type="button" class="mx-btn" onclick="event.stopPropagation(); triggerLocalCompareFile(${idx})">Pick local image</button></div>
-          </div>
-          <div class="mx-card-foot">${item.note}</div>
-        </div>`).join("");
+      const grid = document.getElementById("mxShotsGrid"); if (!grid) return;
+      grid.innerHTML = COMPARE_TOOLS.map((item, idx) => `<div class="mx-card"><div class="mx-card-bar ${item.key}"><span>${item.label}</span><span class="mx-zoom-hint">🔍 Zoom</span></div><div class="mx-shot-wrap" onclick="openCompareZoom(${idx})"><img src="${item.src}" alt="${item.label}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div class="mx-shot-missing"><code>${item.src}</code><button class="mx-btn" onclick="event.stopPropagation(); triggerLocalCompareFile(${idx})">Pick image</button></div></div><div class="mx-card-foot">${item.note}</div></div>`).join("");
     }
     function triggerLocalCompareFile(idx) { compareLocalPickIdx = idx; const inp = document.getElementById("mxLocalFileInput"); inp.value = ""; inp.click(); }
-    function handleLocalCompareFile(inp) {
-      const f = inp.files[0]; if (!f) return;
-      const r = new FileReader(); r.onload = () => { COMPARE_TOOLS[compareLocalPickIdx].src = r.result; renderCompareGrid(); }; r.readAsDataURL(f);
-    }
+    function handleLocalCompareFile(inp) { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { COMPARE_TOOLS[compareLocalPickIdx].src = r.result; renderCompareGrid(); }; r.readAsDataURL(f); }
     function openCompareModal() { toggleDrawer(false); document.getElementById("compareModal").classList.add("open"); }
     function closeCompareModal() { document.getElementById("compareModal").classList.remove("open"); }
-    function switchCompareTab(tabName, btn) {
-      document.querySelectorAll(".mx-tab-btn").forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(".mx-pane").forEach(p => p.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      document.getElementById("mx-pane-" + tabName)?.classList.add("active");
-    }
-    function openCompareZoom(idx) {
-      compareCurrentIdx = (idx + COMPARE_TOOLS.length) % COMPARE_TOOLS.length;
-      const item = COMPARE_TOOLS[compareCurrentIdx];
-      document.getElementById("mxZoomTitle").textContent = item.label;
-      document.getElementById("mxZoomImg").src = item.src;
-      setCompareZoom(100); document.getElementById("compareZoomBox").classList.add("open");
-    }
+    function switchCompareTab(tabName, btn) { document.querySelectorAll(".mx-tab-btn").forEach(b => b.classList.remove("active")); document.querySelectorAll(".mx-pane").forEach(p => p.classList.remove("active")); if (btn) btn.classList.add("active"); document.getElementById("mx-pane-" + tabName)?.classList.add("active"); }
+    function openCompareZoom(idx) { compareCurrentIdx = (idx + COMPARE_TOOLS.length) % COMPARE_TOOLS.length; const item = COMPARE_TOOLS[compareCurrentIdx]; document.getElementById("mxZoomTitle").textContent = item.label; document.getElementById("mxZoomImg").src = item.src; setCompareZoom(100); document.getElementById("compareZoomBox").classList.add("open"); }
     function closeCompareZoom() { document.getElementById("compareZoomBox").classList.remove("open"); }
     function stepCompareZoomImg(d) { openCompareZoom(compareCurrentIdx + d); }
     function setCompareZoom(p) { compareCurrentZoom = Math.max(50, Math.min(350, p)); document.getElementById("mxZoomImg").style.width = compareCurrentZoom + "%"; document.getElementById("mxZoomLabel").textContent = compareCurrentZoom + "%"; }
@@ -1433,67 +863,32 @@
     function getNotes() { try { return JSON.parse(localStorage.getItem("mathgpt_notes") || "[]"); } catch (e) { return []; } }
     function setNotes(arr) { localStorage.setItem("mathgpt_notes", JSON.stringify(arr)); document.getElementById("notesCountBadge").textContent = arr.length; }
     function renderNotesList() {
-      const notes = getNotes(), box = document.getElementById("savedNotesList");
-      document.getElementById("notesCountBadge").textContent = notes.length;
+      const notes = getNotes(), box = document.getElementById("savedNotesList"); document.getElementById("notesCountBadge").textContent = notes.length;
       box.innerHTML = notes.length ? "" : `<div style="font-size:12px;color:#7c8594;text-align:center;padding:8px;">No saved notes yet.</div>`;
-      notes.forEach((n, idx) => {
-        const card = document.createElement("div"); card.className = "note-card";
-        card.innerHTML = `<div class="note-card-head"><span>${escapeHtml(n.title)}</span><div><button onclick="copyNote(${idx})" style="background:none;border:none;color:#b4bcc8;cursor:pointer;font-size:11px;">Copy</button> <button onclick="deleteNote(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:11px;">✕</button></div></div><div class="note-card-body">${escapeHtml(n.body)}</div>`;
-        box.appendChild(card);
-      });
+      notes.forEach((n, idx) => { const c = document.createElement("div"); c.className = "note-card"; c.innerHTML = `<div class="note-card-head"><span>${escapeHtml(n.title)}</span><div><button onclick="copyNote(${idx})" style="background:none;border:none;color:#b4bcc8;cursor:pointer;font-size:11px;">Copy</button> <button onclick="deleteNote(${idx})" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:11px;">✕</button></div></div><div class="note-card-body">${escapeHtml(n.body)}</div>`; box.appendChild(c); });
     }
     function openNotesModal(t = "", b = "") { toggleDrawer(false); if (t) document.getElementById("noteTitle").value = t; if (b) document.getElementById("noteBody").value = b; renderNotesList(); document.getElementById("notesModal").style.display = "flex"; }
     function closeNotesModal() { document.getElementById("notesModal").style.display = "none"; }
-    function saveNote() {
-      const title = document.getElementById("noteTitle").value.trim() || "Math Note", body = document.getElementById("noteBody").value.trim();
-      if (!body) return; const notes = getNotes(); notes.unshift({ title, body, time: new Date().toLocaleDateString() }); setNotes(notes);
-      document.getElementById("noteTitle").value = ""; document.getElementById("noteBody").value = ""; renderNotesList();
-    }
+    function saveNote() { const title = document.getElementById("noteTitle").value.trim() || "Math Note", body = document.getElementById("noteBody").value.trim(); if (!body) return; const notes = getNotes(); notes.unshift({ title, body, time: new Date().toLocaleDateString() }); setNotes(notes); document.getElementById("noteTitle").value = ""; document.getElementById("noteBody").value = ""; renderNotesList(); }
     function copyNote(idx) { const n = getNotes()[idx]; if (n) navigator.clipboard.writeText(`${n.title}\n${n.body}`); }
     function deleteNote(idx) { const notes = getNotes(); notes.splice(idx, 1); setNotes(notes); renderNotesList(); }
-    function downloadAllNotes() {
-      const notes = getNotes(); if (!notes.length) return;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([notes.map(n => `=== ${n.title} ===\n${n.body}`).join("\n\n")], { type: "text/plain" }));
-      a.download = "MathX_Notes.txt"; a.click();
-    }
+    function downloadAllNotes() { const notes = getNotes(); if (!notes.length) return; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([notes.map(n => `=== ${n.title} ===\n${n.body}`).join("\n\n")], { type: "text/plain" })); a.download = "MathX_Notes.txt"; a.click(); }
     renderNotesList();
 
     let audioCtx = null, noiseNode = null;
-    function startNoiseShield() {
-      if (noiseNode) return;
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      const buf = audioCtx.createBuffer(1, 2 * audioCtx.sampleRate, audioCtx.sampleRate), out = buf.getChannelData(0);
-      let lastOut = 0; for (let i = 0; i < out.length; i++) { out[i] = (lastOut + 0.02 * (Math.random() * 2 - 1)) / 1.02; lastOut = out[i]; out[i] *= 0.2; }
-      noiseNode = audioCtx.createBufferSource(); noiseNode.buffer = buf; noiseNode.loop = true; noiseNode.connect(audioCtx.destination); noiseNode.start(0);
-      document.getElementById("noiseShieldText").textContent = "🔊 Noise Shield ON";
-    }
+    function startNoiseShield() { if (noiseNode) return; audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); const buf = audioCtx.createBuffer(1, 2 * audioCtx.sampleRate, audioCtx.sampleRate), out = buf.getChannelData(0); let lastOut = 0; for (let i = 0; i < out.length; i++) { out[i] = (lastOut + 0.02 * (Math.random() * 2 - 1)) / 1.02; lastOut = out[i]; out[i] *= 0.2; } noiseNode = audioCtx.createBufferSource(); noiseNode.buffer = buf; noiseNode.loop = true; noiseNode.connect(audioCtx.destination); noiseNode.start(0); document.getElementById("noiseShieldText").textContent = "🔊 Noise Shield ON"; }
     function stopNoiseShield() { if (noiseNode) { try { noiseNode.stop(); } catch (e) {} noiseNode = null; } document.getElementById("noiseShieldText").textContent = "🔇 Tap for Noise Shield"; }
     function toggleFocusAudio() { noiseNode ? stopNoiseShield() : startNoiseShield(); }
 
     let distractionFree = localStorage.getItem("mathgpt_calm") === "1";
-    function toggleDistractionFree() {
-      distractionFree = !distractionFree; localStorage.setItem("mathgpt_calm", distractionFree ? "1" : "0");
-      document.body.classList.toggle("distraction-free", distractionFree);
-      document.getElementById("calmBtn").textContent = distractionFree ? "ON" : "OFF";
-      distractionFree ? startNoiseShield() : stopNoiseShield();
-    }
-
+    function toggleDistractionFree() { distractionFree = !distractionFree; localStorage.setItem("mathgpt_calm", distractionFree ? "1" : "0"); document.body.classList.toggle("distraction-free", distractionFree); document.getElementById("calmBtn").textContent = distractionFree ? "ON" : "OFF"; distractionFree ? startNoiseShield() : stopNoiseShield(); }
     function toggleDrawer(open) { document.getElementById("gemDrawer").classList.toggle("open", open); document.getElementById("drawerBackdrop").classList.toggle("open", open); }
     function openSettingsModal() { toggleDrawer(false); document.getElementById("settingsModal").style.display = "flex"; }
     function openStudyToolsModal() { openSettingsModal(); }
     function closeSettingsModal() { document.getElementById("settingsModal").style.display = "none"; }
 
-    function updateSendIcon() {
-      const hasText = document.getElementById("msgInput").value.trim().length > 0 || Boolean(pendingImage);
-      document.getElementById("liveWaveIcon").style.display = hasText ? "none" : "block";
-      document.getElementById("sendArrowIcon").style.display = hasText ? "block" : "none";
-    }
-    function switchDockTab(tab) {
-      document.getElementById("tabChat").classList.toggle("active", tab === "chat");
-      document.getElementById("tabTask").classList.toggle("active", tab === "task");
-      currentMode = tab === "task" ? "studyplan" : "solve";
-    }
+    function updateSendIcon() { const hasText = document.getElementById("msgInput").value.trim().length > 0 || Boolean(pendingImage); document.getElementById("liveWaveIcon").style.display = hasText ? "none" : "block"; document.getElementById("sendArrowIcon").style.display = hasText ? "block" : "none"; }
+    function switchDockTab(tab) { document.getElementById("tabChat").classList.toggle("active", tab === "chat"); document.getElementById("tabTask").classList.toggle("active", tab === "task"); currentMode = tab === "task" ? "studyplan" : "solve"; }
 
     let streak = Number(localStorage.getItem("mathgpt_streak") || 0);
     document.getElementById("streakBadge").textContent = streak + " solved";
@@ -1514,66 +909,30 @@
     }
     async function handleAuth() {
       const email = document.getElementById("authEmail").value.trim(), password = document.getElementById("authPass").value.trim();
-      const msg = document.getElementById("authMsg");
       let res = await sb.auth.signInWithPassword({ email, password });
       if (res.error) res = await sb.auth.signUp({ email, password });
-      if (res.error) msg.textContent = res.error.message;
+      if (res.error) document.getElementById("authMsg").textContent = res.error.message;
       else { closeAuthModal(); await syncAuthState(); }
     }
 
     function selectMode(m, el) { currentMode = m; document.querySelectorAll("#modeList .gd-nav-item").forEach(b => b.classList.remove("active")); el.classList.add("active"); toggleDrawer(false); }
-    function setLevel(lvl, label) {
-      currentLevel = lvl; localStorage.setItem("mathx_level", lvl);
-      document.querySelectorAll("#levelList .seg-btn, #levelSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.level === lvl));
-      showToast("Level set to " + (label || lvl));
-    }
+    function setLevel(lvl, label) { currentLevel = lvl; localStorage.setItem("mathx_level", lvl); document.querySelectorAll("#levelList .seg-btn, #levelSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.level === lvl)); showToast("Level set to " + (label || lvl)); }
     function toggleModel() { currentModel = currentModel === "flash" ? "flash-lite" : "flash"; document.getElementById("modelLabel").textContent = currentModel === "flash" ? "MathX Flash" : "MathX Lite"; }
     function toggleTelugu() { teluguMode = !teluguMode; const b = document.getElementById("teluguBtn"); b.classList.toggle("active", teluguMode); b.textContent = teluguMode ? "ON" : "OFF"; }
-    function handleImage(inp) {
-      const f = inp.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = () => { pendingImage = r.result; const p = document.getElementById("imgPreview"); p.style.display = "inline-flex"; p.innerHTML = `📷 ${escapeHtml(f.name)} <span style="cursor:pointer;" onclick="clearImage()">✕</span>`; updateSendIcon(); };
-      r.readAsDataURL(f);
-    }
+    function handleImage(inp) { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { pendingImage = r.result; const p = document.getElementById("imgPreview"); p.style.display = "inline-flex"; p.innerHTML = `📷 ${escapeHtml(f.name)} <span style="cursor:pointer;" onclick="clearImage()">✕</span>`; updateSendIcon(); }; r.readAsDataURL(f); }
     function clearImage() { pendingImage = null; document.getElementById("imgInput").value = ""; document.getElementById("imgPreview").style.display = "none"; updateSendIcon(); }
-    function startVoice() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
-      const rec = new SR(); rec.lang = "en-IN";
-      rec.onresult = e => { document.getElementById("msgInput").value = e.results[0][0].transcript; updateSendIcon(); };
-      rec.start();
-    }
+    function startVoice() { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return; const rec = new SR(); rec.lang = "en-IN"; rec.onresult = e => { document.getElementById("msgInput").value = e.results[0][0].transcript; updateSendIcon(); }; rec.start(); }
 
-    async function checkPdfStatus() {
-      try {
-        const d = await (await fetch("/pdf_status", { headers: authHeaders() })).json();
-        document.getElementById("pdfStatus").textContent = d.loaded ? `📄 ${d.filename}` : "No Syllabus PDF";
-      } catch (e) {}
-    }
-    async function uploadPdf(inp) {
-      if (!inp.files?.length) return;
-      const fd = new FormData(); for (const f of inp.files) fd.append("file", f);
-      document.getElementById("pdfStatus").textContent = "Reading PDF...";
-      const d = await (await fetch("/upload_pdf", { method: "POST", headers: authHeaders(), body: fd })).json();
-      pdfBatchNumber = 1; showToast(d.message || "PDF Ready!"); inp.value = ""; checkPdfStatus();
-    }
+    async function checkPdfStatus() { try { const d = await (await fetch("/pdf_status", { headers: authHeaders() })).json(); document.getElementById("pdfStatus").textContent = d.loaded ? `📄 ${d.filename}` : "No Syllabus PDF"; } catch (e) {} }
+    async function uploadPdf(inp) { if (!inp.files?.length) return; const fd = new FormData(); for (const f of inp.files) fd.append("file", f); document.getElementById("pdfStatus").textContent = "Reading PDF..."; const d = await (await fetch("/upload_pdf", { method: "POST", headers: authHeaders(), body: fd })).json(); pdfBatchNumber = 1; showToast(d.message || "PDF Ready!"); inp.value = ""; checkPdfStatus(); }
     async function clearPdf() { await fetch("/clear_pdf", { method: "POST", headers: authHeaders() }); checkPdfStatus(); }
 
-    function newChat() {
-      currentSessionId = "sess_" + Date.now(); pdfBatchNumber = 1;
-      document.getElementById("chatStream").innerHTML = "";
-      document.getElementById("chatStream").style.display = "none";
-      document.getElementById("homeHero").style.display = "flex";
-      toggleDrawer(false);
-    }
+    function newChat() { currentSessionId = "sess_" + Date.now(); pdfBatchNumber = 1; document.getElementById("chatStream").innerHTML = ""; document.getElementById("chatStream").style.display = "none"; document.getElementById("homeHero").style.display = "flex"; toggleDrawer(false); }
     async function loadSessions(q = "") {
       if (!currentAccessToken) return;
       const data = await (await fetch(q ? "/sessions/search?q=" + encodeURIComponent(q) : "/sessions", { headers: authHeaders() })).json();
       const box = document.getElementById("sessionsList"); box.innerHTML = "";
-      (data.sessions || []).forEach(s => {
-        const div = document.createElement("div"); div.className = "gd-chat-row" + (s.id === currentSessionId ? " active" : "");
-        div.innerHTML = `<span class="gd-chat-title">${escapeHtml(s.title)}</span>`;
-        div.onclick = () => openSession(s.id); box.appendChild(div);
-      });
+      (data.sessions || []).forEach(s => { const div = document.createElement("div"); div.className = "gd-chat-row" + (s.id === currentSessionId ? " active" : ""); div.innerHTML = `<span class="gd-chat-title">${escapeHtml(s.title)}</span>`; div.onclick = () => openSession(s.id); box.appendChild(div); });
     }
     async function openSession(id) {
       currentSessionId = id; toggleDrawer(false);
@@ -1584,22 +943,12 @@
     }
 
     function attachLineExplainer(mdOut, bodyEl) {
-      const bar = document.createElement("div");
-      bar.className = "line-ask-bar";
+      const bar = document.createElement("div"); bar.className = "line-ask-bar";
       bar.innerHTML = `<span class="line-ask-text">Selected line</span><div style="display:flex;gap:6px;"><button type="button" class="f-chip primary-chip line-explain-btn">🎯 Explain ONLY this line</button><button type="button" class="f-chip line-close-btn">✕</button></div>`;
-      bodyEl.appendChild(bar);
-      let chosenLine = "";
-      bar.querySelector(".line-explain-btn").onclick = () => {
-        if (!chosenLine) return; bar.classList.remove("show");
-        sendMessage(`Explain ONLY this specific line clearly in simple steps:\n"${chosenLine}"`, "solve");
-      };
+      bodyEl.appendChild(bar); let chosenLine = "";
+      bar.querySelector(".line-explain-btn").onclick = () => { if (!chosenLine) return; bar.classList.remove("show"); sendMessage(`Explain ONLY this specific line clearly in simple steps:\n"${chosenLine}"`, "solve"); };
       bar.querySelector(".line-close-btn").onclick = () => bar.classList.remove("show");
-      mdOut.querySelectorAll("p, li").forEach(el => {
-        el.addEventListener("click", (e) => {
-          e.stopPropagation(); const txt = el.innerText.trim(); if (txt.length < 3) return;
-          chosenLine = txt; bar.querySelector(".line-ask-text").textContent = `"${txt.slice(0, 52)}"`; bar.classList.add("show");
-        });
-      });
+      mdOut.querySelectorAll("p, li").forEach(el => { el.addEventListener("click", (e) => { e.stopPropagation(); const txt = el.innerText.trim(); if (txt.length < 3) return; chosenLine = txt; bar.querySelector(".line-ask-text").textContent = `"${txt.slice(0, 52)}"`; bar.classList.add("show"); }); });
     }
 
     function enhanceMarkdown(container) {
@@ -1609,12 +958,10 @@
         if (codeEl && codeEl.classList.contains("language-graph")) {
           try {
             const cfg = JSON.parse(codeEl.textContent.trim()), div = document.createElement("div"); div.className = "graph-box"; pre.replaceWith(div);
-            const xmin = Number(cfg.xmin ?? -10), xmax = Number(cfg.xmax ?? 10), xs = [], ys = [];
-            const fn = new Function("x", "return " + cfg.expr + ";");
+            const xmin = Number(cfg.xmin ?? -10), xmax = Number(cfg.xmax ?? 10), xs = [], ys = [], fn = new Function("x", "return " + cfg.expr + ";");
             for (let i = 0; i <= 200; i++) { const x = xmin + (xmax - xmin) * (i / 200); xs.push(x); ys.push(Number.isFinite(fn(x)) ? fn(x) : null); }
             Plotly.newPlot(div, [{ x: xs, y: ys, type: "scatter", mode: "lines", line: { color: "#60a5fa", width: 3 } }], { title: { text: cfg.title || "Graph", font: { size: 13 } }, margin: { t: 34, r: 14, b: 32, l: 38 } }, { responsive: true, displayModeBar: false, scrollZoom: false });
-          } catch (err) {}
-          return;
+          } catch (err) {} return;
         }
         if (!pre.parentElement.classList.contains("code-box-wrap")) {
           const wrap = document.createElement("div"); wrap.className = "code-box-wrap"; pre.parentNode.insertBefore(wrap, pre); wrap.appendChild(pre);
@@ -1630,12 +977,7 @@
       const nextBatchBtn = document.createElement("button"); nextBatchBtn.className = "f-chip primary-chip"; nextBatchBtn.textContent = "⏭ Next 10 Remaining Questions";
       nextBatchBtn.onclick = () => { pdfBatchNumber++; sendMessage(`Now solve the NEXT remaining questions (${(pdfBatchNumber - 1) * 10 + 1} to ${pdfBatchNumber * 10}) from the uploaded PDF/list.`, "solve"); };
       row.appendChild(nextBatchBtn);
-      [
-        ["✨ Explain simpler", "Explain the previous solution even simpler step-by-step", "solve"],
-        ["⚡ 30s Shortcut", "Give a fast 30-second exam shortcut for the previous problem", "shortcut"],
-        ["📝 Part B only", "Give only Part B pure exam steps for the previous problem", "solve"],
-        ["🎯 Similar question", "Give 1 similar exam problem with full solution", "solve"]
-      ].forEach(([label, prompt, mode]) => { const b = document.createElement("button"); b.className = "f-chip"; b.textContent = label; b.onclick = () => sendMessage(prompt, mode); row.appendChild(b); });
+      [["✨ Explain simpler", "Explain the previous solution even simpler step-by-step", "solve"], ["⚡ 30s Shortcut", "Give a fast 30-second exam shortcut for the previous problem", "shortcut"], ["📝 Part B only", "Give only Part B pure exam steps for the previous problem", "solve"], ["🎯 Similar question", "Give 1 similar exam problem with full solution", "solve"]].forEach(([label, prompt, mode]) => { const b = document.createElement("button"); b.className = "f-chip"; b.textContent = label; b.onclick = () => sendMessage(prompt, mode); row.appendChild(b); });
       const lbBtn = document.createElement("button"); lbBtn.className = "f-chip"; lbBtn.textContent = "▶ LiveBoard"; lbBtn.onclick = () => openLiveBoardModal(rawText); row.appendChild(lbBtn);
       const saveBtn = document.createElement("button"); saveBtn.className = "f-chip"; saveBtn.textContent = "📌 Save Note"; saveBtn.onclick = () => openNotesModal("Solved Note", rawText.slice(0, 600)); row.appendChild(saveBtn);
       bodyEl.appendChild(row);
@@ -1643,35 +985,13 @@
 
     function switchToChatView() { document.getElementById("homeHero").style.display = "none"; document.getElementById("chatStream").style.display = "flex"; }
     function scrollBottom() { const ws = document.getElementById("workspace"); ws.scrollTop = ws.scrollHeight; }
-
-    function appendUserMsg(text, imgSrc) {
-      switchToChatView();
-      const div = document.createElement("div"); div.className = "user-bubble";
-      if (imgSrc) { const img = document.createElement("img"); img.src = imgSrc; div.appendChild(img); }
-      const span = document.createElement("span"); span.textContent = text; div.appendChild(span);
-      document.getElementById("chatStream").appendChild(div); scrollBottom();
-    }
-
-    function appendAiMsg(mdText, badge = "", floating = false) {
-      switchToChatView();
-      const row = document.createElement("div"); row.className = "ai-turn";
-      row.innerHTML = `<div class="ai-emblem-mini ${floating ? "float-active" : ""}">${MINI_ORB}</div><div class="ai-body"><div class="ai-badge">${escapeHtml(badge)}</div><div class="md-out"></div></div>`;
-      const mdOut = row.querySelector(".md-out");
-      mdOut.innerHTML = marked.parse(mdText);
-      if (!floating) { enhanceMarkdown(mdOut); attachLineExplainer(mdOut, row.querySelector(".ai-body")); }
-      document.getElementById("chatStream").appendChild(row); scrollBottom();
-      return row;
-    }
+    function appendUserMsg(text, imgSrc) { switchToChatView(); const div = document.createElement("div"); div.className = "user-bubble"; if (imgSrc) { const img = document.createElement("img"); img.src = imgSrc; div.appendChild(img); } const span = document.createElement("span"); span.textContent = text; div.appendChild(span); document.getElementById("chatStream").appendChild(div); scrollBottom(); }
+    function appendAiMsg(mdText, badge = "", floating = false) { switchToChatView(); const row = document.createElement("div"); row.className = "ai-turn"; row.innerHTML = `<div class="ai-emblem-mini ${floating ? "float-active" : ""}">${MINI_ORB}</div><div class="ai-body"><div class="ai-badge">${escapeHtml(badge)}</div><div class="md-out"></div></div>`; const mdOut = row.querySelector(".md-out"); mdOut.innerHTML = marked.parse(mdText); if (!floating) { enhanceMarkdown(mdOut); attachLineExplainer(mdOut, row.querySelector(".ai-body")); } document.getElementById("chatStream").appendChild(row); scrollBottom(); return row; }
 
     async function fetchChatWithRetry(bodyObj, retries = 2, signal = null) {
       for (let attempt = 0; attempt <= retries; attempt++) {
         try {
-          const res = await fetch("/chat_stream", {
-            method: "POST",
-            headers: authHeaders({ "Content-Type": "application/json" }),
-            signal,
-            body: JSON.stringify(bodyObj)
-          });
+          const res = await fetch("/chat_stream", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), signal, body: JSON.stringify(bodyObj) });
           if (!res.ok && res.status >= 500 && attempt < retries) { await new Promise(r => setTimeout(r, 900 * (attempt + 1))); continue; }
           return res;
         } catch (err) {
@@ -1698,48 +1018,27 @@
       if (teluguMode && text && !text.toLowerCase().includes("telugu")) payloadMessage += " (telugu lo cheppu)";
 
       isSending = true; sendBtn.disabled = true; sendBtn.style.opacity = "0.55";
-      const imgToSend = pendingImage;
-      if (overrideText === null) inp.value = "";
-      clearImage();
+      const imgToSend = pendingImage; if (overrideText === null) inp.value = ""; clearImage();
 
-      let aiRow = null, orbEl = null, badgeEl = null, mdOut = null, bodyEl = null;
-      let voiceSentenceBuf = "";
-      let voiceQueuedAny = false;
-
+      let aiRow = null, orbEl = null, badgeEl = null, mdOut = null, bodyEl = null, voiceSentenceBuf = "", voiceQueuedAny = false;
       if (isVoiceOnly) {
-        buddyAbortCtrl = new AbortController();
-        buddyTtsQueue = [];
-        buddyTtsPlaying = false;
-        buddyStreamDone = false;
-        setBuddyUI("thinking");
+        buddyAbortCtrl = new AbortController(); buddyTtsQueue = []; buddyTtsPlaying = false; buddyStreamDone = false; setBuddyUI("thinking");
       } else {
-        appendUserMsg(displayPrompt, imgToSend);
-        aiRow = appendAiMsg("Solving smoothly...", "", true);
-        orbEl = aiRow.querySelector(".ai-emblem-mini"); badgeEl = aiRow.querySelector(".ai-badge");
-        mdOut = aiRow.querySelector(".md-out"); bodyEl = aiRow.querySelector(".ai-body");
+        appendUserMsg(displayPrompt, imgToSend); aiRow = appendAiMsg("Solving smoothly...", "", true);
+        orbEl = aiRow.querySelector(".ai-emblem-mini"); badgeEl = aiRow.querySelector(".ai-badge"); mdOut = aiRow.querySelector(".md-out"); bodyEl = aiRow.querySelector(".ai-body");
       }
 
       try {
-        const res = await fetchChatWithRetry({
-          message: payloadMessage,
-          image: imgToSend,
-          mode: mode,
-          model: isVoiceOnly ? "flash-lite" : currentModel,
-          level: currentLevel,
-          session_id: currentSessionId
-        }, isVoiceOnly ? 1 : 2, isVoiceOnly ? buddyAbortCtrl.signal : null);
-
+        const res = await fetchChatWithRetry({ message: payloadMessage, image: imgToSend, mode, model: isVoiceOnly ? "flash-lite" : currentModel, level: currentLevel, session_id: currentSessionId }, isVoiceOnly ? 1 : 2, isVoiceOnly ? buddyAbortCtrl.signal : null);
         const reader = res.body.getReader(), decoder = new TextDecoder();
         let sseBuffer = "", acc = "";
         while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+          const { done, value } = await reader.read(); if (done) break;
           sseBuffer += decoder.decode(value, { stream: true });
           const lines = sseBuffer.split("\n"); sseBuffer = lines.pop();
           for (const line of lines) {
             if (!line.startsWith("data: ")) continue;
-            let payload;
-            try { payload = JSON.parse(line.slice(6)); } catch (e) { continue; }
+            let payload; try { payload = JSON.parse(line.slice(6)); } catch (e) { continue; }
             if (!isVoiceOnly && payload.used_model) badgeEl.textContent = payload.used_model;
             if (payload.chunk) {
               acc += payload.chunk;
@@ -1747,29 +1046,16 @@
                 voiceSentenceBuf += payload.chunk;
                 const parts = voiceSentenceBuf.split(/(?<=[.!?।\n])\s+/);
                 if (parts.length > 1) {
-                  for (let i = 0; i < parts.length - 1; i++) {
-                    if (parts[i].trim()) {
-                      voiceQueuedAny = true;
-                      enqueueBuddyTTS(parts[i].trim());
-                    }
-                  }
+                  for (let i = 0; i < parts.length - 1; i++) { if (parts[i].trim()) { voiceQueuedAny = true; enqueueBuddyTTS(parts[i].trim()); } }
                   voiceSentenceBuf = parts[parts.length - 1];
                 }
-              } else {
-                mdOut.innerHTML = marked.parse(acc); scrollBottom();
-              }
+              } else { mdOut.innerHTML = marked.parse(acc); scrollBottom(); }
             } else if (payload.final) {
               if (isVoiceOnly) {
                 buddyStreamDone = true;
-                if (voiceSentenceBuf.trim()) {
-                  voiceQueuedAny = true;
-                  enqueueBuddyTTS(voiceSentenceBuf.trim());
-                  voiceSentenceBuf = "";
-                } else if (!voiceQueuedAny) {
-                  enqueueBuddyTTS(payload.final);
-                } else if (!buddyTtsPlaying && !buddyTtsQueue.length) {
-                  setBuddyUI("idle");
-                }
+                if (voiceSentenceBuf.trim()) { voiceQueuedAny = true; enqueueBuddyTTS(voiceSentenceBuf.trim()); voiceSentenceBuf = ""; }
+                else if (!voiceQueuedAny) enqueueBuddyTTS(payload.final);
+                else if (!buddyTtsPlaying && !buddyTtsQueue.length) setBuddyUI("idle");
               } else {
                 lastAiSolutionText = payload.final; orbEl.classList.remove("float-active");
                 mdOut.innerHTML = marked.parse(payload.final); enhanceMarkdown(mdOut);
@@ -1783,27 +1069,15 @@
           }
         }
       } catch (e) {
-        if (e.name === "AbortError") {
-        } else if (isVoiceOnly) {
-          buddyStreamDone = true;
-          setBuddyUI("idle");
-          showToast("Server busy — please try again.");
-        } else {
-          orbEl.classList.remove("float-active");
-          mdOut.textContent = "Temporary connection delay. Please tap Send again.";
+        if (e.name !== "AbortError") {
+          if (isVoiceOnly) { buddyStreamDone = true; setBuddyUI("idle"); showToast("Server busy — please try again."); }
+          else { orbEl.classList.remove("float-active"); mdOut.textContent = "Temporary connection delay. Please tap Send again."; }
         }
-      } finally {
-        if (isVoiceOnly) buddyStreamDone = true;
-        isSending = false;
-        sendBtn.disabled = false;
-        sendBtn.style.opacity = "1";
-        updateSendIcon();
-      }
+      } finally { if (isVoiceOnly) buddyStreamDone = true; isSending = false; sendBtn.disabled = false; sendBtn.style.opacity = "1"; updateSendIcon(); }
     }
 
     document.querySelectorAll("#levelList .seg-btn, #levelSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.level === currentLevel));
-    syncAuthState();
-    checkPdfStatus();
+    syncAuthState(); checkPdfStatus();
   </script>
 </body>
 </html>
