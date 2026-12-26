@@ -197,7 +197,6 @@
     .m-btn-alt { flex: 1; padding: 10px; border-radius: 999px; border: 1px solid var(--border-subtle); background: transparent; color: var(--text-main); font-weight: 500; cursor: pointer; }
     .m-btn-alt:hover { background: var(--sb-hover); }
 
-    .help-tip-box { background: rgba(30, 34, 51, 0.78); border: 1px solid var(--border-subtle); border-left: 3px solid #38bdf8; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.55; color: var(--text-dim); margin-bottom: 12px; }
     .guide-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
     .guide-tab { flex: 1; min-width: 90px; padding: 8px 10px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-main); color: var(--text-dim); font-size: 12px; font-weight: 600; cursor: pointer; }
     .guide-tab.active { background: var(--sb-active-bg); color: var(--sb-active-text); border-color: var(--gem-blue); }
@@ -205,7 +204,6 @@
     .guide-item { background: rgba(30, 34, 51, 0.85); border: 1px solid var(--border-subtle); border-left: 3px solid #34d399; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; color: var(--text-dim); }
     .guide-item.err { border-left-color: #fbbf24; }
     .guide-item strong { color: var(--text-main); display: block; margin-bottom: 2px; font-size: 13px; }
-    .guide-item code { color: var(--gem-blue); background: rgba(12,14,20,0.7); padding: 1px 5px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
 
     .google-auth-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f2937; border: none; border-radius: 999px; padding: 11px 16px; font-size: 13.8px; font-weight: 600; cursor: pointer; }
     .auth-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--text-muted); font-size: 11.5px; }
@@ -280,7 +278,6 @@
     .mx-zoom-stage { flex: 1; overflow: auto; padding: 18px; text-align: center; }
     #mxZoomImg { display: inline-block; width: 100%; height: auto; border-radius: 10px; background: #fff; }
     #mxZoomFallback { display: none; margin: 60px auto; max-width: 420px; padding: 24px; border-radius: 16px; background: var(--sb-surface); color: var(--text-dim); }
-    .mx-zoom-note { padding: 8px 18px; background: var(--bg-main); border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-dim); text-align: center; }
 
     #mxToast { display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 10200; background: var(--rainbow); color: #020617; padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); }
   </style>
@@ -411,7 +408,6 @@
     </div>
   </footer>
 
-  <!-- Phases 2-6 Hub Modal -->
   <div class="modal-bg" id="phaseModal" onclick="if(event.target===this) closePhaseModal()">
     <div class="modal-box notes-wide">
       <h3>🚀 MathX Suite (Phases 2–6)</h3>
@@ -460,27 +456,24 @@
     </div>
   </div>
 
-  <!-- Guide Modal -->
   <div class="modal-bg" id="guideModal" onclick="if(event.target===this) closeGuideModal()">
     <div class="modal-box notes-wide">
       <h3>🛠️ MathX Features &amp; Error Fix Guide</h3>
-      <p>Learn every feature and quickly fix common issues.</p>
       <div class="guide-tabs">
         <button type="button" class="guide-tab active" id="gTabFeat" onclick="switchGuideTab('features')">✨ Features</button>
         <button type="button" class="guide-tab" id="gTabErr" onclick="switchGuideTab('errors')">⚠️ Fix Errors</button>
       </div>
       <div class="guide-scroll" id="guidePaneFeatures">
-        <div class="guide-item"><strong>🎙️ AI Personal Buddy MathX</strong>Tap to speak, tap ✅ Send for instant Telugu voice reply, or ❌ Cancel anytime to stop.</div>
+        <div class="guide-item"><strong>🎙️ AI Personal Buddy MathX</strong>Works on all browsers (Chrome, Edge, Brave, Mobile). Tap to speak, tap ✅ Send for instant Telugu voice reply, or ❌ Cancel anytime.</div>
         <div class="guide-item"><strong>📐 Step-by-Step Solver</strong>Click any line in an AI answer to explain only that line.</div>
       </div>
       <div class="guide-scroll" id="guidePaneErrors" style="display:none;">
-        <div class="guide-item err"><strong>Mic Error</strong>Use Google Chrome on HTTPS or localhost and allow Microphone permission in the address bar.</div>
+        <div class="guide-item err"><strong>Mic Permission</strong>Allow Microphone permission in your browser's address bar lock icon and refresh.</div>
       </div>
       <button class="m-btn-alt" style="width:100%;" onclick="closeGuideModal()">Close</button>
     </div>
   </div>
 
-  <!-- Feedback Modal -->
   <div class="modal-bg" id="helpModal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-box notes-wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><h3>💡 Feedback</h3><button onclick="exportFeedback()" style="background:none;border:none;color:#93c5fd;font-size:12px;cursor:pointer;">⬇ Export</button></div>
@@ -491,7 +484,6 @@
     </div>
   </div>
 
-  <!-- Notes Modal -->
   <div class="modal-bg" id="notesModal" onclick="if(event.target===this) closeNotesModal()">
     <div class="modal-box notes-wide">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><h3>📝 Quick Math Notes</h3><button onclick="downloadAllNotes()" style="background:none;border:none;color:#93c5fd;font-size:12px;cursor:pointer;">⬇ Export .txt</button></div>
@@ -502,7 +494,6 @@
     </div>
   </div>
 
-  <!-- Settings Modal -->
   <div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettingsModal()">
     <div class="modal-box">
       <h3>Settings &amp; study tools</h3>
@@ -514,7 +505,6 @@
     </div>
   </div>
 
-  <!-- Auth Modal -->
   <div class="modal-bg" id="authModal" onclick="if(event.target===this) closeAuthModal()">
     <div class="modal-box">
       <h3>MathX Cloud Sync</h3>
@@ -529,7 +519,6 @@
     </div>
   </div>
 
-  <!-- LiveBoard Modal -->
   <div id="liveBoardModal" onclick="if(event.target===this) closeLiveBoardModal()">
     <div class="lb-shell">
       <div class="lb-header"><div class="lb-title">▶ MathX LiveBoard</div><button type="button" class="lb-btn" onclick="closeLiveBoardModal()">✕ Close</button></div>
@@ -541,7 +530,6 @@
     </div>
   </div>
 
-  <!-- Compare Modal -->
   <div id="compareModal" onclick="if(event.target===this) closeCompareModal()">
     <div class="mx-cmp-shell"><div class="mx-cmp-inner">
       <div class="mx-cmp-header">
@@ -679,9 +667,8 @@
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([list.map(f => `=== ${f.topic} ===\n${f.body}`).join("\n\n")], { type: "text/plain" })); a.download = "MathX_Feedback.txt"; a.click();
     }
 
-    // --- FAST VOICE BUDDY (Fixed Mic Error + Manual Send + Instant Cancel + Sentence Streaming TTS) ---
-    let buddyRecognition = null, buddyTranscript = "", buddyAbortCtrl = null;
-    let buddyTtsQueue = [], buddyTtsPlaying = false, buddyStreamDone = true, isVoiceBuddyTurn = false;
+    let buddyRecorder = null, buddyChunks = [], buddyStream = null, buddyAbortCtrl = null;
+    let buddyTtsQueue = [], buddyTtsPlaying = false, buddyStreamDone = true;
     let cachedVoices = [], activeTtsAudio = null;
 
     if ("speechSynthesis" in window) {
@@ -750,68 +737,59 @@
     }
 
     async function startVoiceBuddy() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return showToast("Use Google Chrome for Voice Buddy.");
-      if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
-        return showToast("Mic needs HTTPS or localhost!");
-      }
+      if (!navigator.mediaDevices?.getUserMedia) return showToast("Mic not supported.");
       cancelVoiceBuddy(false);
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach(t => t.stop());
+        buddyStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        buddyChunks = [];
+        buddyRecorder = new MediaRecorder(buddyStream);
+        buddyRecorder.ondataavailable = (e) => { if (e.data.size > 0) buddyChunks.push(e.data); };
+        buddyRecorder.start();
+        setBuddyUI("listening", "వింటున్నాను... (Send nokku)");
       } catch (err) {
-        return showToast("Mic permission denied! Allow mic in browser settings.");
-      }
-
-      buddyTranscript = "";
-      buddyRecognition = new SR();
-      buddyRecognition.lang = "te-IN";
-      buddyRecognition.continuous = false;
-      buddyRecognition.interimResults = true;
-
-      buddyRecognition.onresult = (e) => {
-        let full = "";
-        for (let i = 0; i < e.results.length; i++) full += e.results[i][0].transcript + " ";
-        buddyTranscript = full.trim();
-        if (buddyTranscript) setBuddyUI("listening", buddyTranscript.slice(0, 26) + (buddyTranscript.length > 26 ? "..." : ""));
-      };
-      buddyRecognition.onerror = (e) => {
-        if (e.error === "aborted" || e.error === "no-speech") return;
-        showToast("Mic error: " + e.error);
+        showToast("Mic permission denied!");
         cancelVoiceBuddy(false);
-      };
-      buddyRecognition.onend = () => {
-        if (buddyRecognition && document.getElementById("voiceBuddySendBtn").style.display === "inline-flex") {
-          try { buddyRecognition.start(); } catch (e) {}
-        }
-      };
-
-      buddyRecognition.start();
-      setBuddyUI("listening");
+      }
     }
 
     function sendVoiceBuddy() {
-      if (buddyRecognition) {
-        buddyRecognition.onresult = null; buddyRecognition.onerror = null; buddyRecognition.onend = null;
-        try { buddyRecognition.stop(); } catch (e) {}
-        buddyRecognition = null;
-      }
-      const spoken = buddyTranscript.trim(); buddyTranscript = "";
-      if (!spoken) { setBuddyUI("idle"); return showToast("Em matladaledhu — malli try cheyyi!"); }
-      isVoiceBuddyTurn = true;
-      sendMessage(spoken, "solve", true);
+      if (!buddyRecorder || buddyRecorder.state === "inactive") return setBuddyUI("idle");
+      buddyRecorder.onstop = async () => {
+        const mime = buddyRecorder?.mimeType || "audio/webm";
+        const blob = new Blob(buddyChunks, { type: mime });
+        if (buddyStream) { buddyStream.getTracks().forEach(t => t.stop()); buddyStream = null; }
+        buddyRecorder = null;
+        if (blob.size < 500) { setBuddyUI("idle"); return showToast("Em matladaledhu!"); }
+        buddyAbortCtrl = new AbortController();
+        buddyTtsQueue = []; buddyTtsPlaying = false; buddyStreamDone = false;
+        setBuddyUI("thinking");
+        try {
+          const fd = new FormData();
+          fd.append("audio", blob, "voice.webm");
+          const res = await fetch("/voice_buddy", { method: "POST", headers: authHeaders(), signal: buddyAbortCtrl.signal, body: fd });
+          const d = await res.json();
+          buddyStreamDone = true;
+          if (d.reply) enqueueBuddyTTS(d.reply);
+          else { setBuddyUI("idle"); showToast(d.error || "Voice error"); }
+        } catch (err) {
+          buddyStreamDone = true;
+          if (err.name !== "AbortError") { setBuddyUI("idle"); showToast("Server busy — try again."); }
+        }
+      };
+      buddyRecorder.stop();
     }
 
     function cancelVoiceBuddy(showMsg = true) {
-      if (buddyRecognition) {
-        buddyRecognition.onresult = null; buddyRecognition.onerror = null; buddyRecognition.onend = null;
-        try { buddyRecognition.abort(); } catch (e) {}
-        buddyRecognition = null;
+      if (buddyRecorder) {
+        buddyRecorder.onstop = null;
+        if (buddyRecorder.state !== "inactive") { try { buddyRecorder.stop(); } catch (e) {} }
+        buddyRecorder = null;
       }
+      if (buddyStream) { buddyStream.getTracks().forEach(t => t.stop()); buddyStream = null; }
       if (buddyAbortCtrl) { buddyAbortCtrl.abort(); buddyAbortCtrl = null; }
       if (activeTtsAudio) { activeTtsAudio.pause(); activeTtsAudio = null; }
       if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
-      buddyTtsQueue = []; buddyTtsPlaying = false; buddyStreamDone = true; buddyTranscript = ""; isVoiceBuddyTurn = false;
+      buddyChunks = []; buddyTtsQueue = []; buddyTtsPlaying = false; buddyStreamDone = true;
       setBuddyUI("idle");
       if (showMsg) showToast("Cancelled");
     }
@@ -988,48 +966,39 @@
     function appendUserMsg(text, imgSrc) { switchToChatView(); const div = document.createElement("div"); div.className = "user-bubble"; if (imgSrc) { const img = document.createElement("img"); img.src = imgSrc; div.appendChild(img); } const span = document.createElement("span"); span.textContent = text; div.appendChild(span); document.getElementById("chatStream").appendChild(div); scrollBottom(); }
     function appendAiMsg(mdText, badge = "", floating = false) { switchToChatView(); const row = document.createElement("div"); row.className = "ai-turn"; row.innerHTML = `<div class="ai-emblem-mini ${floating ? "float-active" : ""}">${MINI_ORB}</div><div class="ai-body"><div class="ai-badge">${escapeHtml(badge)}</div><div class="md-out"></div></div>`; const mdOut = row.querySelector(".md-out"); mdOut.innerHTML = marked.parse(mdText); if (!floating) { enhanceMarkdown(mdOut); attachLineExplainer(mdOut, row.querySelector(".ai-body")); } document.getElementById("chatStream").appendChild(row); scrollBottom(); return row; }
 
-    async function fetchChatWithRetry(bodyObj, retries = 2, signal = null) {
+    async function fetchChatWithRetry(bodyObj, retries = 2) {
       for (let attempt = 0; attempt <= retries; attempt++) {
         try {
-          const res = await fetch("/chat_stream", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), signal, body: JSON.stringify(bodyObj) });
+          const res = await fetch("/chat_stream", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(bodyObj) });
           if (!res.ok && res.status >= 500 && attempt < retries) { await new Promise(r => setTimeout(r, 900 * (attempt + 1))); continue; }
           return res;
         } catch (err) {
-          if (err.name === "AbortError") throw err;
           if (attempt < retries) { await new Promise(r => setTimeout(r, 900 * (attempt + 1))); continue; }
           throw err;
         }
       }
     }
 
-    async function sendMessage(overrideText = null, overrideMode = null, fromVoiceBuddy = false) {
+    async function sendMessage(overrideText = null, overrideMode = null) {
       if (isSending) return;
       const inp = document.getElementById("msgInput"), sendBtn = document.getElementById("actionCircle");
       let text = (overrideText !== null ? overrideText : inp.value).trim();
       const mode = overrideMode || currentMode;
       if (!text && !pendingImage && mode === "solve") return;
 
-      const isVoiceOnly = Boolean(fromVoiceBuddy || isVoiceBuddyTurn);
       const displayPrompt = text || `[${mode.toUpperCase()} Problem]`;
-      let payloadMessage = isVoiceOnly
-        ? `${text}\n\n[IDENTITY: You are "AI Personal Buddy MathX". ALWAYS reply in pure Telugu script (తెలుగు లిపి) ONLY in 2–3 short natural spoken sentences.]`
-        : `${text}\n\n[BATCH RULE: If multiple questions or a PDF are given, solve up to 10 questions cleanly in this reply and list remaining questions.]`;
-      if (isVoiceOnly) isVoiceBuddyTurn = false;
+      let payloadMessage = `${text}\n\n[BATCH RULE: If multiple questions or a PDF are given, solve up to 10 questions cleanly in this reply and list remaining questions.]`;
       if (teluguMode && text && !text.toLowerCase().includes("telugu")) payloadMessage += " (telugu lo cheppu)";
 
       isSending = true; sendBtn.disabled = true; sendBtn.style.opacity = "0.55";
       const imgToSend = pendingImage; if (overrideText === null) inp.value = ""; clearImage();
 
-      let aiRow = null, orbEl = null, badgeEl = null, mdOut = null, bodyEl = null, voiceSentenceBuf = "", voiceQueuedAny = false;
-      if (isVoiceOnly) {
-        buddyAbortCtrl = new AbortController(); buddyTtsQueue = []; buddyTtsPlaying = false; buddyStreamDone = false; setBuddyUI("thinking");
-      } else {
-        appendUserMsg(displayPrompt, imgToSend); aiRow = appendAiMsg("Solving smoothly...", "", true);
-        orbEl = aiRow.querySelector(".ai-emblem-mini"); badgeEl = aiRow.querySelector(".ai-badge"); mdOut = aiRow.querySelector(".md-out"); bodyEl = aiRow.querySelector(".ai-body");
-      }
+      appendUserMsg(displayPrompt, imgToSend);
+      const aiRow = appendAiMsg("Solving smoothly...", "", true);
+      const orbEl = aiRow.querySelector(".ai-emblem-mini"), badgeEl = aiRow.querySelector(".ai-badge"), mdOut = aiRow.querySelector(".md-out"), bodyEl = aiRow.querySelector(".ai-body");
 
       try {
-        const res = await fetchChatWithRetry({ message: payloadMessage, image: imgToSend, mode, model: isVoiceOnly ? "flash-lite" : currentModel, level: currentLevel, session_id: currentSessionId }, isVoiceOnly ? 1 : 2, isVoiceOnly ? buddyAbortCtrl.signal : null);
+        const res = await fetchChatWithRetry({ message: payloadMessage, image: imgToSend, mode, model: currentModel, level: currentLevel, session_id: currentSessionId }, 2);
         const reader = res.body.getReader(), decoder = new TextDecoder();
         let sseBuffer = "", acc = "";
         while (true) {
@@ -1039,41 +1008,20 @@
           for (const line of lines) {
             if (!line.startsWith("data: ")) continue;
             let payload; try { payload = JSON.parse(line.slice(6)); } catch (e) { continue; }
-            if (!isVoiceOnly && payload.used_model) badgeEl.textContent = payload.used_model;
-            if (payload.chunk) {
-              acc += payload.chunk;
-              if (isVoiceOnly) {
-                voiceSentenceBuf += payload.chunk;
-                const parts = voiceSentenceBuf.split(/(?<=[.!?।\n])\s+/);
-                if (parts.length > 1) {
-                  for (let i = 0; i < parts.length - 1; i++) { if (parts[i].trim()) { voiceQueuedAny = true; enqueueBuddyTTS(parts[i].trim()); } }
-                  voiceSentenceBuf = parts[parts.length - 1];
-                }
-              } else { mdOut.innerHTML = marked.parse(acc); scrollBottom(); }
-            } else if (payload.final) {
-              if (isVoiceOnly) {
-                buddyStreamDone = true;
-                if (voiceSentenceBuf.trim()) { voiceQueuedAny = true; enqueueBuddyTTS(voiceSentenceBuf.trim()); voiceSentenceBuf = ""; }
-                else if (!voiceQueuedAny) enqueueBuddyTTS(payload.final);
-                else if (!buddyTtsPlaying && !buddyTtsQueue.length) setBuddyUI("idle");
-              } else {
-                lastAiSolutionText = payload.final; orbEl.classList.remove("float-active");
-                mdOut.innerHTML = marked.parse(payload.final); enhanceMarkdown(mdOut);
-                attachLineExplainer(mdOut, bodyEl); addFollowupChips(bodyEl, payload.final);
-                bumpStreak(); loadSessions(); scrollBottom();
-              }
-            } else if (payload.error) {
-              if (isVoiceOnly) { buddyStreamDone = true; setBuddyUI("idle"); showToast(payload.error); }
-              else { orbEl.classList.remove("float-active"); mdOut.textContent = payload.error; }
-            }
+            if (payload.used_model) badgeEl.textContent = payload.used_model;
+            if (payload.chunk) { acc += payload.chunk; mdOut.innerHTML = marked.parse(acc); scrollBottom(); }
+            else if (payload.final) {
+              lastAiSolutionText = payload.final; orbEl.classList.remove("float-active");
+              mdOut.innerHTML = marked.parse(payload.final); enhanceMarkdown(mdOut);
+              attachLineExplainer(mdOut, bodyEl); addFollowupChips(bodyEl, payload.final);
+              bumpStreak(); loadSessions(); scrollBottom();
+            } else if (payload.error) { orbEl.classList.remove("float-active"); mdOut.textContent = payload.error; }
           }
         }
       } catch (e) {
-        if (e.name !== "AbortError") {
-          if (isVoiceOnly) { buddyStreamDone = true; setBuddyUI("idle"); showToast("Server busy — please try again."); }
-          else { orbEl.classList.remove("float-active"); mdOut.textContent = "Temporary connection delay. Please tap Send again."; }
-        }
-      } finally { if (isVoiceOnly) buddyStreamDone = true; isSending = false; sendBtn.disabled = false; sendBtn.style.opacity = "1"; updateSendIcon(); }
+        orbEl.classList.remove("float-active");
+        mdOut.textContent = "Temporary connection delay. Please tap Send again.";
+      } finally { isSending = false; sendBtn.disabled = false; sendBtn.style.opacity = "1"; updateSendIcon(); }
     }
 
     document.querySelectorAll("#levelList .seg-btn, #levelSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.level === currentLevel));
