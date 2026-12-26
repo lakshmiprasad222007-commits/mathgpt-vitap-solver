@@ -211,6 +211,7 @@
     .mode-tab:hover { color: var(--text-main); }
     .mode-tab.active { background: var(--rainbow); color: #020617; font-weight: 700; }
 
+    .voice-buddy-wrap { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; max-width: 100%; }
     .voice-buddy-btn {
       display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px;
       border-radius: 999px; border: 1px solid rgba(147, 197, 253, 0.35);
@@ -221,6 +222,14 @@
     }
     .voice-buddy-btn:hover { border-color: #38bdf8; background: #272d42; transform: translateY(-1px); }
     .voice-buddy-btn.listening { border-color: #34d399; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; animation: buddyPulse 1.4s infinite; }
+    .voice-action-btn {
+      display: none; align-items: center; gap: 5px; padding: 7px 14px;
+      border-radius: 999px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .voice-action-btn:hover { transform: translateY(-1px); }
+    .voice-send-btn { border: 1px solid #34d399; background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    .voice-cancel-btn { border: 1px solid #f87171; background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
     @keyframes buddyPulse {
       0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45); }
       70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
@@ -595,14 +604,18 @@
       <button class="mode-tab" id="tabCompare" onclick="openCompareModal()">Compare</button>
     </div>
 
-    <button type="button" class="voice-buddy-btn" id="voiceBuddyBtn" onclick="startVoiceBuddy()" title="AI Personal Buddy MathX">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="9" y="3" width="6" height="11" rx="3"></rect>
-        <path d="M5 10a7 7 0 0 0 14 0"></path>
-        <line x1="12" y1="17" x2="12" y2="21"></line>
-      </svg>
-      <span id="voiceBuddyLabel">AI Personal Buddy MathX</span>
-    </button>
+    <div class="voice-buddy-wrap">
+      <button type="button" class="voice-buddy-btn" id="voiceBuddyBtn" onclick="startVoiceBuddy()" title="AI Personal Buddy MathX">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+          <path d="M5 10a7 7 0 0 0 14 0"></path>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+        <span id="voiceBuddyLabel">AI Personal Buddy MathX</span>
+      </button>
+      <button type="button" class="voice-action-btn voice-send-btn" id="voiceBuddySendBtn" onclick="sendVoiceBuddy()">✅ Send</button>
+      <button type="button" class="voice-action-btn voice-cancel-btn" id="voiceBuddyCancelBtn" onclick="cancelVoiceBuddy()">❌ Cancel</button>
+    </div>
 
     <div class="img-attached-pill" id="imgPreview"></div>
 
@@ -645,7 +658,7 @@
     </div>
   </footer>
 
-  <!-- NEW: Phases 2-6 Hub Modal -->
+  <!-- Phases 2-6 Hub Modal -->
   <div class="modal-bg" id="phaseModal" onclick="if(event.target===this) closePhaseModal()">
     <div class="modal-box notes-wide">
       <h3>🚀 MathX Suite (Phases 2–6)</h3>
@@ -737,7 +750,7 @@
       <div class="guide-scroll" id="guidePaneFeatures">
         <div class="guide-item"><strong>📐 Step-by-Step Solver (10-Question Batching)</strong>Send up to 10 questions or upload a PDF — MathX solves the first 10 clearly and offers a button for the remaining questions.</div>
         <div class="guide-item"><strong>🎯 Click Any Line to Explain Only That Line</strong>Click any sentence or step in an AI answer to open the quick bar and ask only about that particular line.</div>
-        <div class="guide-item"><strong>🎙️ AI Personal Buddy MathX (Telugu Voice-Only)</strong>Greets you on open/first tap and responds in Telugu voice with zero text clutter.</div>
+        <div class="guide-item"><strong>🎙️ AI Personal Buddy MathX (Manual Send &amp; Instant Cancel)</strong>Tap to speak, tap ✅ Send when ready for instant Telugu voice reply, or tap ❌ Cancel anytime to stop immediately.</div>
         <div class="guide-item"><strong>▶ Watch on LiveBoard</strong>Replays solved steps line-by-line on a chalkboard with voice narration and speed controls.</div>
         <div class="guide-item"><strong>📄 Syllabus PDF RAG</strong>Upload your PDF in Settings → Upload PDF and ask questions directly from your notes.</div>
         <div class="guide-item"><strong>📝 My Notes &amp; Export</strong>Save formulas locally and export as a <code>.txt</code> file anytime.</div>
@@ -974,7 +987,7 @@
     keepServerAwake();
     setInterval(keepServerAwake, 10 * 60 * 1000);
 
-    // --- NEW: Phases 2-6 Modal Handlers ---
+    // --- Phases 2-6 Modal Handlers ---
     function openPhaseModal(tab = "profile") {
       toggleDrawer(false);
       switchPhaseTab(tab);
@@ -1098,7 +1111,7 @@
       if (res.ok) showToast("LiveBoard state synced!");
     }
 
-    // --- Existing Guide, Feedback, Buddy, LiveBoard, Compare, Notes, Auth, Chat ---
+    // --- Guide & Feedback ---
     function openGuideModal() { switchGuideTab("features"); document.getElementById("guideModal").style.display = "flex"; }
     function closeGuideModal() { document.getElementById("guideModal").style.display = "none"; }
     function switchGuideTab(tab) {
@@ -1148,10 +1161,49 @@
       a.click();
     }
 
-    let voiceBuddyGreeted = false, buddyRecognition = null, isVoiceBuddyTurn = false, cachedVoices = [], activeTtsAudio = null;
+    // --- FAST VOICE BUDDY (Manual Send + Instant Cancel + Sentence Streaming TTS) ---
+    let buddyRecognition = null;
+    let buddyTranscript = "";
+    let buddyAbortCtrl = null;
+    let buddyTtsQueue = [];
+    let buddyTtsPlaying = false;
+    let buddyStreamDone = true;
+    let isVoiceBuddyTurn = false;
+    let cachedVoices = [];
+    let activeTtsAudio = null;
+
     if ("speechSynthesis" in window) {
       cachedVoices = window.speechSynthesis.getVoices();
       window.speechSynthesis.onvoiceschanged = () => { cachedVoices = window.speechSynthesis.getVoices(); };
+    }
+
+    function setBuddyUI(state, customText = "") {
+      const btn = document.getElementById("voiceBuddyBtn");
+      const label = document.getElementById("voiceBuddyLabel");
+      const sendBtn = document.getElementById("voiceBuddySendBtn");
+      const cancelBtn = document.getElementById("voiceBuddyCancelBtn");
+      if (!btn) return;
+      if (state === "listening") {
+        btn.classList.add("listening");
+        label.textContent = customText || "వింటున్నాను... (Send nokku)";
+        sendBtn.style.display = "inline-flex";
+        cancelBtn.style.display = "inline-flex";
+      } else if (state === "thinking") {
+        btn.classList.add("listening");
+        label.textContent = customText || "ఆలోచిస్తున్నాను...";
+        sendBtn.style.display = "none";
+        cancelBtn.style.display = "inline-flex";
+      } else if (state === "speaking") {
+        btn.classList.add("listening");
+        label.textContent = customText || "మాట్లాడుతున్నాను...";
+        sendBtn.style.display = "none";
+        cancelBtn.style.display = "inline-flex";
+      } else {
+        btn.classList.remove("listening");
+        label.textContent = "AI Personal Buddy MathX";
+        sendBtn.style.display = "none";
+        cancelBtn.style.display = "none";
+      }
     }
 
     function fallbackBrowserSpeak(clean, onDone = null) {
@@ -1171,60 +1223,131 @@
       } catch (e) { if (onDone) onDone(); }
     }
 
-    async function speakText(text, onDone = null) {
-      const clean = String(text || "").replace(/[#*`>_~]/g, "").slice(0, 420);
-      if (activeTtsAudio) { activeTtsAudio.pause(); activeTtsAudio = null; }
+    function enqueueBuddyTTS(text) {
+      const clean = String(text || "").replace(/[#*`>_~]/g, "").trim();
+      if (!clean) return;
+      buddyTtsQueue.push(clean);
+      if (!buddyTtsPlaying) playNextBuddyTTS();
+    }
+
+    async function playNextBuddyTTS() {
+      if (!buddyTtsQueue.length) {
+        buddyTtsPlaying = false;
+        if (buddyStreamDone) setBuddyUI("idle");
+        return;
+      }
+      buddyTtsPlaying = true;
+      setBuddyUI("speaking");
+      const chunkText = buddyTtsQueue.shift();
       try {
         const res = await fetch("/tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: clean })
+          signal: buddyAbortCtrl?.signal,
+          body: JSON.stringify({ text: chunkText.slice(0, 450) })
         });
         if (!res.ok) throw new Error("TTS error");
         const blob = await res.blob();
+        if (buddyAbortCtrl?.signal.aborted) return;
         const url = URL.createObjectURL(blob);
         activeTtsAudio = new Audio(url);
-        activeTtsAudio.onended = () => { URL.revokeObjectURL(url); activeTtsAudio = null; if (onDone) onDone(); };
-        activeTtsAudio.onerror = () => { URL.revokeObjectURL(url); activeTtsAudio = null; fallbackBrowserSpeak(clean, onDone); };
+        activeTtsAudio.onended = () => {
+          URL.revokeObjectURL(url);
+          activeTtsAudio = null;
+          playNextBuddyTTS();
+        };
+        activeTtsAudio.onerror = () => {
+          URL.revokeObjectURL(url);
+          activeTtsAudio = null;
+          fallbackBrowserSpeak(chunkText, () => playNextBuddyTTS());
+        };
         await activeTtsAudio.play();
-      } catch (e) { fallbackBrowserSpeak(clean, onDone); }
+      } catch (err) {
+        if (err.name === "AbortError") {
+          buddyTtsPlaying = false;
+          return;
+        }
+        fallbackBrowserSpeak(chunkText, () => playNextBuddyTTS());
+      }
     }
 
     function startVoiceBuddy() {
-      const btn = document.getElementById("voiceBuddyBtn");
-      const label = document.getElementById("voiceBuddyLabel");
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return showToast("Voice recognition not supported in this browser.");
-      if (btn.classList.contains("listening") && buddyRecognition) {
-        buddyRecognition.stop(); btn.classList.remove("listening"); label.textContent = "AI Personal Buddy MathX"; return;
-      }
-      const listenNow = () => {
-        btn.classList.add("listening"); label.textContent = "వింటున్నాను... Tap to stop";
-        buddyRecognition = new SR(); buddyRecognition.lang = "te-IN"; buddyRecognition.interimResults = true;
-        let finalTranscript = "", lastInterim = "";
-        buddyRecognition.onresult = (e) => {
-          let interim = "";
-          for (let i = e.resultIndex; i < e.results.length; i++) {
-            const t = e.results[i][0].transcript;
-            if (e.results[i].isFinal) finalTranscript += t + " "; else interim += t;
-          }
-          lastInterim = (finalTranscript || interim).trim();
-          if (lastInterim) label.textContent = lastInterim.slice(0, 26);
-        };
-        buddyRecognition.onerror = () => { btn.classList.remove("listening"); label.textContent = "AI Personal Buddy MathX"; showToast("Mic error — try again!"); };
-        buddyRecognition.onend = () => {
-          btn.classList.remove("listening"); label.textContent = "AI Personal Buddy MathX";
-          const spoken = (finalTranscript || lastInterim).trim();
-          if (spoken) { isVoiceBuddyTurn = true; sendMessage(spoken, "solve", true); }
-        };
-        buddyRecognition.start();
+      cancelVoiceBuddy(false);
+      buddyTranscript = "";
+      buddyRecognition = new SR();
+      buddyRecognition.lang = "te-IN";
+      buddyRecognition.continuous = true;
+      buddyRecognition.interimResults = true;
+
+      buddyRecognition.onresult = (e) => {
+        let full = "";
+        for (let i = 0; i < e.results.length; i++) {
+          full += e.results[i][0].transcript + " ";
+        }
+        buddyTranscript = full.trim();
+        if (buddyTranscript) {
+          setBuddyUI("listening", buddyTranscript.slice(0, 26) + (buddyTranscript.length > 26 ? "..." : ""));
+        }
       };
-      if (!voiceBuddyGreeted) {
-        voiceBuddyGreeted = true;
-        speakText("హాయ్! నేను AI Personal Buddy MathX ని. ఏదైనా డౌట్ ఉన్నా అడుగు!", listenNow);
-      } else listenNow();
+
+      buddyRecognition.onerror = (e) => {
+        if (e.error !== "aborted") showToast("Mic error — try again!");
+        cancelVoiceBuddy(false);
+      };
+
+      buddyRecognition.start();
+      setBuddyUI("listening");
     }
 
+    function sendVoiceBuddy() {
+      if (buddyRecognition) {
+        buddyRecognition.onresult = null;
+        buddyRecognition.onerror = null;
+        buddyRecognition.onend = null;
+        try { buddyRecognition.stop(); } catch (e) {}
+        buddyRecognition = null;
+      }
+      const spoken = buddyTranscript.trim();
+      buddyTranscript = "";
+      if (!spoken) {
+        setBuddyUI("idle");
+        return showToast("Em matladaledhu — malli try cheyyi!");
+      }
+      isVoiceBuddyTurn = true;
+      sendMessage(spoken, "solve", true);
+    }
+
+    function cancelVoiceBuddy(showMsg = true) {
+      if (buddyRecognition) {
+        buddyRecognition.onresult = null;
+        buddyRecognition.onerror = null;
+        buddyRecognition.onend = null;
+        try { buddyRecognition.abort(); } catch (e) {}
+        buddyRecognition = null;
+      }
+      if (buddyAbortCtrl) {
+        buddyAbortCtrl.abort();
+        buddyAbortCtrl = null;
+      }
+      if (activeTtsAudio) {
+        activeTtsAudio.pause();
+        activeTtsAudio = null;
+      }
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      buddyTtsQueue = [];
+      buddyTtsPlaying = false;
+      buddyStreamDone = true;
+      buddyTranscript = "";
+      isVoiceBuddyTurn = false;
+      setBuddyUI("idle");
+      if (showMsg) showToast("Cancelled");
+    }
+
+    // --- LiveBoard ---
     let lbSteps = [], lbIndex = 0, lbPlaying = false, lbSpeed = 1, lastAiSolutionText = "";
     function openLiveBoardModal(rawText = null) {
       toggleDrawer(false);
@@ -1540,20 +1663,28 @@
       return row;
     }
 
-    async function fetchChatWithRetry(bodyObj, retries = 2) {
+    async function fetchChatWithRetry(bodyObj, retries = 2, signal = null) {
       for (let attempt = 0; attempt <= retries; attempt++) {
         try {
-          const res = await fetch("/chat_stream", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(bodyObj) });
+          const res = await fetch("/chat_stream", {
+            method: "POST",
+            headers: authHeaders({ "Content-Type": "application/json" }),
+            signal,
+            body: JSON.stringify(bodyObj)
+          });
           if (!res.ok && res.status >= 500 && attempt < retries) { await new Promise(r => setTimeout(r, 900 * (attempt + 1))); continue; }
           return res;
-        } catch (err) { if (attempt < retries) { await new Promise(r => setTimeout(r, 900 * (attempt + 1))); continue; } throw err; }
+        } catch (err) {
+          if (err.name === "AbortError") throw err;
+          if (attempt < retries) { await new Promise(r => setTimeout(r, 900 * (attempt + 1))); continue; }
+          throw err;
+        }
       }
     }
 
     async function sendMessage(overrideText = null, overrideMode = null, fromVoiceBuddy = false) {
       if (isSending) return;
       const inp = document.getElementById("msgInput"), sendBtn = document.getElementById("actionCircle");
-      const buddyBtn = document.getElementById("voiceBuddyBtn"), buddyLabel = document.getElementById("voiceBuddyLabel");
       let text = (overrideText !== null ? overrideText : inp.value).trim();
       const mode = overrideMode || currentMode;
       if (!text && !pendingImage && mode === "solve") return;
@@ -1572,9 +1703,15 @@
       clearImage();
 
       let aiRow = null, orbEl = null, badgeEl = null, mdOut = null, bodyEl = null;
+      let voiceSentenceBuf = "";
+      let voiceQueuedAny = false;
+
       if (isVoiceOnly) {
-        if (buddyBtn) buddyBtn.classList.add("listening");
-        if (buddyLabel) buddyLabel.textContent = "ఆలోచిస్తున్నాను...";
+        buddyAbortCtrl = new AbortController();
+        buddyTtsQueue = [];
+        buddyTtsPlaying = false;
+        buddyStreamDone = false;
+        setBuddyUI("thinking");
       } else {
         appendUserMsg(displayPrompt, imgToSend);
         aiRow = appendAiMsg("Solving smoothly...", "", true);
@@ -1584,9 +1721,14 @@
 
       try {
         const res = await fetchChatWithRetry({
-          message: payloadMessage, image: imgToSend, mode: mode,
-          model: currentModel, level: currentLevel, session_id: currentSessionId
-        }, 2);
+          message: payloadMessage,
+          image: imgToSend,
+          mode: mode,
+          model: isVoiceOnly ? "flash-lite" : currentModel,
+          level: currentLevel,
+          session_id: currentSessionId
+        }, isVoiceOnly ? 1 : 2, isVoiceOnly ? buddyAbortCtrl.signal : null);
+
         const reader = res.body.getReader(), decoder = new TextDecoder();
         let sseBuffer = "", acc = "";
         while (true) {
@@ -1601,11 +1743,33 @@
             if (!isVoiceOnly && payload.used_model) badgeEl.textContent = payload.used_model;
             if (payload.chunk) {
               acc += payload.chunk;
-              if (!isVoiceOnly) { mdOut.innerHTML = marked.parse(acc); scrollBottom(); }
+              if (isVoiceOnly) {
+                voiceSentenceBuf += payload.chunk;
+                const parts = voiceSentenceBuf.split(/(?<=[.!?।\n])\s+/);
+                if (parts.length > 1) {
+                  for (let i = 0; i < parts.length - 1; i++) {
+                    if (parts[i].trim()) {
+                      voiceQueuedAny = true;
+                      enqueueBuddyTTS(parts[i].trim());
+                    }
+                  }
+                  voiceSentenceBuf = parts[parts.length - 1];
+                }
+              } else {
+                mdOut.innerHTML = marked.parse(acc); scrollBottom();
+              }
             } else if (payload.final) {
               if (isVoiceOnly) {
-                if (buddyLabel) buddyLabel.textContent = "మాట్లాడుతున్నాను...";
-                speakText(payload.final, () => { if (buddyBtn) buddyBtn.classList.remove("listening"); if (buddyLabel) buddyLabel.textContent = "AI Personal Buddy MathX"; });
+                buddyStreamDone = true;
+                if (voiceSentenceBuf.trim()) {
+                  voiceQueuedAny = true;
+                  enqueueBuddyTTS(voiceSentenceBuf.trim());
+                  voiceSentenceBuf = "";
+                } else if (!voiceQueuedAny) {
+                  enqueueBuddyTTS(payload.final);
+                } else if (!buddyTtsPlaying && !buddyTtsQueue.length) {
+                  setBuddyUI("idle");
+                }
               } else {
                 lastAiSolutionText = payload.final; orbEl.classList.remove("float-active");
                 mdOut.innerHTML = marked.parse(payload.final); enhanceMarkdown(mdOut);
@@ -1613,15 +1777,28 @@
                 bumpStreak(); loadSessions(); scrollBottom();
               }
             } else if (payload.error) {
-              if (isVoiceOnly) { if (buddyBtn) buddyBtn.classList.remove("listening"); if (buddyLabel) buddyLabel.textContent = "AI Personal Buddy MathX"; showToast(payload.error); }
+              if (isVoiceOnly) { buddyStreamDone = true; setBuddyUI("idle"); showToast(payload.error); }
               else { orbEl.classList.remove("float-active"); mdOut.textContent = payload.error; }
             }
           }
         }
       } catch (e) {
-        if (isVoiceOnly) { if (buddyBtn) buddyBtn.classList.remove("listening"); if (buddyLabel) buddyLabel.textContent = "AI Personal Buddy MathX"; showToast("Server busy — please try again."); }
-        else { orbEl.classList.remove("float-active"); mdOut.textContent = "Temporary connection delay. Please tap Send again."; }
-      } finally { isSending = false; sendBtn.disabled = false; sendBtn.style.opacity = "1"; updateSendIcon(); }
+        if (e.name === "AbortError") {
+        } else if (isVoiceOnly) {
+          buddyStreamDone = true;
+          setBuddyUI("idle");
+          showToast("Server busy — please try again.");
+        } else {
+          orbEl.classList.remove("float-active");
+          mdOut.textContent = "Temporary connection delay. Please tap Send again.";
+        }
+      } finally {
+        if (isVoiceOnly) buddyStreamDone = true;
+        isSending = false;
+        sendBtn.disabled = false;
+        sendBtn.style.opacity = "1";
+        updateSendIcon();
+      }
     }
 
     document.querySelectorAll("#levelList .seg-btn, #levelSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.level === currentLevel));
