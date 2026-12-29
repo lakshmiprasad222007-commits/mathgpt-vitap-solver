@@ -33,9 +33,6 @@
     .sx-stage-btn.active{background:var(--sb-active-bg);color:var(--sb-active-text);}
     .sx-select,.sx-topic-chip{background:var(--sb-surface);color:var(--text-main);border:1px solid var(--border-subtle);border-radius:999px;padding:5px 11px;font-size:12px;font-family:inherit;outline:none;flex-shrink:0;}
     .sx-select{max-width:190px;cursor:pointer;}.sx-topic-chip{width:135px;background:rgba(18,22,36,0.9);}.sx-select:focus,.sx-topic-chip:focus{border-color:var(--gem-blue);}
-    .sx-howto-banner{display:block;margin:8px 76px 0 18px;padding:10px 14px;border-radius:14px;background:#ffffff;color:#0f172a;border:2px solid transparent;background-image:linear-gradient(#ffffff,#ffffff),var(--rainbow);background-origin:border-box;background-clip:padding-box,border-box;font-size:12.4px;line-height:1.52;flex-shrink:0;z-index:15;box-shadow:0 6px 20px rgba(0,0,0,0.35);}
-    .sx-howto-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;color:#1d4ed8;font-weight:700;font-size:12.8px;}
-    .sx-howto-close{background:none;border:none;color:#0f172a;cursor:pointer;font-size:14px;font-weight:700;padding:0 4px;}
     .right-fab-stack{position:fixed;top:112px;right:18px;display:flex;flex-direction:column;gap:10px;z-index:30;}
     .fab-circle{width:36px;height:36px;border-radius:50%;border:1px solid rgba(147,197,253,0.4);background:rgba(20,24,38,0.94);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,0.45);transition:transform 0.16s;}
     .fab-circle:hover{background:var(--sb-active-bg);border-color:#38bdf8;transform:scale(1.08);}
@@ -75,6 +72,7 @@
     .ai-turn{display:flex;gap:12px;align-items:flex-start;width:100%;}
     .ai-emblem-mini{width:28px;height:28px;flex-shrink:0;margin-top:4px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(96,165,250,0.15);}
     .ai-emblem-mini.float-active svg{animation:gentleFloatUp 2.6s ease-in-out infinite;}
+    /* Pure White Answer Sheet */
     .ai-body{flex:1;min-width:0;font-size:14.5px;line-height:1.7;color:#0f172a;background:#ffffff;border:2px solid transparent;background-image:linear-gradient(#ffffff,#ffffff),var(--rainbow);background-origin:border-box;background-clip:padding-box,border-box;padding:15px 17px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,0.45);}
     .ai-badge{font-size:11px;color:#334155;margin-bottom:6px;font-weight:700;}
     .ai-body .md-out,.ai-body p,.ai-body li{color:#0f172a;}
@@ -120,7 +118,24 @@
     .ask-capsule::before{content:"";position:absolute;inset:-3px;border-radius:999px;padding:3px;background:var(--rainbow-ring);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:-1;}
     .ask-input{flex:1;background:transparent;border:none;outline:none;color:var(--text-main);font-size:15px;font-family:inherit;min-width:0;}.ask-input::placeholder{color:var(--text-dim);}
     .live-send-circle{width:40px;height:40px;border-radius:50%;border:none;background:var(--rainbow);color:#020617;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
-    @media(max-width:600px){.topbar{padding:0 12px;}.sx-context-bar{padding:5px 12px 7px;}.sx-howto-banner{margin:6px 64px 0 12px;}.workspace{padding:10px 12px;}.ai-body{padding:14px 15px;border-radius:14px;}.bottom-dock{padding:6px 12px 14px;gap:7px;}.mode-tab{padding:6px 10px;font-size:12px;}.ask-capsule{height:52px;padding:0 8px 0 10px;gap:5px;}.ask-input{font-size:14.5px;}.live-send-circle{width:36px;height:36px;}.right-fab-stack{right:12px;top:108px;gap:8px;}.fab-circle{width:32px;height:32px;}}
+    @media(max-width:600px){.topbar{padding:0 12px;}.sx-context-bar{padding:5px 12px 7px;}.workspace{padding:10px 12px;}.ai-body{padding:14px 15px;border-radius:14px;}.bottom-dock{padding:6px 12px 14px;gap:7px;}.mode-tab{padding:6px 10px;font-size:12px;}.ask-capsule{height:52px;padding:0 8px 0 10px;gap:5px;}.ask-input{font-size:14.5px;}.live-send-circle{width:36px;height:36px;}.right-fab-stack{right:12px;top:108px;gap:8px;}.fab-circle{width:32px;height:32px;}}
+    /* Onboarding Master Table Modal */
+    .welcome-modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);backdrop-filter:blur(6px);z-index:10020;align-items:center;justify-content:center;padding:14px;}
+    .welcome-modal-bg.open{display:flex;}
+    .welcome-shell{width:min(900px,100%);max-height:90vh;border-radius:22px;padding:2.5px;background:var(--rainbow-ring);display:flex;box-shadow:0 20px 60px rgba(0,0,0,0.75);}
+    .welcome-inner{flex:1;background:#0d111d;border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;}
+    .welcome-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+    .welcome-head h3{font-size:18px;font-weight:700;color:#e0f2fe;}
+    .welcome-sub{font-size:12.8px;color:var(--text-dim);line-height:1.45;}
+    .welcome-table-wrap{overflow-x:auto;border:1px solid var(--border-subtle);border-radius:14px;background:#ffffff;}
+    .welcome-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:680px;color:#0f172a;}
+    .welcome-table th,.welcome-table td{padding:9px 11px;text-align:left;border-bottom:1px solid #e2e8f0;vertical-align:top;}
+    .welcome-table th{background:#f1f5f9;color:#0f172a;font-weight:700;}
+    .welcome-table tr:last-child td{border-bottom:none;}
+    .welcome-table td b{color:#1d4ed8;}
+    .welcome-tips{font-size:12.2px;color:#bae6fd;background:rgba(30,58,138,0.35);border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:9px 12px;line-height:1.45;}
+    .welcome-ok-btn{width:100%;padding:12px;border-radius:999px;border:none;background:var(--rainbow);color:#020617;font-size:14.5px;font-weight:800;cursor:pointer;letter-spacing:0.3px;}
+    .welcome-ok-btn:hover{filter:brightness(1.06);}
     .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:999;align-items:center;justify-content:center;padding:14px;}
     .modal-box{background-color:#111524;background-image:radial-gradient(ellipse 130% 60% at 50% 100%,#1c2963 0%,#111524 75%);border:1px solid var(--border-subtle);border-radius:24px;padding:22px;width:380px;max-width:100%;}
     .modal-box.notes-wide{width:560px;max-height:88vh;display:flex;flex-direction:column;}
@@ -180,6 +195,77 @@
   </style>
 </head>
 <body>
+  <!-- Onboarding Master Setup Table Modal (Shows on App Open -> Disappears on Okay) -->
+  <div class="welcome-modal-bg" id="welcomeTableModal">
+    <div class="welcome-shell">
+      <div class="welcome-inner">
+        <div class="welcome-head">
+          <h3>🚀 Welcome to StudentX — Quick Setup Guide</h3>
+        </div>
+        <p class="welcome-sub">App top bar lo mee stage select cheskoni question adagandi. Answers <b>pure white exam sheet</b> lo ChatGPT kanna chala simple ga, easy ga artham ayye laaga vasthayi.</p>
+        <div class="welcome-table-wrap">
+          <table class="welcome-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Stage Pill</th>
+                <th>Board / University</th>
+                <th>Class / Stream / Branch</th>
+                <th>Year / Sem</th>
+                <th>Subject</th>
+                <th>Unit / Topic (Ex)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td><b>School</b></td>
+                <td>AP / TS / CBSE / ICSE</td>
+                <td>Class 10 (or 1–9)</td>
+                <td>—</td>
+                <td>Maths / Physics / Chem / Bio / Social</td>
+                <td>Quadratic Eq, Ohm's Law</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td><b>Inter</b></td>
+                <td>BIEAP / TSBIE / CBSE / ISC</td>
+                <td>MPC / BiPC / MEC / CEC</td>
+                <td>1st / 2nd Year</td>
+                <td>Maths / Physics / Chem / Botany / Zoology</td>
+                <td>Integration, Hybridization</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td><b>Exams</b></td>
+                <td>EAMCET / EAPCET / JEE / NEET</td>
+                <td>—</td>
+                <td>—</td>
+                <td>Maths / Physics / Chem / Bio / Aptitude</td>
+                <td>30s Shortcuts, Mock Tests</td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td><b>B.Tech</b></td>
+                <td>VIT-AP / AICTE / JNTUK / JNTUH</td>
+                <td>AIML / CSE / ECE / EEE / Mech / Civil / IT</td>
+                <td>Sem 1 – Sem 8</td>
+                <td>Engg Maths / DSA / DBMS / OS / AI &amp; ML</td>
+                <td>SQL Joins, Laplace, Trees</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="welcome-tips">
+          • <b>Unified Mode:</b> Menu lo <b>AI Tutor &amp; Doubt Solver</b> okate button — direct answer + simple example okesari isthundhi.<br>
+          • <b>Only Maths:</b> Ye stage lo ayina maths question adigithe automatic ga <b>MathGPT</b> open avthundhi.<br>
+          • <b>Pure White Sheet:</b> Outer dark-glow rainbow theme lo answers matram crisp white exam sheet lo kanipisthayi.
+        </div>
+        <button type="button" class="welcome-ok-btn" onclick="dismissWelcomeTable()">Okay, Let's Start 🚀</button>
+      </div>
+    </div>
+  </div>
+
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
   <aside class="gem-drawer" id="gemDrawer">
     <div class="gd-rainbow-bar"></div>
@@ -194,10 +280,9 @@
     <button class="gd-nav-item" onclick="openPhaseModal('mock')"><span class="gd-nav-left"><span class="gd-nav-icon">🧪</span><span>Mock Tests &amp; Board</span></span><span class="gd-badge-sub">Exam Prep</span></button>
     <button class="gd-nav-item" onclick="openCompareModal()"><span class="gd-nav-left"><span class="gd-nav-icon">📊</span><span>AI Tool Compare</span></span><span class="gd-badge-sub">4 AI</span></button>
     <div class="gd-divider"></div>
-    <div class="gd-section-head"><span>StudentX AI Engine (10 Features)</span></div>
+    <div class="gd-section-head"><span>StudentX AI Engine (9 Tools)</span></div>
     <div id="modeList">
-      <button class="gd-nav-item active" data-mode="solve" onclick="selectMode('solve',this)"><span class="gd-nav-left"><span class="gd-nav-icon">🧠</span><span>AI Doubt Solver</span></span></button>
-      <button class="gd-nav-item" data-mode="tutor" onclick="selectMode('tutor',this)"><span class="gd-nav-left"><span class="gd-nav-icon">🧑‍🏫</span><span>AI Subject Tutor</span></span></button>
+      <button class="gd-nav-item active" data-mode="solve" onclick="selectMode('solve',this)"><span class="gd-nav-left"><span class="gd-nav-icon">🧠</span><span>AI Tutor &amp; Doubt Solver</span></span></button>
       <button class="gd-nav-item" data-mode="mathgpt" onclick="selectMode('mathgpt',this)"><span class="gd-nav-left"><span class="gd-nav-icon">∫</span><span>MathGPT Step-by-Step</span></span><span class="gd-badge-sub" style="color:#7dd3fc;">MATH</span></button>
       <button class="gd-nav-item" data-mode="notes" onclick="selectMode('notes',this)"><span class="gd-nav-left"><span class="gd-nav-icon">📘</span><span>Notes Generator</span></span></button>
       <button class="gd-nav-item" data-mode="practice" onclick="selectMode('practice',this)"><span class="gd-nav-left"><span class="gd-nav-icon">🎯</span><span>Practice Questions</span></span></button>
@@ -208,6 +293,7 @@
       <button class="gd-nav-item" data-mode="studyplan" onclick="selectMode('studyplan',this)"><span class="gd-nav-left"><span class="gd-nav-icon">📅</span><span>Exam Study Plan</span></span></button>
       <button class="gd-nav-item" onclick="openLiveBoardModal()"><span class="gd-nav-left"><span class="gd-nav-icon">▶</span><span>Watch on LiveBoard</span></span><span class="gd-badge-sub" style="color:#fde68a;">LIVE</span></button>
       <button class="gd-nav-item" onclick="openSettingsModal()"><span class="gd-nav-left"><span class="gd-nav-icon">📄</span><span>Syllabus PDF &amp; Tools</span></span></button>
+      <button class="gd-nav-item" onclick="openWelcomeTable()"><span class="gd-nav-left"><span class="gd-nav-icon">📌</span><span>Setup Guide Table</span></span></button>
     </div>
     <div class="gd-divider"></div>
     <div class="gd-section-head"><span>Learning Stage</span></div>
@@ -250,16 +336,9 @@
     <input class="sx-topic-chip" id="sxTopicInput" type="text" placeholder="Unit / Topic..." oninput="sxState.topic=this.value.trim();saveSxState();" />
   </nav>
 
-  <div class="sx-howto-banner" id="sxHowToNote">
-    <div class="sx-howto-head">
-      <span>📌 How to Use StudentX (Quick 30-Sec Guide)</span>
-      <button type="button" class="sx-howto-close" onclick="dismissHowTo()" title="Hide">✕</button>
-    </div>
-    <div>• <b>Main:</b> Pick Stage &amp; Subject → Ask doubt (Answers appear on a <b>pure white sheet</b>). &nbsp;• <b>10th Student Must Fix:</b> Board (AP/TS/CBSE/ICSE) + Class 10 + Formulas/Diagrams + Weak Chapters. &nbsp;• <b>B.Tech:</b> Fix Branch/Sem + PDF + Weak Topics. &nbsp;• <b>Only Maths:</b> Auto-opens <b>MathGPT</b>.</div>
-  </div>
-
   <div class="right-fab-stack">
     <button type="button" class="fab-circle" title="Feedback" onclick="openHelpModal()">💡</button>
+    <button type="button" class="fab-circle" title="Setup Table" onclick="openWelcomeTable()">📌</button>
     <button type="button" class="fab-circle" title="Guide & Fixes" onclick="openGuideModal()">🛠️</button>
   </div>
 
@@ -280,8 +359,7 @@
 
   <footer class="bottom-dock">
     <div class="mode-switch-row">
-      <button class="mode-tab active" id="tabChat" onclick="switchDockTab('solve',this)">Solver</button>
-      <button class="mode-tab" id="tabTutor" onclick="switchDockTab('tutor',this)">AI Tutor</button>
+      <button class="mode-tab active" id="tabChat" onclick="switchDockTab('solve',this)">Tutor &amp; Solver</button>
       <button class="mode-tab" id="tabMath" onclick="switchDockTab('mathgpt',this)">MathGPT</button>
       <button class="mode-tab" id="tabNotes" onclick="openPhaseModal('notes')">Notes Gen</button>
       <button class="mode-tab" id="tabPlanner" onclick="openPhaseModal('planner')">Planner</button>
@@ -385,10 +463,10 @@
       <h3>🛠️ StudentX Features &amp; Error Fix Guide</h3>
       <div class="guide-tabs"><button type="button" class="guide-tab active" id="gTabFeat" onclick="switchGuideTab('features')">✨ Features</button><button type="button" class="guide-tab" id="gTabErr" onclick="switchGuideTab('errors')">⚠️ Fix Errors</button></div>
       <div class="guide-scroll" id="guidePaneFeatures">
-        <div class="guide-item"><strong>📄 Pure White Answer Sheet</strong>UI stays dark-glow rainbow; every AI answer opens on a crisp pure white sheet for effortless exam reading.</div>
-        <div class="guide-item"><strong>🎙️ Personal &amp; Friendly Voice</strong>Tap to speak, tap ✅ Send for instant Telugu voice + live text reply card. Toggle TE/EN for caption language.</div>
-        <div class="guide-item"><strong>🎓 School → Inter → Exams → B.Tech</strong>Pick your Stage, Board/Univ, Branch, Semester &amp; Subject from the top bar.</div>
-        <div class="guide-item"><strong>∫ MathGPT Module</strong>Stacked fractions, formula tables, Part A/B exam sheets &amp; 2D Plotly graphs.</div>
+        <div class="guide-item"><strong>📄 Pure White Answer Sheet</strong>Outer dark-glow rainbow UI with crisp pure white answer cards for easy reading.</div>
+        <div class="guide-item"><strong>🧠 Unified AI Tutor &amp; Doubt Solver</strong>One button gives the direct answer first, then simple intuition &amp; exam points.</div>
+        <div class="guide-item"><strong>🎙️ Personal &amp; Friendly Voice</strong>Tap to speak, tap ✅ Send for instant Telugu voice + live text reply card.</div>
+        <div class="guide-item"><strong>∫ MathGPT Module</strong>Auto-triggers for Maths with stacked fractions, formula table &amp; Plotly graphs.</div>
       </div>
       <div class="guide-scroll" id="guidePaneErrors" style="display:none;">
         <div class="guide-item err"><strong>Mic Not Recording</strong>Allow Microphone permission in the address bar lock icon, speak clearly 2+ seconds, then tap ✅ Send.</div>
@@ -458,7 +536,7 @@
       <div class="mx-cmp-body">
         <div id="mx-pane-shots" class="mx-pane active"><div class="mx-grid" id="mxShotsGrid"></div><input type="file" id="mxLocalFileInput" accept="image/*" style="display:none;" onchange="handleLocalCompareFile(this)" /></div>
         <div id="mx-pane-matrix" class="mx-pane"><div class="mx-table-wrap"><table class="mx-table"><thead><tr><th>Feature</th><th>Perplexity</th><th>Grok</th><th>Gemini</th><th>ChatGPT</th><th class="mx-hi">StudentX</th></tr></thead><tbody><tr><td><strong>School → B.Tech Syllabus</strong></td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td class="mx-hi">✅ 4 Stages</td></tr><tr><td><strong>MathGPT Formula Table &amp; Part A/B</strong></td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td class="mx-hi">✅ Yes</td></tr><tr><td><strong>Click-Line &amp; LiveBoard</strong></td><td>❌</td><td>❌</td><td>❌</td><td>❌</td><td class="mx-hi">✅ 1-Tap</td></tr></tbody></table></div></div>
-        <div id="mx-pane-layout" class="mx-pane"><div class="mx-format-box"><p><strong>StudentX Workflow:</strong> Stage &amp; Syllabus Context → AI Engine (Tutor / Solver / MathGPT / PDF / Image / Voice) → Pure White Answer Sheet → Analytics.</p></div></div>
+        <div id="mx-pane-layout" class="mx-pane"><div class="mx-format-box"><p><strong>StudentX Workflow:</strong> Stage &amp; Syllabus Context → AI Engine (Tutor &amp; Solver / MathGPT / PDF / Image / Voice) → Pure White Answer Sheet → Analytics.</p></div></div>
       </div>
     </div></div>
   </div>
@@ -477,14 +555,18 @@
     const ODE_Q="Solve dy/dx + 2y = e^(-2x), given y(0) = 1";
     const COMPARE_TOOLS=[{key:"perplexity",label:"1. PERPLEXITY",src:"/static/compare/perplexity.jpg",note:"Compact prose."},{key:"grok",label:"2. GROK",src:"/static/compare/grok.jpg",note:"Direct derivation."},{key:"gemini",label:"3. GEMINI",src:"/static/compare/gemini.jpg",note:"Answer + SymPy."},{key:"chatgpt",label:"4. CHATGPT",src:"/static/compare/chatgpt.jpg",note:"4 numbered steps."}];
     let CURRICULUM={stages:{school:{boards:["CBSE","ICSE","Andhra Pradesh State Board","Telangana State Board"],groups:{"1-5":{classes:["Class 1","Class 2","Class 3","Class 4","Class 5"],subjects:["Maths","English","EVS","Science","Languages"]},"6-8":{classes:["Class 6","Class 7","Class 8"],subjects:["Maths","Science","Social Studies","English","Languages"]},"9-10":{classes:["Class 9","Class 10"],subjects:["Mathematics","Physics","Chemistry","Biology","Social Studies","English"]}}},inter:{boards:["AP Intermediate (BIEAP)","Telangana Intermediate (TSBIE)","CBSE (11th & 12th)","ISC (11th & 12th)"],years:["1st Year","2nd Year"],streams:{MPC:["Mathematics","Physics","Chemistry"],BiPC:["Botany","Zoology","Physics","Chemistry"],MEC:["Mathematics","Economics","Commerce"],CEC:["Civics","Economics","Commerce"]}},competitive:{exams:{"EAMCET / EAPCET":["Mathematics","Physics","Chemistry","Botany","Zoology"],"JEE Main":["Mathematics","Physics","Chemistry"],"JEE Advanced":["Mathematics","Physics","Chemistry"],NEET:["Physics","Chemistry","Botany","Zoology"],"Other Entrance Exams":["Quantitative Aptitude","Logical Reasoning","Verbal Ability","General Science"]}},btech:{universities:["AICTE Model Curriculum","VIT-AP University","JNTUK","JNTUH","Andhra University (AU)","SV University (SVU)","Osmania University","Custom University"],branches:{CSE:{semesters:{"Sem 1":["Engineering Mathematics I","C Programming","Engineering Physics","Basic Electrical"],"Sem 2":["Engineering Mathematics II","Python Programming","Data Structures","Digital Logic"],"Sem 3":["DSA","OOP (Java)","Discrete Mathematics","Computer Organization"],"Sem 4":["DBMS","Operating Systems","DAA","Probability & Statistics"],"Sem 5":["Computer Networks","Software Engineering","Automata","Web Technologies"],"Sem 6":["Compiler Design","Cloud Computing","AI Foundations","System Design"],"Sem 7":["Distributed Systems","Cyber Security","Mini Project"],"Sem 8":["Major Project","Open Electives"]}},AIML:{semesters:{"Sem 1":["Engineering Mathematics I","Python Programming","Physics","Basic Electronics"],"Sem 2":["Engineering Mathematics II","Java / OOP","Data Structures","DBMS Basics"],"Sem 3":["DSA","Probability & Statistics","DBMS","Discrete Mathematics"],"Sem 4":["Artificial Intelligence","Machine Learning","Operating Systems","Data Science"],"Sem 5":["Deep Learning","NLP","Computer Networks","Big Data Analytics"],"Sem 6":["Generative AI & LLMs","Computer Vision","MLOps","RAG Systems"],"Sem 7":["Reinforcement Learning","AI Ethics","Cloud AI"],"Sem 8":["Major Project","Internship"]}},ECE:{semesters:{"Sem 1":["Engineering Mathematics I","Circuit Basics","Physics","C Programming"],"Sem 2":["Engineering Mathematics II","Electronic Devices","Network Theory","Python"],"Sem 3":["Signals & Systems","Analog Electronics","Digital Electronics","Probability"],"Sem 4":["Communication Systems","Microprocessors","EM Waves","Control Systems"],"Sem 5":["DSP","VLSI Design","Antennas","Embedded Systems"],"Sem 6":["Wireless Comm","IoT Systems","Optical Comm"],"Sem 7":["Microwave Engg","Radar Systems"],"Sem 8":["Major Project","Seminar"]}},EEE:{semesters:{"Sem 1":["Engineering Mathematics I","Basic Electrical","Physics","Programming"],"Sem 2":["Engineering Mathematics II","Electric Circuits","Electronics","Python"],"Sem 3":["Electrical Machines I","EMF","Measurements","Signals"],"Sem 4":["Electrical Machines II","Power Systems I","Control Systems"],"Sem 5":["Power Electronics","Power Systems II","Microcontrollers"],"Sem 6":["Electric Drives","Renewable Energy","Smart Grids"],"Sem 7":["HVDC","Energy Management"],"Sem 8":["Major Project","Internship"]}},Mechanical:{semesters:{"Sem 1":["Engineering Mathematics I","Engineering Mechanics","Physics","Graphics"],"Sem 2":["Engineering Mathematics II","Thermodynamics","Material Science","Workshop"],"Sem 3":["Fluid Mechanics","Strength of Materials","Manufacturing","Kinematics"],"Sem 4":["Applied Thermodynamics","Dynamics of Machines","Machine Drawing"],"Sem 5":["Heat Transfer","Machine Design I","CAD/CAM"],"Sem 6":["Machine Design II","FEA","Robotics","IC Engines"],"Sem 7":["RAC","Automation"],"Sem 8":["Major Project","Electives"]}},Civil:{semesters:{"Sem 1":["Engineering Mathematics I","Engineering Mechanics","Physics","CAD"],"Sem 2":["Engineering Mathematics II","Building Materials","Geology","Graphics"],"Sem 3":["Surveying","Strength of Materials","Fluid Mechanics","Concrete Tech"],"Sem 4":["Structural Analysis I","Geotech Engg","Hydrology","Hydraulics"],"Sem 5":["RCC Design","Structural Analysis II","Transportation"],"Sem 6":["Steel Design","Foundation Engg","Water Resources"],"Sem 7":["Earthquake Engg","Construction Mgmt"],"Sem 8":["Major Project","Internship"]}},IT:{semesters:{"Sem 1":["Engineering Mathematics I","C Programming","Physics","Digital Basics"],"Sem 2":["Engineering Mathematics II","Python","Data Structures","Discrete Math"],"Sem 3":["DSA","OOP (Java)","DBMS","Web Technologies"],"Sem 4":["Operating Systems","Computer Networks","Software Engg","Stats"],"Sem 5":["Full-Stack Web","Cloud Computing","Info Security","AI Basics"],"Sem 6":["DevOps","Mobile App Dev","Data Analytics","System Design"],"Sem 7":["Distributed Computing","Blockchain / IoT"],"Sem 8":["Major Project","Internship"]}}}}}};
-    const STAGE_SUG={school:[{icon:"📐",text:"Solve quadratic equation x² - 5x + 6 = 0 step by step",mode:"mathgpt"},{icon:"🔬",text:"Explain Photosynthesis with equation & diagram points",mode:"tutor"},{icon:"📘",text:"Generate revision notes on Newton's Three Laws of Motion",mode:"notes"}],inter:[{icon:"∫",text:"Integrate ∫ x·eˣ dx using integration by parts",mode:"mathgpt"},{icon:"⚛️",text:"Explain Hybridization (sp, sp², sp³) for IPE",mode:"tutor"},{icon:"🎯",text:"Give 5 practice questions on Current Electricity",mode:"practice"}],competitive:[{icon:"⚡",text:"30s EAPCET/JEE shortcut for ∫₀^(π/2) sin²x dx",mode:"shortcut"},{icon:"🧪",text:"Create a 5-question JEE/NEET Mock Test on Chemical Bonding",mode:"mock_test"},{icon:"📈",text:"Plot y = x² - 4x + 3 and find its roots & vertex",mode:"mathgpt"}],btech:[{icon:"📐",text:"Solve dy/dx + 2y = e^(-2x), given y(0) = 1",mode:"mathgpt"},{icon:"🗄️",text:"Explain SQL Primary Key vs Foreign Key + Normalization",mode:"tutor"},{icon:"📄",text:"Solve the first 10 questions from the uploaded syllabus PDF",mode:"solve"}]};
-    const MODE_PH={solve:"Ask StudentX any subject doubt (or upload photo / PDF)...",tutor:"Ask AI Subject Tutor to teach any topic from basics...",mathgpt:"Ask MathGPT any Maths problem (stacked steps + graph)...",notes:"Enter a topic for exam-ready notes...",practice:"Enter a topic for Basic → Pro practice questions...",mock_test:"Enter syllabus / subject for a timed Mock Test...",shortcut:"Enter a problem for a 30s exam shortcut...",cheatsheet:"Enter a chapter for a formula cheat-sheet...",quiz:"Enter a topic for a 3-MCQ quick quiz...",studyplan:"Enter exam & days for a revision study plan..."};
+    const STAGE_SUG={school:[{icon:"📐",text:"Solve quadratic equation x² - 5x + 6 = 0 step by step",mode:"mathgpt"},{icon:"🔬",text:"Explain Photosynthesis with equation & diagram points",mode:"solve"},{icon:"📘",text:"Generate revision notes on Newton's Three Laws of Motion",mode:"notes"}],inter:[{icon:"∫",text:"Integrate ∫ x·eˣ dx using integration by parts",mode:"mathgpt"},{icon:"⚛️",text:"Explain Hybridization (sp, sp², sp³) for IPE",mode:"solve"},{icon:"🎯",text:"Give 5 practice questions on Current Electricity",mode:"practice"}],competitive:[{icon:"⚡",text:"30s EAPCET/JEE shortcut for ∫₀^(π/2) sin²x dx",mode:"shortcut"},{icon:"🧪",text:"Create a 5-question JEE/NEET Mock Test on Chemical Bonding",mode:"mock_test"},{icon:"📈",text:"Plot y = x² - 4x + 3 and find its roots & vertex",mode:"mathgpt"}],btech:[{icon:"📐",text:"Solve dy/dx + 2y = e^(-2x), given y(0) = 1",mode:"mathgpt"},{icon:"🗄️",text:"Explain SQL Primary Key vs Foreign Key + Normalization",mode:"solve"},{icon:"📄",text:"Solve the first 10 questions from the uploaded syllabus PDF",mode:"solve"}]};
+    const MODE_PH={solve:"Ask StudentX any doubt or topic (or upload photo / PDF)...",mathgpt:"Ask MathGPT any Maths problem (stacked steps + graph)...",notes:"Enter a topic for exam-ready notes...",practice:"Enter a topic for Basic → Pro practice questions...",mock_test:"Enter syllabus / subject for a timed Mock Test...",shortcut:"Enter a problem for a 30s exam shortcut...",cheatsheet:"Enter a chapter for a formula cheat-sheet...",quiz:"Enter a topic for a 3-MCQ quick quiz...",studyplan:"Enter exam & days for a revision study plan..."};
     const $=id=>document.getElementById(id);
     const mdParse=t=>window.marked?marked.parse(t):escapeHtml(t);
     function escapeHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
     function showToast(m){const t=$("mxToast");if(!t)return;t.textContent=m;t.style.display="block";clearTimeout(showToast._t);showToast._t=setTimeout(()=>t.style.display="none",2800);}
-    function showHowToIfNeeded(){const el=$("sxHowToNote");if(!el)return;el.style.display=localStorage.getItem("sx_howto_dismissed")==="1"?"none":"block";}
-    function dismissHowTo(){localStorage.setItem("sx_howto_dismissed","1");const el=$("sxHowToNote");if(el)el.style.display="none";}
+
+    /* Welcome Table Popup (Shows on open, hides on Okay) */
+    function showWelcomeTableIfNeeded(){if(localStorage.getItem("sx_welcome_table_ok")!=="1")$("welcomeTableModal")?.classList.add("open");}
+    function openWelcomeTable(){toggleDrawer(false);$("welcomeTableModal")?.classList.add("open");}
+    function dismissWelcomeTable(){localStorage.setItem("sx_welcome_table_ok","1");$("welcomeTableModal")?.classList.remove("open");}
+
     function isPureMathsQuery(q){const s=(q||"").toLowerCase();return/(\b(solve|integrate|differentiate|dy\/dx|d\/dx|det|eigen|matrix|laplace|limit)\b|[=+\-*/^∫√∑])/.test(s)&&!/\b(explain ai|what is ai|theory|difference between)\b/.test(s);}
 
     let sxState=(()=>{try{const s=JSON.parse(localStorage.getItem("studentx_state")||"{}");return{stage:["school","inter","competitive","btech"].includes(s.stage)?s.stage:"btech",board_or_university:s.board_or_university||"",class_or_year:s.class_or_year||"",stream_or_branch:s.stream_or_branch||"AIML",semester:s.semester||"Sem 2",target_exam:s.target_exam||"",subject:s.subject||"Engineering Mathematics II",topic:s.topic||""};}catch(e){return{stage:"btech",board_or_university:"VIT-AP University",class_or_year:"",stream_or_branch:"AIML",semester:"Sem 2",target_exam:"",subject:"Engineering Mathematics II",topic:""};}})();
@@ -619,9 +701,9 @@
     async function exportSession(id){const r=await fetch("/sessions/"+encodeURIComponent(id)+"/export",{headers:authHeaders()});if(!r.ok)return showToast("Export failed");const a=document.createElement("a");a.href=URL.createObjectURL(await r.blob());a.download=`studentx_${id}.txt`;a.click();}
     async function deleteSession(id){await fetch("/sessions/"+encodeURIComponent(id),{method:"DELETE",headers:authHeaders()});loadSessions();}
 
-    function attachLineExplainer(mdOut,bodyEl){const bar=document.createElement("div");bar.className="line-ask-bar";bar.innerHTML=`<span class="line-ask-text">Selected line</span><div style="display:flex;gap:6px;"><button type="button" class="f-chip primary-chip le-btn">🎯 Explain ONLY this line</button><button type="button" class="f-chip lc-btn">✕</button></div>`;bodyEl.appendChild(bar);let chosen="";bar.querySelector(".le-btn").onclick=()=>{if(!chosen)return;bar.classList.remove("show");sendMessage(`Explain ONLY this specific line clearly in simple steps:\n"${chosen}"`,"tutor");};bar.querySelector(".lc-btn").onclick=()=>bar.classList.remove("show");mdOut.querySelectorAll("p,li").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();const txt=el.innerText.trim();if(txt.length<3)return;chosen=txt;bar.querySelector(".line-ask-text").textContent=`"${txt.slice(0,52)}"`;bar.classList.add("show");}));}
+    function attachLineExplainer(mdOut,bodyEl){const bar=document.createElement("div");bar.className="line-ask-bar";bar.innerHTML=`<span class="line-ask-text">Selected line</span><div style="display:flex;gap:6px;"><button type="button" class="f-chip primary-chip le-btn">🎯 Explain ONLY this line</button><button type="button" class="f-chip lc-btn">✕</button></div>`;bodyEl.appendChild(bar);let chosen="";bar.querySelector(".le-btn").onclick=()=>{if(!chosen)return;bar.classList.remove("show");sendMessage(`Explain ONLY this specific line clearly in simple steps:\n"${chosen}"`,"solve");};bar.querySelector(".lc-btn").onclick=()=>bar.classList.remove("show");mdOut.querySelectorAll("p,li").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();const txt=el.innerText.trim();if(txt.length<3)return;chosen=txt;bar.querySelector(".line-ask-text").textContent=`"${txt.slice(0,52)}"`;bar.classList.add("show");}));}
     function enhanceMarkdown(c){c.querySelectorAll("blockquote").forEach(b=>{if(b.textContent.includes("FINAL ANSWER")||b.textContent.includes("SUMMARY"))b.classList.add("final-ans");});c.querySelectorAll("pre").forEach(pre=>{const code=pre.querySelector("code");if(code&&code.classList.contains("language-graph")){try{const cfg=JSON.parse(code.textContent.trim()),div=document.createElement("div");div.className="graph-box";pre.replaceWith(div);const xmin=Number(cfg.xmin??-10),xmax=Number(cfg.xmax??10),xs=[],ys=[],fn=new Function("x","return "+cfg.expr+";");for(let i=0;i<=200;i++){const x=xmin+(xmax-xmin)*(i/200);xs.push(x);ys.push(Number.isFinite(fn(x))?fn(x):null);}Plotly.newPlot(div,[{x:xs,y:ys,type:"scatter",mode:"lines",line:{color:"#2563eb",width:3}}],{title:{text:cfg.title||"Graph",font:{size:13,color:"#0f172a"}},paper_bgcolor:"#ffffff",plot_bgcolor:"#f8fafc",margin:{t:34,r:14,b:32,l:38}},{responsive:true,displayModeBar:false,scrollZoom:false});}catch(e){}return;}if(!pre.parentElement.classList.contains("code-box-wrap")){const w=document.createElement("div");w.className="code-box-wrap";pre.parentNode.insertBefore(w,pre);w.appendChild(pre);const b=document.createElement("button");b.className="copy-mini";b.textContent="Copy";b.onclick=()=>{navigator.clipboard.writeText(pre.innerText);b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1200);};w.appendChild(b);}});}
-    function addChips(bodyEl,raw=""){const r=document.createElement("div");r.className="followup-chips";const nb=document.createElement("button");nb.className="f-chip primary-chip";nb.textContent="⏭ Next 10 PDF Qs";nb.onclick=()=>{pdfBatch++;sendMessage(`Now solve the NEXT remaining questions (${(pdfBatch-1)*10+1} to ${pdfBatch*10}) from the uploaded PDF/list.`,"solve");};r.appendChild(nb);[["✨ Simpler","Explain simpler with a real-life example","tutor"],["⚡ 30s Shortcut","Give a 30-second exam shortcut","shortcut"],["📘 Short Notes","Convert into crisp exam notes","notes"],["🎯 Practice Qs","Give 3 practice questions","practice"]].forEach(([l,p,m])=>{const b=document.createElement("button");b.className="f-chip";b.textContent=l;b.onclick=()=>sendMessage(p,m);r.appendChild(b);});const lb=document.createElement("button");lb.className="f-chip";lb.textContent="▶ LiveBoard";lb.onclick=()=>openLiveBoardModal(raw);r.appendChild(lb);const sb=document.createElement("button");sb.className="f-chip";sb.textContent="📌 Save Note";sb.onclick=()=>openNotesModal(sxState.subject||"StudentX Note",raw.slice(0,800));r.appendChild(sb);bodyEl.appendChild(r);}
+    function addChips(bodyEl,raw=""){const r=document.createElement("div");r.className="followup-chips";const nb=document.createElement("button");nb.className="f-chip primary-chip";nb.textContent="⏭ Next 10 PDF Qs";nb.onclick=()=>{pdfBatch++;sendMessage(`Now solve the NEXT remaining questions (${(pdfBatch-1)*10+1} to ${pdfBatch*10}) from the uploaded PDF/list.`,"solve");};r.appendChild(nb);[["✨ Simpler","Explain simpler with a real-life example","solve"],["⚡ 30s Shortcut","Give a 30-second exam shortcut","shortcut"],["📘 Short Notes","Convert into crisp exam notes","notes"],["🎯 Practice Qs","Give 3 practice questions","practice"]].forEach(([l,p,m])=>{const b=document.createElement("button");b.className="f-chip";b.textContent=l;b.onclick=()=>sendMessage(p,m);r.appendChild(b);});const lb=document.createElement("button");lb.className="f-chip";lb.textContent="▶ LiveBoard";lb.onclick=()=>openLiveBoardModal(raw);r.appendChild(lb);const sb=document.createElement("button");sb.className="f-chip";sb.textContent="📌 Save Note";sb.onclick=()=>openNotesModal(sxState.subject||"StudentX Note",raw.slice(0,800));r.appendChild(sb);bodyEl.appendChild(r);}
     function toChat(){$("homeHero").style.display="none";$("chatStream").style.display="flex";}
     function scrollBot(){const w=$("workspace");w.scrollTop=w.scrollHeight;}
     function appendUserMsg(t,img,meta=""){toChat();const d=document.createElement("div");d.className="user-bubble";if(meta){const s=document.createElement("span");s.className="user-meta-tag";s.textContent=meta;d.appendChild(s);}if(img){const im=document.createElement("img");im.src=img;d.appendChild(im);}const sp=document.createElement("span");sp.textContent=t;d.appendChild(sp);$("chatStream").appendChild(d);scrollBot();}
@@ -631,7 +713,7 @@
       if(isSending)return;const inp=$("msgInput"),btn=$("actionCircle");
       const text=(overrideTxt!==null?overrideTxt:inp.value).trim();
       let mode=overrideMode||currentMode;
-      if(mode==="tutor"&&isPureMathsQuery(text))mode="mathgpt";
+      if(mode==="solve"&&isPureMathsQuery(text))mode="mathgpt";
       if(!text&&!pendingImage&&mode==="solve")return;
       const disp=text||`[${mode.toUpperCase()} — ${sxState.subject}]`,meta=`${sxState.stage.toUpperCase()} • ${sxState.subject||"General"} • ${mode.toUpperCase()}`;
       let msg=text;if(msg&&/pdf|questions|list/i.test(msg))msg+=`\n\n[BATCH RULE: Solve up to 10 questions cleanly and list remaining.]`;
@@ -653,7 +735,7 @@
       finally{isSending=false;btn.disabled=false;btn.style.opacity="1";updateSendIcon();}
     }
 
-    showHowToIfNeeded();renderCurriculumBar();syncCurriculum();syncAuthState();checkPdfStatus();
+    showWelcomeTableIfNeeded();renderCurriculumBar();syncCurriculum();syncAuthState();checkPdfStatus();
   </script>
 </body>
 </html>
