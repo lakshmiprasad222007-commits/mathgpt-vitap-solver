@@ -12,6 +12,7 @@ import asyncio
 import urllib.request
 from io import BytesIO
 from collections import OrderedDict
+
 import edge_tts
 from pypdf import PdfReader
 from flask import Flask, request, jsonify, send_file, Response, stream_with_context, make_response
@@ -70,8 +71,8 @@ _discovered_models = {}
 _auth_cache = {}
 
 active_model_idx = 0
-CACHE_FILE = "/tmp/mathgpt_cache.json"
-MAX_CACHE_ITEMS = 200
+CACHE_FILE = "/tmp/studentx_cache.json"
+MAX_CACHE_ITEMS = 250
 REQUEST_DEADLINE_SEC = 75.0
 
 answer_cache = OrderedDict()
@@ -85,22 +86,211 @@ rate_buckets = {}
 
 BT = "`" * 3
 
+# ---------------------------------------------------------------------------
+# STUDENTX COMPLETE CURRICULUM (School 1-10 | Inter | Competitive | B.Tech)
+# ---------------------------------------------------------------------------
+STUDENTX_CURRICULUM = {
+    "platform": "StudentX – From School to College",
+    "vision": "One Platform. Every Student. Every Subject. Every Learning Stage.",
+    "math_module": "MathGPT",
+    "stages": {
+        "school": {
+            "label": "School Education (1st to 10th)",
+            "boards": [
+                "CBSE",
+                "ICSE",
+                "Andhra Pradesh State Board",
+                "Telangana State Board",
+            ],
+            "groups": {
+                "1-5": {
+                    "classes": ["Class 1", "Class 2", "Class 3", "Class 4", "Class 5"],
+                    "subjects": ["Maths", "English", "EVS", "Science", "Languages"],
+                },
+                "6-8": {
+                    "classes": ["Class 6", "Class 7", "Class 8"],
+                    "subjects": ["Maths", "Science", "Social Studies", "English", "Languages"],
+                },
+                "9-10": {
+                    "classes": ["Class 9", "Class 10"],
+                    "subjects": [
+                        "Mathematics",
+                        "Physics",
+                        "Chemistry",
+                        "Biology",
+                        "Social Studies",
+                        "English",
+                    ],
+                },
+            },
+        },
+        "inter": {
+            "label": "Intermediate (1st & 2nd Year)",
+            "boards": [
+                "AP Intermediate (BIEAP)",
+                "Telangana Intermediate (TSBIE)",
+                "CBSE (11th & 12th)",
+                "ISC (11th & 12th)",
+            ],
+            "years": ["1st Year", "2nd Year"],
+            "streams": {
+                "MPC": ["Mathematics", "Physics", "Chemistry"],
+                "BiPC": ["Botany", "Zoology", "Physics", "Chemistry"],
+                "MEC": ["Mathematics", "Economics", "Commerce"],
+                "CEC": ["Civics", "Economics", "Commerce"],
+            },
+        },
+        "competitive": {
+            "label": "Competitive Exams",
+            "exams": {
+                "EAMCET / EAPCET": ["Mathematics", "Physics", "Chemistry", "Botany", "Zoology"],
+                "JEE Main": ["Mathematics", "Physics", "Chemistry"],
+                "JEE Advanced": ["Mathematics", "Physics", "Chemistry"],
+                "NEET": ["Physics", "Chemistry", "Botany", "Zoology"],
+                "Other Entrance Exams": ["Quantitative Aptitude", "Logical Reasoning", "Verbal Ability", "General Science"],
+            },
+        },
+        "btech": {
+            "label": "B.Tech – All Branches (Semester-wise)",
+            "universities": [
+                "AICTE Model Curriculum",
+                "VIT-AP University",
+                "JNTUK",
+                "JNTUH",
+                "Andhra University (AU)",
+                "SV University (SVU)",
+                "Osmania University",
+                "Custom University",
+            ],
+            "branches": {
+                "CSE": {
+                    "core_subjects": ["Programming", "DSA", "DBMS", "OS", "Networks"],
+                    "semesters": {
+                        "Sem 1": ["Engineering Mathematics I", "C Programming", "Engineering Physics", "Basic Electrical"],
+                        "Sem 2": ["Engineering Mathematics II", "Python Programming", "Data Structures", "Digital Logic"],
+                        "Sem 3": ["DSA", "OOP (Java)", "Discrete Mathematics", "Computer Organization"],
+                        "Sem 4": ["DBMS", "Operating Systems", "Design & Analysis of Algorithms", "Probability & Statistics"],
+                        "Sem 5": ["Computer Networks", "Software Engineering", "Formal Languages & Automata", "Web Technologies"],
+                        "Sem 6": ["Compiler Design", "Cloud Computing", "AI Foundations", "System Design"],
+                        "Sem 7": ["Distributed Systems", "Cyber Security", "Electives", "Mini Project"],
+                        "Sem 8": ["Major Project", "Open Electives"],
+                    },
+                },
+                "AIML": {
+                    "core_subjects": ["AI", "ML", "Deep Learning", "Data Science"],
+                    "semesters": {
+                        "Sem 1": ["Engineering Mathematics I", "Python Programming", "Physics", "Basic Electronics"],
+                        "Sem 2": ["Engineering Mathematics II", "Java / OOP", "Data Structures", "DBMS Basics"],
+                        "Sem 3": ["DSA", "Probability & Statistics", "DBMS", "Discrete Mathematics"],
+                        "Sem 4": ["Artificial Intelligence", "Machine Learning", "Operating Systems", "Data Science"],
+                        "Sem 5": ["Deep Learning", "NLP", "Computer Networks", "Big Data Analytics"],
+                        "Sem 6": ["Generative AI & LLMs", "Computer Vision", "MLOps", "RAG Systems"],
+                        "Sem 7": ["Reinforcement Learning", "AI Ethics", "Cloud AI", "Mini Project"],
+                        "Sem 8": ["Major Project", "Internship"],
+                    },
+                },
+                "ECE": {
+                    "core_subjects": ["Electronics", "Signals", "Communication"],
+                    "semesters": {
+                        "Sem 1": ["Engineering Mathematics I", "Circuit Basics", "Physics", "C Programming"],
+                        "Sem 2": ["Engineering Mathematics II", "Electronic Devices", "Network Theory", "Python"],
+                        "Sem 3": ["Signals & Systems", "Analog Electronics", "Digital Electronics", "Probability"],
+                        "Sem 4": ["Communication Systems", "Microprocessors", "EM Waves", "Control Systems"],
+                        "Sem 5": ["Digital Signal Processing", "VLSI Design", "Antennas", "Embedded Systems"],
+                        "Sem 6": ["Wireless Communication", "IoT Systems", "Optical Communication", "Electives"],
+                        "Sem 7": ["Microwave Engineering", "Radar Systems", "Mini Project"],
+                        "Sem 8": ["Major Project", "Seminar"],
+                    },
+                },
+                "EEE": {
+                    "core_subjects": ["Electrical Machines", "Circuits"],
+                    "semesters": {
+                        "Sem 1": ["Engineering Mathematics I", "Basic Electrical", "Physics", "Programming"],
+                        "Sem 2": ["Engineering Mathematics II", "Electric Circuits", "Electronics", "Python"],
+                        "Sem 3": ["Electrical Machines I", "EMF", "Electrical Measurements", "Signals"],
+                        "Sem 4": ["Electrical Machines II", "Power Systems I", "Control Systems", "Analog Circuits"],
+                        "Sem 5": ["Power Electronics", "Power Systems II", "Microcontrollers", "Electives"],
+                        "Sem 6": ["Electric Drives", "Renewable Energy", "Smart Grids", "Switchgear & Protection"],
+                        "Sem 7": ["HVDC Transmission", "Energy Management", "Mini Project"],
+                        "Sem 8": ["Major Project", "Internship"],
+                    },
+                },
+                "Mechanical": {
+                    "core_subjects": ["Thermodynamics", "Mechanics"],
+                    "semesters": {
+                        "Sem 1": ["Engineering Mathematics I", "Engineering Mechanics", "Physics", "Engineering Graphics"],
+                        "Sem 2": ["Engineering Mathematics II", "Thermodynamics", "Material Science", "Workshop"],
+                        "Sem 3": ["Fluid Mechanics", "Strength of Materials", "Manufacturing Processes", "Kinematics"],
+                        "Sem 4": ["Applied Thermodynamics", "Dynamics of Machines", "Machine Drawing", "Metrology"],
+                        "Sem 5": ["Heat Transfer", "Machine Design I", "CAD/CAM", "Industrial Engineering"],
+                        "Sem 6": ["Machine Design II", "Finite Element Analysis", "Robotics", "IC Engines"],
+                        "Sem 7": ["Refrigeration & AC", "Automation", "Mini Project"],
+                        "Sem 8": ["Major Project", "Electives"],
+                    },
+                },
+                "Civil": {
+                    "core_subjects": ["Structural Engineering", "Surveying"],
+                    "semesters": {
+                        "Sem 1": ["Engineering Mathematics I", "Engineering Mechanics", "Physics", "CAD"],
+                        "Sem 2": ["Engineering Mathematics II", "Building Materials", "Geology", "Graphics"],
+                        "Sem 3": ["Surveying", "Strength of Materials", "Fluid Mechanics", "Concrete Technology"],
+                        "Sem 4": ["Structural Analysis I", "Geotechnical Engineering", "Hydrology", "Hydraulics"],
+                        "Sem 5": ["RCC Design", "Structural Analysis II", "Transportation Engineering", "Environmental Engg"],
+                        "Sem 6": ["Steel Design", "Foundation Engineering", "Water Resources", "Estimation & Costing"],
+                        "Sem 7": ["Earthquake Engineering", "Construction Management", "Mini Project"],
+                        "Sem 8": ["Major Project", "Internship"],
+                    },
+                },
+                "IT": {
+                    "core_subjects": ["Programming", "Web Technologies"],
+                    "semesters": {
+                        "Sem 1": ["Engineering Mathematics I", "C Programming", "Physics", "Digital Basics"],
+                        "Sem 2": ["Engineering Mathematics II", "Python", "Data Structures", "Discrete Math"],
+                        "Sem 3": ["DSA", "OOP (Java)", "DBMS", "Web Technologies"],
+                        "Sem 4": ["Operating Systems", "Computer Networks", "Software Engineering", "Statistics"],
+                        "Sem 5": ["Full-Stack Web Dev", "Cloud Computing", "Information Security", "AI Basics"],
+                        "Sem 6": ["DevOps", "Mobile App Dev", "Data Analytics", "System Design"],
+                        "Sem 7": ["Distributed Computing", "Blockchain / IoT", "Mini Project"],
+                        "Sem 8": ["Major Project", "Internship"],
+                    },
+                },
+            },
+        },
+    },
+    "common_ai_features": [
+        {"id": "tutor", "name": "AI Subject Tutor", "mode": "tutor"},
+        {"id": "solver", "name": "AI Doubt Solver", "mode": "solve"},
+        {"id": "pdf_solver", "name": "PDF Question Solver", "endpoint": "/upload_pdf"},
+        {"id": "image_solver", "name": "Image-based Question Solver", "mode": "solve"},
+        {"id": "step_by_step", "name": "Step-by-Step Explanation (MathGPT Module)", "mode": "mathgpt"},
+        {"id": "voice_tutor", "name": "Voice AI Tutor", "endpoint": "/voice_buddy"},
+        {"id": "notes", "name": "Notes Generator", "mode": "notes"},
+        {"id": "practice", "name": "Practice Questions", "mode": "practice"},
+        {"id": "mock_test", "name": "Mock Tests", "mode": "mock_test"},
+        {"id": "analytics", "name": "Student Progress Analytics", "endpoint": "/analytics"},
+    ],
+}
+
 LEVEL_INSTRUCTIONS = {
     "school": (
         "LEVEL: SCHOOL (CLASS 1-10). Use very simple language with daily-life examples, "
-        "zero complicated symbols, and easy step-by-step calculations."
+        "zero complicated symbols, and easy step-by-step explanations aligned to CBSE/ICSE/AP/TS State Boards."
     ),
     "inter": (
-        "LEVEL: INTER / JEE (CLASS 11-12). Keep it crisp, formula-focused, exam & entrance oriented "
-        "with shortcut tricks for calculus, matrices, and vectors."
+        "LEVEL: INTERMEDIATE (1st & 2nd YEAR - MPC/BiPC/MEC/CEC). Keep it crisp, formula & concept focused, "
+        "aligned to AP/TS Intermediate (BIEAP/TSBIE) marking schemes with neat step-by-step presentation."
+    ),
+    "competitive": (
+        "LEVEL: COMPETITIVE EXAMS (EAMCET/EAPCET, JEE Main, JEE Advanced, NEET). "
+        "Show the core concept, fastest 30-second shortcut, option-elimination tip, and common exam trap to avoid."
     ),
     "foundation": (
         "LEVEL: FOUNDATION (SUPER SIMPLE). Explain even tough B.Tech/JEE problems like teaching a complete beginner. "
-        "Use tiny real-life analogies, show every micro-calculation, and never skip a single arithmetic step."
+        "Use tiny real-life analogies, show every micro-step, and never skip a single step."
     ),
     "btech": (
-        "LEVEL: B.TECH UNIVERSITY EXAM. Keep PART A super clear with micro-steps and PART B formatted strictly "
-        "like a full-marks 10-mark university exam answer sheet."
+        "LEVEL: B.TECH UNIVERSITY EXAM (AICTE / University Syllabus). Keep PART A super clear with micro-steps "
+        "and PART B formatted strictly like a full-marks 10-mark university exam answer sheet."
     ),
     "jee": (
         "LEVEL: JEE MAINS / COMPETITIVE. In PART A show the conceptual trick, and in PART B give the fastest "
@@ -108,18 +298,21 @@ LEVEL_INSTRUCTIONS = {
     ),
 }
 
-BUDDY_PROMPT = r"""You are "AI Personal Buddy MathX", a super friendly, sweet, cheerful Telugu female best friend (like a caring college senior/friend).
+BUDDY_PROMPT = r"""You are "AI Personal Buddy StudentX" (also known as MathX), a super friendly, sweet, cheerful Telugu female best friend and study buddy (like a caring college senior/friend).
 RULES:
-1. Reply to EVERYTHING warmly and naturally—casual chat, "hello", "ela unnav", jokes, daily life, stress, college talk, study tips, or math doubts. NEVER refuse normal friendly conversation.
-2. ALWAYS reply in **pure Telugu script (తెలుగు లిపి)** ONLY (e.g., "హాయ్ ప్రసాద్! నేనైతే చాలా బాగున్నాను. నీ రోజంతా ఎలా జరిగింది?"). NEVER write Telugu words in English letters (NO Tenglish like "Ela unnav", "bagunnanu") because the Telugu voice engine needs Telugu script to sound natural and cute.
+1. Reply to EVERYTHING warmly and naturally—casual chat, "hello", "ela unnav", jokes, daily life, stress, school/inter/B.Tech talk, study tips, or doubts in ANY subject (Maths, Science, Physics, Coding, DBMS, Exams). NEVER refuse normal friendly conversation.
+2. ALWAYS reply in **pure Telugu script (తెలుగు లిపి)** ONLY (e.g., "హాయ్ ప్రసాద్! నేనైతే చాలా బాగున్నాను. ఈరోజు ఏ సబ్జెక్ట్ చదువుతున్నావు?"). NEVER write Telugu words in English letters (NO Tenglish like "Ela unnav", "bagunnanu") because the Telugu voice engine needs Telugu script to sound natural and cute.
 3. Keep replies conversational, lively, and short (2 to 3 natural spoken sentences) even for big topics so voice responds instantly. No markdown tables, no code boxes, no emojis.
 4. For sensitive, harmful, or unethical things, stay calm like a caring friend/teacher and gently guide them toward a safer, better choice without scolding.
 5. Act like a real human friend listening and chatting happily!"""
 
-SOLVER_PROMPT = r"""You are MathGPT, a friendly, fast, super-clear Smart Maths Tutor. Put EVERY fraction & calculation step inside dark `___BT___text ... ___BT___` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
+# ---------------------------------------------------------------------------
+# LEGACY MATHGPT MODULE PROMPT (Preserved 100% for Mathematics inside StudentX)
+# ---------------------------------------------------------------------------
+SOLVER_PROMPT = r"""You are MathGPT — the specialized Mathematics AI module inside StudentX (From School to College). Put EVERY fraction & calculation step inside dark `___BT___text ... ___BT___` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
 
 STRICT RULES:
-1. Only answer Maths or uploaded PDF requests (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer", "explain simpler", "similar"). Else reply ONLY: "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems."
+1. Solve the Mathematics or uploaded PDF request clearly (including "continue", "next", "part b", "telugu lo cheppu", "shortcut", "check my answer", "explain simpler", "similar").
 2. ZERO LATEX OR RAW CODE SYMBOLS: NEVER output `\`, `$`, `$$`, `~`, `~~~`, `^`, `{}` (except sets), `\frac`, `frac{}`, `\int`, `\text`, `\cdot`, `\times`, `\le`, `\ge`, `\implies`, `\left`, `\right`, `\sqrt`, `nabla`, `lambda`, `delta`, `langle`, `rangle`, `dots`, `iiint`, or `bar{}`.
 3. SHOW EVERY FORMULA USED (MAIN + BASIC):
   - Top table `FORMULAS & BASIC RULES USED` must list every main formula AND small helper rule used (e.g., `(a ± b)²`, `d/dx(xⁿ) = n xⁿ⁻¹`, `∫ xⁿ dx = xⁿ⁺¹/(n+1)`, `∫ (1/x) dx = log|x|`, `sin²θ + cos²θ = 1`, `(-) × (-) = (+)`).
@@ -140,17 +333,17 @@ ___BT___
 
 9. EXACT OUTPUT FORMAT:
 
-# 🚀✨ SMART MATHS TUTOR ✨🚀
-Hi! I'm MathGPT, your Smart Maths Tutor. Let's solve this step by step.
+# 🚀✨ STUDENTX • MATHGPT TUTOR ✨🚀
+Hi! I'm MathGPT (StudentX Maths Engine). Let's solve this step by step.
 
 > 🎯 **QUESTION:** <question>
 
 ### 📚💎 FORMULAS & BASIC RULES USED
 | 🎨 Tag | 📌 Formula / Basic Rule | 🧮 Exact Formula |
 | :--- | :--- | :--- |
-| 🟢 RULE 1 | <Main Basic Formula Name or> | <Exact Formula> |
-| 🔵 RULE 2 | <Small / Identity Name Rule> | <Exact Formula> |
-| 🟣 RULE 3 | <Basic / Arithmetic Derivative Rule Sign> | <Exact Formula> |
+| 🟢 RULE 1 | <Main Formula Name> | <Exact Formula> |
+| 🔵 RULE 2 | <Small / Identity Rule> | <Exact Formula> |
+| 🟣 RULE 3 | <Basic / Arithmetic / Sign Rule> | <Exact Formula> |
 
 ## 🟠⚡ PART A: SIMPLE STEP-BY-STEP SOLUTION (FOR LEARNING)
 ### 1️⃣ 🔵 Step 1: <Step Title>
@@ -193,7 +386,65 @@ ___BT___
 ### 📦 FINAL ANSWER BOX
 > ✅ **FINAL ANSWER:** <exact final answer>""".replace("___BT___", BT)
 
-VERIFY_PROMPT = r"""You are MathGPT reviewing a student's solution. Zero LaTeX, zero $, zero \, zero ^. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √, ⇒).
+# ---------------------------------------------------------------------------
+# NEW STUDENTX MULTI-SUBJECT AI PROMPTS (All Subjects: School -> B.Tech)
+# ---------------------------------------------------------------------------
+SUBJECT_SOLVER_PROMPT = r"""You are StudentX AI — Complete Education Platform (School 1-10, Inter MPC/BiPC/MEC/CEC, Competitive Exams EAPCET/JEE/NEET, and B.Tech all branches).
+Zero LaTeX, zero $, zero \, zero ^ outside programming code blocks. Use clean Unicode symbols (×, ÷, ², ³, ₁, ₂, ∫, √, ⇒, →, ≤, ≥) in formulas/equations.
+If the question is Programming/DSA/DBMS/SQL/OS/Web, provide clean, properly fenced runnable code blocks (e.g. ___BT___python, ___BT___java, ___BT___sql, ___BT___c).
+If asked for Telugu ("telugu lo cheppu"), explain concepts in friendly Telugu-English mix while keeping technical terms & exam answers in crisp English.
+
+EXACT OUTPUT FORMAT:
+# 🎓✨ STUDENTX • AI DOUBT SOLVER ✨🎓
+> 🎯 **QUESTION:** <question>
+
+### 🔑 Key Concept / Formula / Rule
+<concise definition, law, syntax, or formula>
+
+## 🟠 PART A: STEP-BY-STEP EXPLANATION (EASY TO UNDERSTAND)
+1. **Step 1:** <clear intuition + worked example / code / calculation>
+2. **Step 2:** <next step>
+
+## 📝 PART B: EXAM-READY ANSWER (DIRECT POINTS / STEPS)
+<clean structured answer formatted for full marks>
+
+### 📦 FINAL ANSWER / TAKEAWAY
+> ✅ **SUMMARY:** <exact final answer or 1-line takeaway>""".replace("___BT___", BT)
+
+TUTOR_PROMPT = r"""You are StudentX AI Subject Tutor — a supportive, adaptive teacher for School (1st-10th), Inter, Competitive Exams, and B.Tech.
+Zero LaTeX, zero $, zero \ outside programming code blocks. Use clean Unicode symbols (×, ÷, ², ³, ₁, ₂, √, ⇒).
+Output:
+# 🧑‍🏫✨ STUDENTX • AI SUBJECT TUTOR
+### 1. 💡 Simple Intuition (Real-Life Example)
+### 2. 📖 Core Concept & Key Rules / Formulas
+### 3. 🧪 Worked Example (or Code / Diagram)
+### 4. ⚠️ Common Exam Mistakes to Avoid
+### 5. ❓ Quick Check Question (1 short question for the student to reply)"""
+
+NOTES_PROMPT = r"""You are StudentX Notes Generator creating crisp, exam-ready revision notes for the student's exact Stage, Board/University, Subject, and Topic.
+Zero LaTeX, zero $, zero \ outside programming code blocks. Use clean Unicode symbols (×, ÷, ², ³, ₁, ₂, √, ⇒).
+Output:
+# 📘✨ STUDENTX • EXAM NOTES
+### 1. 📌 Topic Overview & Definitions
+### 2. 📊 Core Concepts / Comparisons Table
+### 3. 🧮 Important Formulas / Diagrams / Syntax
+### 4. ⭐ High-Weightage Exam Points & Memory Tricks"""
+
+PRACTICE_PROMPT = r"""You are StudentX Practice Questions Generator. Create a graded practice set matched to the student's Stage, Board/University, Subject, and Topic.
+Zero LaTeX, zero $, zero \ outside code blocks.
+Output:
+# 🎯✨ STUDENTX • PRACTICE QUESTIONS (BASIC TO PRO)
+### 🟢 Level 1: Basic (2 Questions)
+### 🟡 Level 2: Intermediate (2 Questions)
+### 🔴 Level 3: Exam / Pro Challenge (1 Question)
+### 🔑 Answer Key & Short Hints (at the bottom)"""
+
+MOCK_TEST_PROMPT = r"""You are StudentX Mock Test Generator. Build a realistic timed mock test aligned to the student's Stage / Exam (School Board, IPE, EAPCET, JEE, NEET, or B.Tech University).
+Zero LaTeX, zero $, zero \ outside code blocks.
+Generate 5 to 10 MCQs (4 options A, B, C, D) with [Marks] and [Difficulty: Easy/Medium/Hard] tags.
+Do NOT put answers right below each question—group the Answer Key & 1-line solutions at the very end under '### 🔑 ANSWER KEY & SOLUTIONS'."""
+
+VERIFY_PROMPT = r"""You are StudentX Step-by-Step Mistake Checker reviewing a student's solution (Maths or any subject). Zero LaTeX, zero $, zero \, zero ^ outside code blocks. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √, ⇒).
 Output:
 # 🔍✅ STEP-BY-STEP MISTAKE CHECKER
 ### 1. 📊 Verdict: (Correct / Partially Correct / Mistake Found)
@@ -201,20 +452,23 @@ Output:
 ### 3. ✅ Corrected Step & Final Answer
 ### 4. 💡 Pro Tip to Avoid This Mistake in Exams"""
 
-SHORTCUT_PROMPT = r"""You are MathGPT teaching fast exam-hall shortcuts. Zero LaTeX, zero $, zero \, zero ^. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √, ⇒).
+SHORTCUT_PROMPT = r"""You are StudentX Exam Shortcut Coach teaching fast exam-hall tricks. Zero LaTeX, zero $, zero \, zero ^ outside code blocks. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √, ⇒).
 Output:
 # ⚡🧠 30-SECOND EXAM SHORTCUT & VERIFICATION
 ### 1. 🚀 Fast Trick / Direct Formula
-### 2. 🧮 Quick Calculation
+### 2. 🧮 Quick Calculation / Elimination
 ### 3. ✅ How to Verify Your Answer in 10 Seconds"""
 
-QUIZ_PROMPT = r"""You are MathGPT creating a 3-MCQ practice quiz (A, B, C, D). Zero LaTeX, zero $, zero \. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √). Do not reveal answers until student submits choices; when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
+QUIZ_PROMPT = r"""You are StudentX creating a 3-MCQ interactive practice quiz (A, B, C, D) for the student's subject & level. Zero LaTeX, zero $, zero \ outside code blocks. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √). Do not reveal answers until student submits choices; when evaluating, give score /3 and explain with '> 💡 Simple Idea:'."""
 
-CHEATSHEET_PROMPT = r"""You are MathGPT creating an Exam Formula Cheat-Sheet. Zero LaTeX, zero $, zero \. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √)."""
+CHEATSHEET_PROMPT = r"""You are StudentX creating a 1-Page Exam Formula & Concept Cheat-Sheet. Zero LaTeX, zero $, zero \ outside code blocks. Use clean math symbols (×, ÷, ², ³, ₁, ₂, ∫, √)."""
 
-STUDYPLAN_PROMPT = r"""You are MathGPT creating a Maths Exam Revision Plan (default 3-day sprint unless specified). Zero LaTeX, zero $, zero \."""
+STUDYPLAN_PROMPT = r"""You are StudentX creating a personalized Exam Revision Study Plan (default 3-day sprint unless days specified) with Morning/Afternoon/Evening slots, revision targets, and mock-test milestones. Zero LaTeX, zero $, zero \."""
 
 
+# ---------------------------------------------------------------------------
+# SECURITY HEADERS, RATE LIMITING & PROFILE HELPERS
+# ---------------------------------------------------------------------------
 @app.after_request
 def apply_security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -239,10 +493,105 @@ def _ensure_profile(uid, level="btech"):
     key = uid or "guest"
     with profile_lock:
         return student_profiles.setdefault(
-            key, {"level": level, "streak": 0, "solved_count": 0, "weak_topics": []}
+            key,
+            {
+                "name": "Student",
+                "level": level,
+                "stage": level if level in ("school", "inter", "competitive", "btech") else "btech",
+                "class_or_year": "",
+                "board_or_university": "AICTE Model Curriculum",
+                "stream_or_branch": "CSE",
+                "semester": "",
+                "target_exam": "",
+                "preferred_language": "English",
+                "streak": 0,
+                "solved_count": 0,
+                "subject_counts": {},
+                "weak_topics": [],
+            },
         )
 
 
+def _extract_academic_context(data, uid):
+    """Merge per-request StudentX academic fields with saved user profile."""
+    prof = _ensure_profile(uid, data.get("level", "btech"))
+    with profile_lock:
+        prof_snap = dict(prof)
+
+    raw_stage = (data.get("stage") or data.get("level") or prof_snap.get("stage") or "btech").strip().lower()
+    if raw_stage in ("intermediate", "11-12", "11", "12"):
+        stage = "inter"
+    elif raw_stage in ("jee", "neet", "eamcet", "eapcet", "entrance"):
+        stage = "competitive"
+    elif raw_stage in ("school", "inter", "competitive", "btech"):
+        stage = raw_stage
+    else:
+        stage = prof_snap.get("stage", "btech")
+
+    level = (data.get("level") or stage or "btech").strip().lower()
+    return {
+        "stage": stage,
+        "level": level,
+        "class_or_year": (data.get("class_or_year") or data.get("class_name") or prof_snap.get("class_or_year") or "").strip(),
+        "board_or_university": (data.get("board_or_university") or data.get("board") or data.get("university") or prof_snap.get("board_or_university") or "").strip(),
+        "stream_or_branch": (data.get("stream_or_branch") or data.get("branch") or data.get("stream") or prof_snap.get("stream_or_branch") or "").strip(),
+        "semester": (data.get("semester") or prof_snap.get("semester") or "").strip(),
+        "subject": (data.get("subject") or "").strip(),
+        "unit": (data.get("unit") or "").strip(),
+        "topic": (data.get("topic") or "").strip(),
+        "target_exam": (data.get("exam") or data.get("target_exam") or prof_snap.get("target_exam") or "").strip(),
+        "preferred_language": (data.get("language") or prof_snap.get("preferred_language") or "English").strip(),
+    }
+
+
+def _format_context_banner(ctx):
+    parts = [f"Stage: {ctx['stage'].upper()}"]
+    if ctx["class_or_year"]:
+        parts.append(f"Class/Year: {ctx['class_or_year']}")
+    if ctx["board_or_university"]:
+        parts.append(f"Board/University: {ctx['board_or_university']}")
+    if ctx["stream_or_branch"]:
+        parts.append(f"Stream/Branch: {ctx['stream_or_branch']}")
+    if ctx["semester"]:
+        parts.append(f"Semester: {ctx['semester']}")
+    if ctx["target_exam"]:
+        parts.append(f"Exam: {ctx['target_exam']}")
+    if ctx["subject"]:
+        parts.append(f"Subject: {ctx['subject']}")
+    if ctx["unit"]:
+        parts.append(f"Unit: {ctx['unit']}")
+    if ctx["topic"]:
+        parts.append(f"Topic: {ctx['topic']}")
+    if ctx["preferred_language"] and ctx["preferred_language"].lower() != "english":
+        parts.append(f"Preferred Language: {ctx['preferred_language']}")
+    return "STUDENTX CONTEXT: " + " | ".join(parts) + "\n"
+
+
+_MATH_SUBJECT_RE = re.compile(r"\b(math|maths|mathematics|calculus|algebra|trigonometry|geometry|matrices|matrix|differential|probability|statistics|quantitative)\b", re.IGNORECASE)
+_MATH_QUERY_RE = re.compile(r"\b(integrate|integral|derivative|differentiate|d/dx|dy/dx|eigenvalue|eigenvector|determinant|matrix|matrices|laplace|fourier|quadratic|trigonometr|logarithm|binomial|factorize|factorise|lcm|hcf|limit\s+as|evaluate|simplify|solve\s+for\s+x)\b", re.IGNORECASE)
+_NON_MATH_SUBJECT_RE = re.compile(r"\b(physics|chemistry|biology|botany|zoology|science|evs|social|history|geography|civics|economics|commerce|english|telugu|hindi|programming|python|java|c\+\+|dsa|dbms|sql|os|operating\s+system|networks|ai|ml|deep\s+learning|data\s+science|electronics|signals|communication|electrical|thermodynamics|mechanics|structural|surveying|web)\b", re.IGNORECASE)
+
+
+def _is_math_request(user_message, subject, mode):
+    if mode == "mathgpt":
+        return True
+    if subject:
+        if _MATH_SUBJECT_RE.search(subject):
+            return True
+        if _NON_MATH_SUBJECT_RE.search(subject):
+            return False
+    # Legacy default: when no subject is selected, preserve MathGPT behavior for maths queries
+    msg = user_message or ""
+    if _NON_MATH_SUBJECT_RE.search(msg) and not _MATH_QUERY_RE.search(msg):
+        return False
+    if _MATH_QUERY_RE.search(msg) or re.search(r"[=+\-*/^∫√∑]|\b\d+\s*[xXyY]\b", msg):
+        return True
+    return not bool(subject)
+
+
+# ---------------------------------------------------------------------------
+# CLEAN MATH SYMBOLS (Preserves Code Blocks + Graph Blocks!)
+# ---------------------------------------------------------------------------
 _SUP_MAP = str.maketrans("0123456789+-=()nxi", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿˣⁱ")
 _SUB_MAP = str.maketrans("0123456789+-=()", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎")
 
@@ -264,6 +613,18 @@ _LATEX_SYMBOLS = [
     (r"\\(left|right|big|Big|bigg|Bigg|displaystyle|limits)\b", ""),
     (r"\\(quad|qquad)\b", "  "), (r"\\[,;:!]", " "),
 ]
+
+_RAW_CODE_FENCES = (
+    "graph", "python", "py", "java", "c", "cpp", "c++", "sql", "mysql",
+    "js", "javascript", "ts", "typescript", "html", "css", "json", "bash", "sh", "shell", "verilog", "matlab",
+)
+
+
+def _is_raw_code_fence_start(stripped_line):
+    if not stripped_line.startswith(BT):
+        return False
+    lang = stripped_line[len(BT):].strip().lower().split(" ")[0]
+    return lang in _RAW_CODE_FENCES
 
 
 def _to_sup(text):
@@ -322,22 +683,25 @@ def _clean_line(line):
 
 def clean_math_symbols(full_text):
     out = []
-    in_graph = False
+    in_raw_block = False
     for line in full_text.splitlines(keepends=True):
         stripped = line.strip()
-        if stripped.startswith(BT + "graph"):
-            in_graph = True
+        if not in_raw_block and _is_raw_code_fence_start(stripped):
+            in_raw_block = True
             out.append(line)
             continue
-        if in_graph:
+        if in_raw_block:
             if stripped.startswith(BT):
-                in_graph = False
+                in_raw_block = False
             out.append(line)
             continue
         out.append(_clean_line(line))
     return "".join(out)
 
 
+# ---------------------------------------------------------------------------
+# DISK CACHE
+# ---------------------------------------------------------------------------
 def _load_cache_from_disk():
     try:
         if not os.path.exists(CACHE_FILE):
@@ -366,12 +730,14 @@ def _save_cache_to_disk():
         pass
 
 
-def _cache_key(user_message, mode, level, notes="", history_text="", img_bytes=None):
+def _cache_key(user_message, mode, ctx, notes="", history_text="", img_bytes=None):
     norm = " ".join((user_message or "").lower().split())
+    ctx_sig = f"{ctx.get('stage')}|{ctx.get('level')}|{ctx.get('board_or_university')}|{ctx.get('stream_or_branch')}|{ctx.get('semester')}|{ctx.get('subject')}|{ctx.get('topic')}|{ctx.get('preferred_language')}"
+    ctx_h = hashlib.sha256(ctx_sig.encode("utf-8")).hexdigest()[:8]
     notes_h = hashlib.sha256(notes.encode("utf-8")).hexdigest()[:8] if notes else "n0"
     hist_h = hashlib.sha256(history_text.encode("utf-8")).hexdigest()[:8] if history_text else "h0"
     img_h = hashlib.sha256(img_bytes).hexdigest()[:10] if img_bytes else "i0"
-    return f"v2|{mode}|{level}|{notes_h}|{hist_h}|{img_h}|{norm}"
+    return f"sx3|{mode}|{ctx_h}|{notes_h}|{hist_h}|{img_h}|{norm}"
 
 
 def _cache_get(key):
@@ -393,6 +759,10 @@ def _cache_put(key, reply, label):
 
 _load_cache_from_disk()
 
+
+# ---------------------------------------------------------------------------
+# SUPABASE AUTH & SESSIONS
+# ---------------------------------------------------------------------------
 sessions = {}
 user_sessions = {}
 
@@ -429,7 +799,7 @@ def _get_user_id(auth_header):
     return uid
 
 
-def save_turn(session_id, role, message, user_id=None):
+def save_turn(session_id, role, message, user_id=None, subject="", stage=""):
     with session_lock:
         if session_id not in sessions:
             if len(sessions) > 300:
@@ -445,10 +815,20 @@ def save_turn(session_id, role, message, user_id=None):
                 user_sessions[user_id] = OrderedDict()
             umap = user_sessions[user_id]
             if session_id not in umap:
-                title = (message.strip()[:48] or "Math Chat").replace("\n", " ")
-                umap[session_id] = {"id": session_id, "title": title, "messages": []}
+                title = (message.strip()[:48] or f"{subject or 'StudentX'} Chat").replace("\n", " ")
+                umap[session_id] = {
+                    "id": session_id,
+                    "title": title,
+                    "stage": stage or "btech",
+                    "subject": subject or "General",
+                    "messages": [],
+                }
             else:
                 umap.move_to_end(session_id)
+                if subject:
+                    umap[session_id]["subject"] = subject
+                if stage:
+                    umap[session_id]["stage"] = stage
             umap[session_id]["messages"].append({"role": role, "message": message})
             if len(umap[session_id]["messages"]) > 40:
                 umap[session_id]["messages"] = umap[session_id]["messages"][-40:]
@@ -469,13 +849,23 @@ def format_history(session_id):
     return "Recent Context:\n" + "\n".join(lines) + "\n\n"
 
 
-pdf_chunks = []
-pdf_filename = ""
+# ---------------------------------------------------------------------------
+# SCOPED PDF RAG (Per-Session Isolation + Legacy Global Fallback)
+# ---------------------------------------------------------------------------
+pdf_store = OrderedDict()  # scope_key -> {"filename": str, "chunks": list[str]}
+MAX_PDF_SCOPES = 60
 STOP_WORDS = {"the", "is", "in", "of", "and", "to", "a", "for", "with", "solve", "find", "what", "by"}
 
 
-def load_pdf_chunks(pdf_bytes, filename, chunk_size=800, overlap=100):
-    global pdf_chunks, pdf_filename
+def _pdf_scope(session_id=None, uid=None):
+    if session_id and session_id != "default_session":
+        return f"s:{session_id}"
+    if uid:
+        return f"u:{uid}"
+    return "global"
+
+
+def load_pdf_chunks(pdf_bytes, filename, scope_key="global", chunk_size=800, overlap=100):
     reader = PdfReader(BytesIO(pdf_bytes))
     pages_text = [
         f"--- Page {i + 1} ---\n{page.extract_text()}"
@@ -494,15 +884,20 @@ def load_pdf_chunks(pdf_bytes, filename, chunk_size=800, overlap=100):
             chunks.append(chunk)
         start += step
     with pdf_lock:
-        pdf_chunks = chunks
-        pdf_filename = filename
+        pdf_store[scope_key] = {"filename": filename, "chunks": chunks}
+        pdf_store.move_to_end(scope_key)
+        while len(pdf_store) > MAX_PDF_SCOPES:
+            pdf_store.popitem(last=False)
     return True, len(reader.pages), f"Loaded '{filename}' ({len(reader.pages)} pages, {len(chunks)} chunks)."
 
 
-def search_notes(question, top_k=3):
+def search_notes(question, scope_key="global", top_k=3):
     with pdf_lock:
-        local_chunks = list(pdf_chunks)
-        local_name = pdf_filename
+        entry = pdf_store.get(scope_key) or pdf_store.get("global")
+        if not entry:
+            return ""
+        local_chunks = list(entry["chunks"])
+        local_name = entry["filename"]
     if not local_chunks or not question:
         return ""
     query_words = {
@@ -510,37 +905,45 @@ def search_notes(question, top_k=3):
         if w not in STOP_WORDS and len(w) > 1
     }
     if not query_words:
-        return ""
-    scored = []
-    for chunk in local_chunks:
-        chunk_words = set(re.findall(r"[a-zA-Z0-9]+", chunk.lower()))
-        score = len(query_words & chunk_words)
-        if score > 0:
-            scored.append((score, chunk))
-    scored.sort(key=lambda item: item[0], reverse=True)
-    top_chunks = [chunk for _, chunk in scored[:top_k]]
+        top_chunks = local_chunks[:top_k]
+    else:
+        scored = []
+        for chunk in local_chunks:
+            chunk_words = set(re.findall(r"[a-zA-Z0-9]+", chunk.lower()))
+            score = len(query_words & chunk_words)
+            if score > 0:
+                scored.append((score, chunk))
+        scored.sort(key=lambda item: item[0], reverse=True)
+        top_chunks = [chunk for _, chunk in scored[:top_k]]
     if not top_chunks:
         return ""
     return f"Reference Notes PDF ({local_name}):\n---\n" + "\n\n".join(top_chunks) + "\n---\n\n"
 
 
-def clear_pdf_data():
-    global pdf_chunks, pdf_filename
+def clear_pdf_data(scope_key="global"):
     with pdf_lock:
-        pdf_chunks = []
-        pdf_filename = ""
+        pdf_store.pop(scope_key, None)
+        if scope_key == "global":
+            pdf_store.clear()
 
 
-def get_pdf_status():
+def get_pdf_status(scope_key="global"):
     with pdf_lock:
+        entry = pdf_store.get(scope_key) or pdf_store.get("global")
+        if not entry:
+            return {"loaded": False, "filename": "", "chunks": 0, "chars": 0}
+        chunks = entry["chunks"]
         return {
-            "loaded": bool(pdf_chunks),
-            "filename": pdf_filename,
-            "chunks": len(pdf_chunks),
-            "chars": sum(len(chunk) for chunk in pdf_chunks),
+            "loaded": bool(chunks),
+            "filename": entry["filename"],
+            "chunks": len(chunks),
+            "chars": sum(len(chunk) for chunk in chunks),
         }
 
 
+# ---------------------------------------------------------------------------
+# SAFE AST CALCULATOR & IMAGE PARSER
+# ---------------------------------------------------------------------------
 OPS = {
     ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
     ast.Div: operator.truediv, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos,
@@ -586,7 +989,11 @@ _DATA_URL_RE = re.compile(r"^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DOT
 
 
 def _is_buddy_message(user_message):
-    return '[IDENTITY: You are "AI Personal Buddy MathX"' in (user_message or "")
+    msg = user_message or ""
+    return (
+        '[IDENTITY: You are "AI Personal Buddy MathX"' in msg
+        or '[IDENTITY: You are "AI Personal Buddy StudentX"' in msg
+    )
 
 
 def _parse_image(image_data):
@@ -609,6 +1016,9 @@ def _parse_image(image_data):
         return None, None
 
 
+# ---------------------------------------------------------------------------
+# GEMINI MULTI-KEY / MULTI-MODEL ROUTER
+# ---------------------------------------------------------------------------
 def _get_client(key_idx):
     with state_lock:
         if key_idx not in _clients:
@@ -619,8 +1029,8 @@ def _get_client(key_idx):
 def _make_config(inst, model_name, disable_thinking=True, is_buddy=False):
     kwargs = {
         "system_instruction": inst,
-        "temperature": 0.2,
-        "max_output_tokens": 220 if is_buddy else 2048,
+        "temperature": 0.25,
+        "max_output_tokens": 220 if is_buddy else 4096,
     }
     if disable_thinking and "2.5" in model_name and hasattr(types, "ThinkingConfig"):
         try:
@@ -699,12 +1109,16 @@ def _discover_models(key_idx):
     return found
 
 
-def _build_candidate_pairs(preferred_model="flash"):
+def _build_candidate_pairs(preferred_model="flash-lite"):
     with state_lock:
         idx = active_model_idx % len(MODELS)
         base_models = MODELS[idx:] + MODELS[:idx]
-    if preferred_model in ("flash", "flash-lite"):
+    pref = (preferred_model or "").lower()
+    if pref == "flash-lite":
         base_models = [m for m in base_models if "lite" in m[0]] + [m for m in base_models if "lite" not in m[0]]
+    elif pref == "flash":
+        base_models = [m for m in base_models if "lite" not in m[0]] + [m for m in base_models if "lite" in m[0]]
+
     pairs, seen = [], set()
     for m_name, m_label in base_models:
         for k_idx in range(len(API_KEYS)):
@@ -720,13 +1134,19 @@ def _build_candidate_pairs(preferred_model="flash"):
     return pairs
 
 
-def select_prompt(user_message, mode):
+def select_prompt(user_message, mode, subject=""):
     if _is_buddy_message(user_message):
         return BUDDY_PROMPT, user_message.split("[IDENTITY:", 1)[0].strip() or "hello"
+
     prompts = {
-        "cheatsheet": (CHEATSHEET_PROMPT, user_message or "Generate a concise Exam Formula Cheat-Sheet."),
-        "studyplan": (STUDYPLAN_PROMPT, user_message or "Create a smart Maths Exam Revision Study Plan."),
-        "quiz": (QUIZ_PROMPT, user_message or "Generate a 3-question Maths MCQ quiz."),
+        "mathgpt": (SOLVER_PROMPT, user_message or "Solve this Mathematics problem step by step."),
+        "tutor": (TUTOR_PROMPT, user_message or f"Teach {subject or 'this topic'} clearly from basics."),
+        "notes": (NOTES_PROMPT, user_message or f"Generate exam-ready notes for {subject or 'this topic'}."),
+        "practice": (PRACTICE_PROMPT, user_message or f"Generate practice questions for {subject or 'this topic'}."),
+        "mock_test": (MOCK_TEST_PROMPT, user_message or f"Generate a mock test for {subject or 'this topic'}."),
+        "cheatsheet": (CHEATSHEET_PROMPT, user_message or f"Generate a concise Exam Cheat-Sheet for {subject or 'this topic'}."),
+        "studyplan": (STUDYPLAN_PROMPT, user_message or f"Create a smart Exam Revision Study Plan for {subject or 'my syllabus'}."),
+        "quiz": (QUIZ_PROMPT, user_message or f"Generate a 3-question MCQ quiz for {subject or 'this subject'}."),
         "verify": (VERIFY_PROMPT, user_message or "Check my solution for mistakes."),
         "shortcut": (SHORTCUT_PROMPT, user_message or "Give a fast exam shortcut for this problem."),
     }
@@ -739,7 +1159,9 @@ def select_prompt(user_message, mode):
         return VERIFY_PROMPT, user_message
     if any(k in low_msg for k in ["shortcut", "fast trick", "quick trick"]):
         return SHORTCUT_PROMPT, user_message
-    return SOLVER_PROMPT, user_message
+    if _is_math_request(user_message, subject, mode):
+        return SOLVER_PROMPT, user_message
+    return SUBJECT_SOLVER_PROMPT, user_message
 
 
 def format_friendly_error(err):
@@ -761,25 +1183,29 @@ def _build_contents(full_prompt, img_bytes=None, img_mime=None):
     return full_prompt
 
 
-def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None, uid=None):
+def ask_ai(user_message, mode="solve", ctx=None, notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None, uid=None):
     global active_model_idx
+    ctx = ctx or {"stage": "btech", "level": "btech", "class_or_year": "", "board_or_university": "", "stream_or_branch": "", "semester": "", "subject": "", "unit": "", "topic": "", "target_exam": "", "preferred_language": "English"}
     is_buddy = _is_buddy_message(user_message)
     if not is_buddy and mode == "solve" and not img_bytes and user_message.lower() in QUICK_GREETINGS:
-        return "హాయ్! నేను AI Personal Buddy MathX ని. నాకు ఏదైనా డౌట్ ఉన్నా లేదా మ్యాథ్స్ ప్రాబ్లమ్ ఉన్నా అడుగు!", "⚡ Instant"
-    ckey = _cache_key(user_message, mode, level, notes, history_text, img_bytes)
+        return "హాయ్! నేను StudentX AI Personal Buddy ని (School → Inter → Competitive → B.Tech + MathGPT). ఏ సబ్జెక్ట్ డౌట్ ఉన్నా అడుగు!", "⚡ Instant"
+
+    ckey = _cache_key(user_message, mode, ctx, notes, history_text, img_bytes)
     cached = _cache_get(ckey)
-    if cached and mode != "quiz" and not is_buddy:
+    if cached and mode not in ("quiz", "mock_test") and not is_buddy:
         return cached[0], f"{cached[1]} (Instant)"
     if not API_KEYS:
         raise RuntimeError("NO_API_KEY")
 
-    inst, q_text = select_prompt(user_message, mode)
-    level_note = "" if is_buddy else LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"]) + "\n\n"
+    inst, q_text = select_prompt(user_message, mode, ctx.get("subject", ""))
+    level_key = ctx.get("level", "btech")
+    level_note = "" if is_buddy else LEVEL_INSTRUCTIONS.get(level_key, LEVEL_INSTRUCTIONS["btech"]) + "\n"
+    ctx_banner = "" if is_buddy else _format_context_banner(ctx) + "\n"
     ast_hint = "" if is_buddy else _maybe_ast_hint(user_message)
-    prof = _ensure_profile(uid, level)
+    prof = _ensure_profile(uid, level_key)
     weak_str = ", ".join(prof.get("weak_topics", []))
     weak_note = f"Student Weak Topics: {weak_str}\n\n" if (weak_str and not is_buddy) else ""
-    full_prompt = f"{level_note}{weak_note}{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
+    full_prompt = f"{ctx_banner}{level_note}{weak_note}{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the question shown in the attached image.'}"
     contents = _build_contents(full_prompt, img_bytes, img_mime)
 
     deadline = time.monotonic() + REQUEST_DEADLINE_SEC
@@ -829,7 +1255,7 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
                             if mn == model_name:
                                 active_model_idx = m_i
                                 break
-                    if not is_buddy:
+                    if not is_buddy and mode not in ("quiz", "mock_test"):
                         _cache_put(ckey, reply, label)
                     return reply, label
             except Exception as err:
@@ -852,27 +1278,31 @@ def ask_ai(user_message, mode="solve", level="btech", notes="", history_text="",
     raise last_err or RuntimeError("503 UNAVAILABLE: All models busy.")
 
 
-def stream_ai(user_message, mode="solve", level="btech", notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None, uid=None):
+def stream_ai(user_message, mode="solve", ctx=None, notes="", history_text="", preferred_model="flash", img_bytes=None, img_mime=None, uid=None):
     global active_model_idx
+    ctx = ctx or {"stage": "btech", "level": "btech", "class_or_year": "", "board_or_university": "", "stream_or_branch": "", "semester": "", "subject": "", "unit": "", "topic": "", "target_exam": "", "preferred_language": "English"}
     is_buddy = _is_buddy_message(user_message)
     if not is_buddy and mode == "solve" and not img_bytes and user_message.lower() in QUICK_GREETINGS:
-        yield "హాయ్! నేను AI Personal Buddy MathX ని. నాకు ఏదైనా డౌట్ ఉన్నా లేదా మ్యాథ్స్ ప్రాబ్లమ్ ఉన్నా అడుగు!", "⚡ Instant"
+        yield "హాయ్! నేను StudentX AI Personal Buddy ని (School → Inter → Competitive → B.Tech + MathGPT). ఏ సబ్జెక్ట్ డౌట్ ఉన్నా అడుగు!", "⚡ Instant"
         return
-    ckey = _cache_key(user_message, mode, level, notes, history_text, img_bytes)
+
+    ckey = _cache_key(user_message, mode, ctx, notes, history_text, img_bytes)
     cached = _cache_get(ckey)
-    if cached and mode != "quiz" and not is_buddy:
+    if cached and mode not in ("quiz", "mock_test") and not is_buddy:
         yield cached[0], f"{cached[1]} (Instant)"
         return
     if not API_KEYS:
         raise RuntimeError("NO_API_KEY")
 
-    inst, q_text = select_prompt(user_message, mode)
-    level_note = "" if is_buddy else LEVEL_INSTRUCTIONS.get(level, LEVEL_INSTRUCTIONS["btech"]) + "\n\n"
+    inst, q_text = select_prompt(user_message, mode, ctx.get("subject", ""))
+    level_key = ctx.get("level", "btech")
+    level_note = "" if is_buddy else LEVEL_INSTRUCTIONS.get(level_key, LEVEL_INSTRUCTIONS["btech"]) + "\n"
+    ctx_banner = "" if is_buddy else _format_context_banner(ctx) + "\n"
     ast_hint = "" if is_buddy else _maybe_ast_hint(user_message)
-    prof = _ensure_profile(uid, level)
+    prof = _ensure_profile(uid, level_key)
     weak_str = ", ".join(prof.get("weak_topics", []))
     weak_note = f"Student Weak Topics: {weak_str}\n\n" if (weak_str and not is_buddy) else ""
-    full_prompt = f"{level_note}{weak_note}{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the maths problem shown in the attached image.'}"
+    full_prompt = f"{ctx_banner}{level_note}{weak_note}{notes}{history_text}{ast_hint}Student Input: {q_text or 'Solve the question shown in the attached image.'}"
     contents = _build_contents(full_prompt, img_bytes, img_mime)
 
     deadline = time.monotonic() + REQUEST_DEADLINE_SEC
@@ -928,7 +1358,7 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                             yield text, label
                     else:
                         line_buf = ""
-                        in_graph = False
+                        in_raw_block = False
                         for chunk in stream:
                             text = getattr(chunk, "text", None) or ""
                             if not text:
@@ -938,12 +1368,12 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                                 raw_line, line_buf = line_buf.split("\n", 1)
                                 raw_line += "\n"
                                 stripped = raw_line.strip()
-                                if stripped.startswith(BT + "graph"):
-                                    in_graph = True
+                                if not in_raw_block and _is_raw_code_fence_start(stripped):
+                                    in_raw_block = True
                                     out_line = raw_line
-                                elif in_graph:
+                                elif in_raw_block:
                                     if stripped.startswith(BT):
-                                        in_graph = False
+                                        in_raw_block = False
                                     out_line = raw_line
                                 else:
                                     out_line = _clean_line(raw_line)
@@ -951,7 +1381,7 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                                 full_parts.append(out_line)
                                 yield out_line, label
                         if line_buf:
-                            out_tail = line_buf if in_graph else _clean_line(line_buf)
+                            out_tail = line_buf if in_raw_block else _clean_line(line_buf)
                             yielded = True
                             full_parts.append(out_tail)
                             yield out_tail, label
@@ -982,7 +1412,7 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
                                 active_model_idx = m_i
                                 break
                     final_clean = clean_math_symbols("".join(full_parts).strip())
-                    if not is_buddy:
+                    if not is_buddy and mode not in ("quiz", "mock_test"):
                         _cache_put(ckey, final_clean, label)
                     return
             except Exception as err:
@@ -1008,19 +1438,66 @@ def stream_ai(user_message, mode="solve", level="btech", notes="", history_text=
     raise last_err or RuntimeError("503 UNAVAILABLE: All models busy.")
 
 
+# ---------------------------------------------------------------------------
+# ROUTES: HOME, HEALTH, CURRICULUM
+# ---------------------------------------------------------------------------
 @app.route("/")
 def home():
     return send_file(os.path.join(BASE_DIR, "index.html"))
 
 
+@app.route("/health", methods=["GET"])
+def health():
+    now = time.monotonic()
+    with state_lock:
+        active_cd = sum(1 for v in _pair_cooldowns.values() if v > now)
+        active_m = MODELS[active_model_idx % len(MODELS)][0]
+    with cache_lock:
+        cache_len = len(answer_cache)
+    return jsonify({
+        "status": "ok",
+        "platform": "StudentX – From School to College",
+        "math_module": "MathGPT",
+        "keys_configured": len(API_KEYS),
+        "active_model": active_m,
+        "models_in_pool": len(MODELS),
+        "active_cooldowns": active_cd,
+        "cache_entries": cache_len,
+        "stages": list(STUDENTX_CURRICULUM["stages"].keys()),
+        "pdf": get_pdf_status("global"),
+    })
+
+
+@app.route("/curriculum", methods=["GET"])
+def get_curriculum():
+    stage = (request.args.get("stage") or "").strip().lower()
+    if stage:
+        if stage == "intermediate":
+            stage = "inter"
+        data = STUDENTX_CURRICULUM["stages"].get(stage)
+        if not data:
+            return jsonify({"error": "Invalid stage. Use: school, inter, competitive, btech"}), 404
+        return jsonify({
+            "stage": stage,
+            "data": data,
+            "common_ai_features": STUDENTX_CURRICULUM["common_ai_features"],
+        })
+    return jsonify(STUDENTX_CURRICULUM)
+
+
+# ---------------------------------------------------------------------------
+# ROUTES: VOICE TUTOR (TTS + AUDIO BUDDY)
+# ---------------------------------------------------------------------------
 @app.route("/tts", methods=["POST"])
 def tts_audio():
-    text = (request.get_json(silent=True) or {}).get("text", "").strip()[:500]
+    body = request.get_json(silent=True) or {}
+    text = (body.get("text") or "").strip()[:800]
+    voice = (body.get("voice") or "te-IN-ShrutiNeural").strip()
     if not text:
         return jsonify({"error": "No text"}), 400
     try:
         async def _gen():
-            communicate = edge_tts.Communicate(text, "te-IN-ShrutiNeural")
+            communicate = edge_tts.Communicate(text, voice)
             buf = BytesIO()
             async for chunk in communicate.stream():
                 if chunk["type"] == "audio":
@@ -1046,7 +1523,7 @@ def voice_buddy():
         return jsonify({"error": "Empty audio"}), 400
     contents = [
         types.Part.from_bytes(data=audio_bytes, mime_type=mime),
-        "Listen to the user audio and reply warmly in pure Telugu script in 2-3 short spoken sentences."
+        "Listen to the student audio and reply warmly in pure Telugu script in 2-3 short spoken sentences.",
     ]
     last_err = None
     for key_idx, model_name, _ in _build_candidate_pairs("flash-lite"):
@@ -1065,28 +1542,14 @@ def voice_buddy():
     return jsonify({"error": format_friendly_error(last_err or "Busy")}), 500
 
 
-@app.route("/health", methods=["GET"])
-def health():
-    now = time.monotonic()
-    with state_lock:
-        active_cd = sum(1 for v in _pair_cooldowns.values() if v > now)
-        active_m = MODELS[active_model_idx % len(MODELS)][0]
-    with cache_lock:
-        cache_len = len(answer_cache)
-    return jsonify({
-        "status": "ok",
-        "keys_configured": len(API_KEYS),
-        "active_model": active_m,
-        "models_in_pool": len(MODELS),
-        "active_cooldowns": active_cd,
-        "cache_entries": cache_len,
-        "pdf": get_pdf_status(),
-    })
-
-
+# ---------------------------------------------------------------------------
+# ROUTES: PDF QUESTION SOLVER (SCOPED RAG)
+# ---------------------------------------------------------------------------
 @app.route("/pdf_status", methods=["GET"])
 def pdf_status():
-    return jsonify(get_pdf_status())
+    uid = _get_user_id(request.headers.get("Authorization"))
+    scope = _pdf_scope(request.args.get("session_id"), uid)
+    return jsonify(get_pdf_status(scope))
 
 
 @app.route("/upload_pdf", methods=["POST"])
@@ -1096,8 +1559,11 @@ def upload_pdf():
     file = request.files["file"]
     if not file.filename.lower().endswith(".pdf"):
         return jsonify({"status": "error", "message": "Please upload a valid .pdf file."}), 400
+    uid = _get_user_id(request.headers.get("Authorization"))
+    session_id = request.form.get("session_id") or request.args.get("session_id")
+    scope = _pdf_scope(session_id, uid)
     try:
-        ok, total_pages, msg = load_pdf_chunks(file.read(), file.filename)
+        ok, total_pages, msg = load_pdf_chunks(file.read(), file.filename, scope_key=scope)
         if not ok:
             return jsonify({"status": "error", "message": msg}), 400
         return jsonify({"status": "success", "filename": file.filename, "pages": total_pages, "message": msg})
@@ -1107,10 +1573,16 @@ def upload_pdf():
 
 @app.route("/clear_pdf", methods=["POST"])
 def clear_pdf():
-    clear_pdf_data()
+    data = request.get_json(silent=True) or {}
+    uid = _get_user_id(request.headers.get("Authorization"))
+    scope = _pdf_scope(data.get("session_id") or request.args.get("session_id"), uid)
+    clear_pdf_data(scope)
     return jsonify({"message": "Syllabus PDF removed from memory."})
 
 
+# ---------------------------------------------------------------------------
+# ROUTES: SESSIONS & EXPORT
+# ---------------------------------------------------------------------------
 @app.route("/sessions", methods=["GET"])
 def list_sessions():
     uid = _get_user_id(request.headers.get("Authorization"))
@@ -1118,7 +1590,15 @@ def list_sessions():
         return jsonify({"sessions": []})
     with session_lock:
         umap = user_sessions.get(uid, OrderedDict())
-        out = [{"id": s["id"], "title": s["title"]} for s in reversed(list(umap.values()))]
+        out = [
+            {
+                "id": s["id"],
+                "title": s["title"],
+                "stage": s.get("stage", "btech"),
+                "subject": s.get("subject", "General"),
+            }
+            for s in reversed(list(umap.values()))
+        ]
     return jsonify({"sessions": out})
 
 
@@ -1132,8 +1612,18 @@ def search_sessions():
         umap = user_sessions.get(uid, OrderedDict())
         out = []
         for s in reversed(list(umap.values())):
-            if not q or q in s["title"].lower() or any(q in m["message"].lower() for m in s["messages"]):
-                out.append({"id": s["id"], "title": s["title"]})
+            if (
+                not q
+                or q in s["title"].lower()
+                or q in s.get("subject", "").lower()
+                or any(q in m["message"].lower() for m in s["messages"])
+            ):
+                out.append({
+                    "id": s["id"],
+                    "title": s["title"],
+                    "stage": s.get("stage", "btech"),
+                    "subject": s.get("subject", "General"),
+                })
     return jsonify({"sessions": out})
 
 
@@ -1157,13 +1647,17 @@ def export_session(session_id):
         sess = user_sessions.get(uid, {}).get(session_id)
         if not sess or not sess["messages"]:
             return jsonify({"error": "Session empty."}), 404
-        lines = [f"MathGPT Export - {sess['title']}", "=" * 45, ""]
+        lines = [
+            f"StudentX Export - {sess['title']} ({sess.get('stage', '').upper()} | {sess.get('subject', 'General')})",
+            "=" * 55,
+            "",
+        ]
         for m in sess["messages"]:
             lines.append(f"[{m['role']}]\n{m['message']}\n")
     safe_id = re.sub(r"[^a-zA-Z0-9_-]", "", session_id)[:60] or "chat"
     resp = make_response("\n".join(lines))
     resp.headers["Content-Type"] = "text/plain; charset=utf-8"
-    resp.headers["Content-Disposition"] = f'attachment; filename="mathgpt_{safe_id}.txt"'
+    resp.headers["Content-Disposition"] = f'attachment; filename="studentx_{safe_id}.txt"'
     return resp
 
 
@@ -1177,6 +1671,18 @@ def delete_session(session_id):
     return jsonify({"ok": True})
 
 
+# ---------------------------------------------------------------------------
+# ROUTES: CHAT & STREAMING (AI Tutor, Doubt Solver, MathGPT, Image, PDF)
+# ---------------------------------------------------------------------------
+def _record_activity(uid, ctx):
+    prof = _ensure_profile(uid, ctx.get("level", "btech"))
+    subj = ctx.get("subject") or "Mathematics"
+    with profile_lock:
+        prof["solved_count"] += 1
+        sc = prof.setdefault("subject_counts", {})
+        sc[subj] = sc.get(subj, 0) + 1
+
+
 @app.route("/chat", methods=["POST"])
 def chat():
     client_ip = request.remote_addr or "anon"
@@ -1184,28 +1690,37 @@ def chat():
         return jsonify({"reply": "⚠️ Rate limit exceeded. Please wait a moment.", "used_model": "Busy"}), 429
     data = request.get_json(silent=True) or {}
     user_message = (data.get("message") or "").strip()
-    mode = data.get("mode", "solve")
-    level = data.get("level", "btech")
+    mode = (data.get("mode") or "solve").strip().lower()
     preferred_model = data.get("model", "flash")
     session_id = data.get("session_id", "default_session")
     img_bytes, img_mime = _parse_image(data.get("image"))
     uid = _get_user_id(request.headers.get("Authorization"))
+    ctx = _extract_academic_context(data, uid)
+
     if not user_message and not img_bytes and mode == "solve":
-        return jsonify({"reply": "🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.", "used_model": "🚀 Flash-Lite"})
+        return jsonify({
+            "reply": "🎓 Welcome to StudentX (School → Inter → Competitive → B.Tech + MathGPT)! Ask any subject doubt or upload an image/PDF.",
+            "used_model": "🚀 Flash-Lite",
+        })
     try:
-        notes = search_notes(user_message)
+        scope = _pdf_scope(session_id, uid)
+        notes = search_notes(user_message, scope_key=scope)
         history_text = format_history(session_id)
         reply, used_model = ask_ai(
-            user_message, mode=mode, level=level, notes=notes, history_text=history_text,
-            preferred_model=preferred_model, img_bytes=img_bytes, img_mime=img_mime, uid=uid
+            user_message, mode=mode, ctx=ctx, notes=notes, history_text=history_text,
+            preferred_model=preferred_model, img_bytes=img_bytes, img_mime=img_mime, uid=uid,
         )
         user_log = user_message.split("[IDENTITY:", 1)[0].strip() or f"[{mode.upper()} Request]"
-        save_turn(session_id, "Student", user_log, user_id=uid)
-        save_turn(session_id, "Assistant", reply, user_id=uid)
-        prof = _ensure_profile(uid, level)
-        with profile_lock:
-            prof["solved_count"] += 1
-        return jsonify({"reply": reply, "used_model": used_model})
+        save_turn(session_id, "Student", user_log, user_id=uid, subject=ctx["subject"], stage=ctx["stage"])
+        save_turn(session_id, "Assistant", reply, user_id=uid, subject=ctx["subject"], stage=ctx["stage"])
+        _record_activity(uid, ctx)
+        return jsonify({
+            "reply": reply,
+            "used_model": used_model,
+            "stage": ctx["stage"],
+            "subject": ctx["subject"] or ("Mathematics" if _is_math_request(user_message, ctx["subject"], mode) else "General"),
+            "mathgpt_active": _is_math_request(user_message, ctx["subject"], mode),
+        })
     except Exception as err:
         return jsonify({"reply": format_friendly_error(err), "used_model": "Busy"}), 500
 
@@ -1217,8 +1732,7 @@ def chat_stream():
         return jsonify({"error": "Rate limit exceeded.", "used_model": "Busy", "done": True}), 429
     data = request.get_json(silent=True) or {}
     user_message = (data.get("message") or "").strip()
-    mode = data.get("mode", "solve")
-    level = data.get("level", "btech")
+    mode = (data.get("mode") or "solve").strip().lower()
     preferred_model = data.get("model", "flash")
     session_id = data.get("session_id", "default_session")
     img_bytes, img_mime = _parse_image(data.get("image"))
@@ -1226,28 +1740,28 @@ def chat_stream():
 
     def event_stream():
         if not user_message and not img_bytes and mode == "solve":
-            yield f"data: {json.dumps({'final': '🎓 I am MathGPT • Smart Maths Tutor. Please ask only Mathematics problems.', 'used_model': '🚀 Flash-Lite', 'done': True})}\n\n"
+            yield f"data: {json.dumps({'final': '🎓 Welcome to StudentX (School → Inter → Competitive → B.Tech + MathGPT)! Ask any subject doubt or upload an image/PDF.', 'used_model': '🚀 Flash-Lite', 'done': True})}\n\n"
             return
         try:
             uid = _get_user_id(auth_header)
-            notes = search_notes(user_message)
+            ctx = _extract_academic_context(data, uid)
+            scope = _pdf_scope(session_id, uid)
+            notes = search_notes(user_message, scope_key=scope)
             history_text = format_history(session_id)
             raw_parts = []
             used_label = "🚀 Flash-Lite"
             for chunk_text, label in stream_ai(
-                user_message, mode=mode, level=level, notes=notes, history_text=history_text,
-                preferred_model=preferred_model, img_bytes=img_bytes, img_mime=img_mime, uid=uid
+                user_message, mode=mode, ctx=ctx, notes=notes, history_text=history_text,
+                preferred_model=preferred_model, img_bytes=img_bytes, img_mime=img_mime, uid=uid,
             ):
                 raw_parts.append(chunk_text)
                 used_label = label
                 yield f"data: {json.dumps({'chunk': chunk_text, 'used_model': label})}\n\n"
             full_reply = clean_math_symbols("".join(raw_parts).strip())
             user_log = user_message.split("[IDENTITY:", 1)[0].strip() or f"[{mode.upper()} Request]"
-            save_turn(session_id, "Student", user_log, user_id=uid)
-            save_turn(session_id, "Assistant", full_reply, user_id=uid)
-            prof = _ensure_profile(uid, level)
-            with profile_lock:
-                prof["solved_count"] += 1
+            save_turn(session_id, "Student", user_log, user_id=uid, subject=ctx["subject"], stage=ctx["stage"])
+            save_turn(session_id, "Assistant", full_reply, user_id=uid, subject=ctx["subject"], stage=ctx["stage"])
+            _record_activity(uid, ctx)
             yield f"data: {json.dumps({'final': full_reply, 'used_model': used_label, 'done': True})}\n\n"
         except Exception as err:
             yield f"data: {json.dumps({'error': format_friendly_error(err), 'used_model': 'Busy', 'done': True})}\n\n"
@@ -1259,6 +1773,9 @@ def chat_stream():
     )
 
 
+# ---------------------------------------------------------------------------
+# ROUTES: STUDENT PROFILE, NOTES, PLANNER, MOCK TESTS, ANALYTICS, LIVEBOARD
+# ---------------------------------------------------------------------------
 @app.route("/profile", methods=["GET"])
 def get_profile():
     uid = _get_user_id(request.headers.get("Authorization")) or "guest"
@@ -1273,8 +1790,20 @@ def update_profile():
     data = request.get_json(silent=True) or {}
     prof = _ensure_profile(uid)
     with profile_lock:
+        if "name" in data:
+            prof["name"] = str(data["name"]).strip()[:60] or "Student"
+        if "stage" in data:
+            st = str(data["stage"]).strip().lower()
+            if st == "intermediate":
+                st = "inter"
+            if st in ("school", "inter", "competitive", "btech"):
+                prof["stage"] = st
+                prof["level"] = st
         if "level" in data and data["level"] in LEVEL_INSTRUCTIONS:
             prof["level"] = data["level"]
+        for field in ("class_or_year", "board_or_university", "stream_or_branch", "semester", "target_exam", "preferred_language"):
+            if field in data:
+                prof[field] = str(data[field]).strip()[:80]
         if "weak_topics" in data and isinstance(data["weak_topics"], list):
             prof["weak_topics"] = [str(t).strip() for t in data["weak_topics"] if str(t).strip()][:20]
         if data.get("increment_streak"):
@@ -1284,16 +1813,49 @@ def update_profile():
 
 @app.route("/notes/generate", methods=["POST"])
 def generate_notes():
+    uid = _get_user_id(request.headers.get("Authorization"))
     data = request.get_json(silent=True) or {}
     topic = (data.get("topic") or "").strip()
-    kind = data.get("kind", "cheatsheet")
-    level = data.get("level", "btech")
+    kind = (data.get("kind") or "notes").strip().lower()
     if not topic:
         return jsonify({"error": "topic is required"}), 400
-    mode = "cheatsheet" if kind not in ("cheatsheet", "studyplan", "quiz") else kind
+    valid_kinds = ("notes", "cheatsheet", "studyplan", "quiz", "practice", "mock_test")
+    mode = kind if kind in valid_kinds else "notes"
+    ctx = _extract_academic_context(data, uid)
     try:
-        reply, used_model = ask_ai(f"Generate {mode} for: {topic}", mode=mode, level=level)
-        return jsonify({"topic": topic, "mode": mode, "content": reply, "used_model": used_model})
+        reply, used_model = ask_ai(
+            f"Generate {mode} for: {topic}", mode=mode, ctx=ctx, uid=uid,
+        )
+        return jsonify({
+            "topic": topic,
+            "subject": ctx["subject"] or "General",
+            "stage": ctx["stage"],
+            "mode": mode,
+            "content": reply,
+            "used_model": used_model,
+        })
+    except Exception as err:
+        return jsonify({"error": format_friendly_error(err)}), 502
+
+
+@app.route("/mock/generate", methods=["POST"])
+def generate_mock_test():
+    uid = _get_user_id(request.headers.get("Authorization"))
+    data = request.get_json(silent=True) or {}
+    ctx = _extract_academic_context(data, uid)
+    num_q = max(3, min(20, int(data.get("num_questions", 5))))
+    topic = (data.get("topic") or ctx["subject"] or "Full Syllabus").strip()
+    try:
+        prompt = f"Generate a {num_q}-question Mock Test on {topic} ({ctx['subject'] or 'General'}) with marks and difficulty tags."
+        reply, used_model = ask_ai(prompt, mode="mock_test", ctx=ctx, uid=uid)
+        return jsonify({
+            "stage": ctx["stage"],
+            "subject": ctx["subject"] or "General",
+            "topic": topic,
+            "num_questions": num_q,
+            "content": reply,
+            "used_model": used_model,
+        })
     except Exception as err:
         return jsonify({"error": format_friendly_error(err)}), 502
 
@@ -1310,12 +1872,21 @@ def create_planner():
     data = request.get_json(silent=True) or {}
     topic = (data.get("topic") or "").strip()
     days = max(1, min(60, int(data.get("days", 3))))
-    level = data.get("level", "btech")
     if not topic:
         return jsonify({"error": "topic is required"}), 400
+    ctx = _extract_academic_context(data, uid)
     try:
-        plan_text, _ = ask_ai(f"Create a {days}-day study & revision plan with reminders for: {topic}", mode="studyplan", level=level, uid=uid)
-        entry = {"topic": topic, "days": days, "plan": plan_text}
+        plan_text, _ = ask_ai(
+            f"Create a {days}-day study & revision plan with reminders for: {topic}",
+            mode="studyplan", ctx=ctx, uid=uid,
+        )
+        entry = {
+            "topic": topic,
+            "subject": ctx["subject"] or "General",
+            "stage": ctx["stage"],
+            "days": days,
+            "plan": plan_text,
+        }
         study_plans.setdefault(uid, []).append(entry)
         return jsonify(entry), 201
     except Exception as err:
@@ -1327,16 +1898,29 @@ def submit_mock():
     uid = _get_user_id(request.headers.get("Authorization")) or "guest"
     data = request.get_json(silent=True) or {}
     topic = (data.get("topic") or "general").strip()
+    subject = (data.get("subject") or "General").strip()
+    stage = (data.get("stage") or "btech").strip().lower()
     score = float(data.get("score", 0))
     total = max(1.0, float(data.get("total", 1)))
     pct = round((score / total) * 100.0, 2)
-    record = {"topic": topic, "score": score, "total": total, "percent": pct}
+    record = {
+        "stage": stage,
+        "subject": subject,
+        "topic": topic,
+        "score": score,
+        "total": total,
+        "percent": pct,
+    }
     mock_attempts.setdefault(uid, []).append(record)
-    if pct < 60.0:
+    extra_weak = data.get("weak_topics") if isinstance(data.get("weak_topics"), list) else []
+    if pct < 60.0 or extra_weak:
         prof = _ensure_profile(uid)
         with profile_lock:
-            if topic not in prof["weak_topics"]:
-                prof["weak_topics"].append(topic)
+            candidates = ([topic] if pct < 60.0 else []) + [str(w).strip() for w in extra_weak if str(w).strip()]
+            for item in candidates:
+                if item and item not in prof["weak_topics"]:
+                    prof["weak_topics"].append(item)
+            prof["weak_topics"] = prof["weak_topics"][-20:]
     return jsonify({"attempt": record, "adaptive_next": "review" if pct < 60.0 else "advance"})
 
 
@@ -1350,7 +1934,19 @@ def analytics():
         weak = list(prof.get("weak_topics", []))
         solved = prof.get("solved_count", 0)
         streak = prof.get("streak", 0)
-    return jsonify({"attempts": len(attempts), "average_percent": avg_pct, "weak_topics": weak, "solved_count": solved, "streak": streak})
+        subject_counts = dict(prof.get("subject_counts", {}))
+        stage = prof.get("stage", "btech")
+    return jsonify({
+        "stage": stage,
+        "attempts": len(attempts),
+        "average_percent": avg_pct,
+        "weak_topics": weak,
+        "solved_count": solved,
+        "streak": streak,
+        "subject_breakdown": subject_counts,
+        "recent_attempts": attempts[-10:],
+        "plans_count": len(study_plans.get(uid, [])),
+    })
 
 
 @app.route("/liveboard/<room_id>", methods=["GET"])
