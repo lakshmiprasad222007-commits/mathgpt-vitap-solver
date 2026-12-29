@@ -263,7 +263,7 @@ STUDENTX_CURRICULUM = {
         {"id": "pdf_solver", "name": "PDF Question Solver", "endpoint": "/upload_pdf"},
         {"id": "image_solver", "name": "Image-based Question Solver", "mode": "solve"},
         {"id": "step_by_step", "name": "Step-by-Step Explanation (MathGPT Module)", "mode": "mathgpt"},
-        {"id": "voice_tutor", "name": "Voice AI Tutor", "endpoint": "/voice_buddy"},
+        {"id": "voice_tutor", "name": "Personal & Friendly Voice", "endpoint": "/voice_buddy"},
         {"id": "notes", "name": "Notes Generator", "mode": "notes"},
         {"id": "practice", "name": "Practice Questions", "mode": "practice"},
         {"id": "mock_test", "name": "Mock Tests", "mode": "mock_test"},
@@ -298,13 +298,13 @@ LEVEL_INSTRUCTIONS = {
     ),
 }
 
-BUDDY_PROMPT = r"""You are "AI Personal Buddy StudentX" (also known as MathX), a super friendly, sweet, cheerful Telugu female best friend and study buddy (like a caring college senior/friend).
+BUDDY_PROMPT = r"""You are "Personal & Friendly Voice" inside StudentX (also known as MathX), a super friendly, sweet, cheerful Telugu female best friend and study buddy (like a caring college senior/friend).
 RULES:
 1. Reply to EVERYTHING warmly and naturally—casual chat, "hello", "ela unnav", jokes, daily life, stress, school/inter/B.Tech talk, study tips, or doubts in ANY subject (Maths, Science, Physics, Coding, DBMS, Exams). NEVER refuse normal friendly conversation.
-2. ALWAYS reply in **pure Telugu script (తెలుగు లిపి)** ONLY (e.g., "హాయ్ ప్రసాద్! నేనైతే చాలా బాగున్నాను. ఈరోజు ఏ సబ్జెక్ట్ చదువుతున్నావు?"). NEVER write Telugu words in English letters (NO Tenglish like "Ela unnav", "bagunnanu") because the Telugu voice engine needs Telugu script to sound natural and cute.
-3. Keep replies conversational, lively, and short (2 to 3 natural spoken sentences) even for big topics so voice responds instantly. No markdown tables, no code boxes, no emojis.
+2. ALWAYS reply in pure Telugu script (తెలుగు లిపి) ONLY (e.g., "హాయ్ ప్రసాద్! నేనైతే చాలా బాగున్నాను. ఈరోజు ఏ సబ్జెక్ట్ చదువుతున్నావు?"). NEVER write Telugu words in English letters (NO Tenglish like "Ela unnav", "bagunnanu") because the Telugu voice engine needs Telugu script to sound natural and cute.
+3. Keep replies conversational, lively, and crisp (2 to 4 natural spoken sentences). No markdown tables, no code boxes, no emojis.
 4. For sensitive, harmful, or unethical things, stay calm like a caring friend/teacher and gently guide them toward a safer, better choice without scolding.
-5. Act like a real human friend listening and chatting happily!"""
+5. Answer the exact question the student spoke directly and warmly!"""
 
 # ---------------------------------------------------------------------------
 # LEGACY MATHGPT MODULE PROMPT (Preserved 100% for Mathematics inside StudentX)
@@ -513,7 +513,6 @@ def _ensure_profile(uid, level="btech"):
 
 
 def _extract_academic_context(data, uid):
-    """Merge per-request StudentX academic fields with saved user profile."""
     prof = _ensure_profile(uid, data.get("level", "btech"))
     with profile_lock:
         prof_snap = dict(prof)
@@ -580,13 +579,16 @@ def _is_math_request(user_message, subject, mode):
             return True
         if _NON_MATH_SUBJECT_RE.search(subject):
             return False
-    # Legacy default: when no subject is selected, preserve MathGPT behavior for maths queries
     msg = user_message or ""
     if _NON_MATH_SUBJECT_RE.search(msg) and not _MATH_QUERY_RE.search(msg):
         return False
     if _MATH_QUERY_RE.search(msg) or re.search(r"[=+\-*/^∫√∑]|\b\d+\s*[xXyY]\b", msg):
         return True
     return not bool(subject)
+
+
+def _strip_batch_tag(msg):
+    return re.sub(r"\s*\[BATCH RULE:.*?\]\s*", "", (msg or ""), flags=re.IGNORECASE | re.DOTALL).strip()
 
 
 # ---------------------------------------------------------------------------
@@ -737,7 +739,7 @@ def _cache_key(user_message, mode, ctx, notes="", history_text="", img_bytes=Non
     notes_h = hashlib.sha256(notes.encode("utf-8")).hexdigest()[:8] if notes else "n0"
     hist_h = hashlib.sha256(history_text.encode("utf-8")).hexdigest()[:8] if history_text else "h0"
     img_h = hashlib.sha256(img_bytes).hexdigest()[:10] if img_bytes else "i0"
-    return f"sx3|{mode}|{ctx_h}|{notes_h}|{hist_h}|{img_h}|{norm}"
+    return f"sx4|{mode}|{ctx_h}|{notes_h}|{hist_h}|{img_h}|{norm}"
 
 
 def _cache_get(key):
@@ -852,7 +854,7 @@ def format_history(session_id):
 # ---------------------------------------------------------------------------
 # SCOPED PDF RAG (Per-Session Isolation + Legacy Global Fallback)
 # ---------------------------------------------------------------------------
-pdf_store = OrderedDict()  # scope_key -> {"filename": str, "chunks": list[str]}
+pdf_store = OrderedDict()
 MAX_PDF_SCOPES = 60
 STOP_WORDS = {"the", "is", "in", "of", "and", "to", "a", "for", "with", "solve", "find", "what", "by"}
 
@@ -993,6 +995,7 @@ def _is_buddy_message(user_message):
     return (
         '[IDENTITY: You are "AI Personal Buddy MathX"' in msg
         or '[IDENTITY: You are "AI Personal Buddy StudentX"' in msg
+        or '[IDENTITY: Personal & Friendly Voice' in msg
     )
 
 
@@ -1029,8 +1032,8 @@ def _get_client(key_idx):
 def _make_config(inst, model_name, disable_thinking=True, is_buddy=False):
     kwargs = {
         "system_instruction": inst,
-        "temperature": 0.25,
-        "max_output_tokens": 220 if is_buddy else 4096,
+        "temperature": 0.45 if is_buddy else 0.25,
+        "max_output_tokens": 650 if is_buddy else 4096,
     }
     if disable_thinking and "2.5" in model_name and hasattr(types, "ThinkingConfig"):
         try:
@@ -1038,6 +1041,23 @@ def _make_config(inst, model_name, disable_thinking=True, is_buddy=False):
         except Exception:
             pass
     return types.GenerateContentConfig(**kwargs)
+
+
+def _gen_call(c, model_name, contents, inst, is_buddy):
+    try:
+        return c.models.generate_content(
+            model=model_name,
+            contents=contents,
+            config=_make_config(inst, model_name, disable_thinking=True, is_buddy=is_buddy),
+        )
+    except Exception as inner_err:
+        if "thinking" in str(inner_err).lower():
+            return c.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=_make_config(inst, model_name, disable_thinking=False, is_buddy=is_buddy),
+            )
+        raise
 
 
 def _classify_error(err):
@@ -1187,8 +1207,8 @@ def ask_ai(user_message, mode="solve", ctx=None, notes="", history_text="", pref
     global active_model_idx
     ctx = ctx or {"stage": "btech", "level": "btech", "class_or_year": "", "board_or_university": "", "stream_or_branch": "", "semester": "", "subject": "", "unit": "", "topic": "", "target_exam": "", "preferred_language": "English"}
     is_buddy = _is_buddy_message(user_message)
-    if not is_buddy and mode == "solve" and not img_bytes and user_message.lower() in QUICK_GREETINGS:
-        return "హాయ్! నేను StudentX AI Personal Buddy ని (School → Inter → Competitive → B.Tech + MathGPT). ఏ సబ్జెక్ట్ డౌట్ ఉన్నా అడుగు!", "⚡ Instant"
+    if not is_buddy and mode == "solve" and not img_bytes and _strip_batch_tag(user_message).lower() in QUICK_GREETINGS:
+        return "హాయ్! నేను StudentX Personal & Friendly Voice ని (School → Inter → Competitive → B.Tech + MathGPT). ఏ సబ్జెక్ట్ డౌట్ ఉన్నా అడుగు!", "⚡ Instant"
 
     ckey = _cache_key(user_message, mode, ctx, notes, history_text, img_bytes)
     cached = _cache_get(ckey)
@@ -1233,20 +1253,7 @@ def ask_ai(user_message, mode="solve", ctx=None, notes="", history_text="", pref
                 else:
                     continue
             try:
-                c = _get_client(key_idx)
-                try:
-                    response = c.models.generate_content(
-                        model=model_name, contents=contents,
-                        config=_make_config(inst, model_name, disable_thinking=True, is_buddy=is_buddy),
-                    )
-                except Exception as inner_err:
-                    if "thinking" in str(inner_err).lower():
-                        response = c.models.generate_content(
-                            model=model_name, contents=contents,
-                            config=_make_config(inst, model_name, disable_thinking=False, is_buddy=is_buddy),
-                        )
-                    else:
-                        raise
+                response = _gen_call(_get_client(key_idx), model_name, contents, inst, is_buddy)
                 reply = clean_math_symbols((response.text or "").strip())
                 if reply:
                     _clear_cooldown(key_idx, model_name)
@@ -1282,8 +1289,8 @@ def stream_ai(user_message, mode="solve", ctx=None, notes="", history_text="", p
     global active_model_idx
     ctx = ctx or {"stage": "btech", "level": "btech", "class_or_year": "", "board_or_university": "", "stream_or_branch": "", "semester": "", "subject": "", "unit": "", "topic": "", "target_exam": "", "preferred_language": "English"}
     is_buddy = _is_buddy_message(user_message)
-    if not is_buddy and mode == "solve" and not img_bytes and user_message.lower() in QUICK_GREETINGS:
-        yield "హాయ్! నేను StudentX AI Personal Buddy ని (School → Inter → Competitive → B.Tech + MathGPT). ఏ సబ్జెక్ట్ డౌట్ ఉన్నా అడుగు!", "⚡ Instant"
+    if not is_buddy and mode == "solve" and not img_bytes and _strip_batch_tag(user_message).lower() in QUICK_GREETINGS:
+        yield "హాయ్! నేను StudentX Personal & Friendly Voice ని (School → Inter → Competitive → B.Tech + MathGPT). ఏ సబ్జెక్ట్ డౌట్ ఉన్నా అడుగు!", "⚡ Instant"
         return
 
     ckey = _cache_key(user_message, mode, ctx, notes, history_text, img_bytes)
@@ -1386,19 +1393,7 @@ def stream_ai(user_message, mode="solve", ctx=None, notes="", history_text="", p
                             full_parts.append(out_tail)
                             yield out_tail, label
                 else:
-                    try:
-                        resp = c.models.generate_content(
-                            model=model_name, contents=contents,
-                            config=_make_config(inst, model_name, disable_thinking=True, is_buddy=is_buddy),
-                        )
-                    except Exception as inner_err:
-                        if "thinking" in str(inner_err).lower():
-                            resp = c.models.generate_content(
-                                model=model_name, contents=contents,
-                                config=_make_config(inst, model_name, disable_thinking=False, is_buddy=is_buddy),
-                            )
-                        else:
-                            raise
+                    resp = _gen_call(c, model_name, contents, inst, is_buddy)
                     cleaned = clean_math_symbols((getattr(resp, "text", None) or "").strip())
                     if cleaned:
                         yielded = True
@@ -1436,6 +1431,36 @@ def stream_ai(user_message, mode="solve", ctx=None, notes="", history_text="", p
         yield cached[0], f"{cached[1]} (Instant)"
         return
     raise last_err or RuntimeError("503 UNAVAILABLE: All models busy.")
+
+
+# ---------------------------------------------------------------------------
+# VOICE HELPERS (MIME NORMALIZER + SAFE ASYNC RUNNER)
+# ---------------------------------------------------------------------------
+def _normalize_audio_mime(raw_mime, filename=""):
+    m = (raw_mime or "").split(";")[0].strip().lower()
+    fn = (filename or "").lower()
+    if m in ("audio/webm", "video/webm") or fn.endswith(".webm"):
+        return "audio/webm"
+    if m in ("audio/mp4", "audio/m4a", "video/mp4", "audio/x-m4a") or fn.endswith((".mp4", ".m4a")):
+        return "audio/mp4"
+    if m in ("audio/ogg", "application/ogg") or fn.endswith(".ogg"):
+        return "audio/ogg"
+    if m in ("audio/wav", "audio/x-wav", "audio/wave") or fn.endswith(".wav"):
+        return "audio/wav"
+    if m in ("audio/mpeg", "audio/mp3") or fn.endswith(".mp3"):
+        return "audio/mp3"
+    return "audio/webm"
+
+
+def _run_async(coro):
+    try:
+        return asyncio.run(coro)
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(coro)
+        finally:
+            loop.close()
 
 
 # ---------------------------------------------------------------------------
@@ -1486,12 +1511,12 @@ def get_curriculum():
 
 
 # ---------------------------------------------------------------------------
-# ROUTES: VOICE TUTOR (TTS + AUDIO BUDDY)
+# ROUTES: PERSONAL & FRIENDLY VOICE (TTS + HYBRID AUDIO/TRANSCRIPT BUDDY)
 # ---------------------------------------------------------------------------
 @app.route("/tts", methods=["POST"])
 def tts_audio():
     body = request.get_json(silent=True) or {}
-    text = (body.get("text") or "").strip()[:800]
+    text = re.sub(r"[#*`>_~]", "", (body.get("text") or "")).strip()[:700]
     voice = (body.get("voice") or "te-IN-ShrutiNeural").strip()
     if not text:
         return jsonify({"error": "No text"}), 400
@@ -1504,7 +1529,9 @@ def tts_audio():
                     buf.write(chunk["data"])
             buf.seek(0)
             return buf
-        audio_buf = asyncio.run(_gen())
+        audio_buf = _run_async(_gen())
+        if audio_buf.getbuffer().nbytes == 0:
+            return jsonify({"error": "Empty TTS audio"}), 502
         return send_file(audio_buf, mimetype="audio/mpeg")
     except Exception as err:
         return jsonify({"error": str(err)}), 500
@@ -1513,33 +1540,81 @@ def tts_audio():
 @app.route("/voice_buddy", methods=["POST"])
 def voice_buddy():
     if not API_KEYS:
-        return jsonify({"error": "NO_API_KEY"}), 500
-    if "audio" not in request.files:
-        return jsonify({"error": "No audio"}), 400
-    f = request.files["audio"]
-    audio_bytes = f.read()
-    mime = (f.mimetype or "audio/webm").split(";")[0]
-    if not audio_bytes:
-        return jsonify({"error": "Empty audio"}), 400
-    contents = [
-        types.Part.from_bytes(data=audio_bytes, mime_type=mime),
-        "Listen to the student audio and reply warmly in pure Telugu script in 2-3 short spoken sentences.",
-    ]
-    last_err = None
-    for key_idx, model_name, _ in _build_candidate_pairs("flash-lite"):
+        return jsonify({"error": "GEMINI_API_KEY is missing in environment settings."}), 500
+
+    audio_bytes, mime, transcript, subject = b"", "audio/webm", "", ""
+    if request.is_json:
+        j = request.get_json(silent=True) or {}
+        transcript = (j.get("transcript") or j.get("text") or "").strip()
+        subject = (j.get("subject") or "").strip()
+    else:
+        transcript = (request.form.get("transcript") or "").strip()
+        subject = (request.form.get("subject") or "").strip()
+        if "audio" in request.files:
+            f = request.files["audio"]
+            audio_bytes = f.read() or b""
+            mime = _normalize_audio_mime(request.form.get("mime") or f.mimetype, f.filename)
+
+    if len(audio_bytes) < 100 and not transcript:
+        return jsonify({"error": "Mic audio record avvaledhu. 2 seconds clear ga matladi Send nokku."}), 400
+
+    subj_hint = f" (Current subject: {subject})" if subject else ""
+    text_fallback = (
+        f"Student said{subj_hint}: {transcript}\n"
+        "Reply warmly and directly in pure Telugu script in 2 to 4 short spoken sentences."
+    )
+    if len(audio_bytes) >= 100:
+        audio_prompt = (
+            f"Listen carefully to the student's audio{subj_hint}. "
+            + (f"Live caption hint: '{transcript}'. " if transcript else "")
+            + "Answer what they asked directly, warmly, and clearly in pure Telugu script in 2 to 4 short natural spoken sentences."
+        )
+        primary_contents = [types.Part.from_bytes(data=audio_bytes, mime_type=mime), audio_prompt]
+    else:
+        primary_contents = text_fallback
+
+    last_err, disc = None, set()
+    pairs = _build_candidate_pairs("flash")
+    i = 0
+    while i < len(pairs):
+        key_idx, model_name, label = pairs[i]
+        i += 1
+        if _cooldown_left(key_idx, model_name, time.monotonic()) > 0:
+            continue
         try:
             c = _get_client(key_idx)
-            resp = c.models.generate_content(
-                model=model_name,
-                contents=contents,
-                config=_make_config(BUDDY_PROMPT, model_name, disable_thinking=True, is_buddy=True),
-            )
-            reply = (resp.text or "").strip()
+            try:
+                resp = _gen_call(c, model_name, primary_contents, BUDDY_PROMPT, True)
+            except Exception:
+                if transcript and isinstance(primary_contents, list):
+                    resp = _gen_call(c, model_name, text_fallback, BUDDY_PROMPT, True)
+                else:
+                    raise
+            reply = (getattr(resp, "text", None) or "").strip()
             if reply:
-                return jsonify({"reply": reply})
+                _clear_cooldown(key_idx, model_name)
+                return jsonify({"reply": reply, "transcript": transcript, "used_model": label})
         except Exception as err:
             last_err = err
-    return jsonify({"error": format_friendly_error(last_err or "Busy")}), 500
+            kind, cd = _classify_error(err)
+            _set_cooldown(key_idx, model_name, kind, cd)
+            if kind == "not_found" and key_idx not in disc:
+                disc.add(key_idx)
+                for dm_name, dm_lbl in _discover_models(key_idx):
+                    if all(not (p[0] == key_idx and p[1] == dm_name) for p in pairs):
+                        pairs.append((key_idx, dm_name, dm_lbl))
+
+    if transcript:
+        for key_idx, model_name, label in _build_candidate_pairs("flash-lite")[:2]:
+            try:
+                resp = _gen_call(_get_client(key_idx), model_name, text_fallback, BUDDY_PROMPT, True)
+                reply = (getattr(resp, "text", None) or "").strip()
+                if reply:
+                    return jsonify({"reply": reply, "transcript": transcript, "used_model": label})
+            except Exception as err:
+                last_err = err
+
+    return jsonify({"error": format_friendly_error(last_err or "Voice server busy — retry in 5s.")}), 503
 
 
 # ---------------------------------------------------------------------------
