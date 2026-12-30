@@ -72,7 +72,6 @@
     .ai-turn{display:flex;gap:12px;align-items:flex-start;width:100%;}
     .ai-emblem-mini{width:28px;height:28px;flex-shrink:0;margin-top:4px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(96,165,250,0.15);}
     .ai-emblem-mini.float-active svg{animation:gentleFloatUp 2.6s ease-in-out infinite;}
-    /* Pure White Answer Sheet */
     .ai-body{flex:1;min-width:0;font-size:14.5px;line-height:1.7;color:#0f172a;background:#ffffff;border:2px solid transparent;background-image:linear-gradient(#ffffff,#ffffff),var(--rainbow);background-origin:border-box;background-clip:padding-box,border-box;padding:15px 17px;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,0.45);}
     .ai-badge{font-size:11px;color:#334155;margin-bottom:6px;font-weight:700;}
     .ai-body .md-out,.ai-body p,.ai-body li{color:#0f172a;}
@@ -105,7 +104,7 @@
     .voice-reply-card{display:none;width:100%;max-width:680px;padding:10px 14px;border-radius:16px;background:rgba(24,30,52,0.96);border:1px solid rgba(147,197,253,0.42);box-shadow:0 6px 22px rgba(0,0,0,0.4);font-size:13px;line-height:1.5;color:var(--text-main);}.voice-reply-card.show{display:block;}
     .vrc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:11.5px;color:var(--gem-blue);font-weight:600;}
     .vrc-btns{display:inline-flex;gap:6px;}.vrc-btn{background:var(--sb-surface);border:1px solid var(--border-subtle);color:var(--text-main);font-size:11px;padding:2px 8px;border-radius:999px;cursor:pointer;}.vrc-btn:hover{background:var(--sb-hover);}
-    .vrc-transcript{font-size:11.8px;color:var(--text-dim);margin-bottom:4px;font-style:italic;}
+    .vrc-transcript{font-size:12.2px;color:#fde68a;margin-bottom:6px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,0.05);white-space:pre-wrap;word-break:break-word;}
     .voice-buddy-wrap{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;max-width:100%;}
     .voice-buddy-btn{display:inline-flex;align-items:center;gap:8px;padding:6.5px 15px;border-radius:999px;border:1px solid rgba(147,197,253,0.35);background:rgba(30,34,51,0.92);color:var(--text-main);font-size:12.8px;font-weight:500;font-family:inherit;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.35);}
     .voice-buddy-btn:hover{border-color:#38bdf8;background:#272d42;}.voice-buddy-btn.listening{border-color:#34d399;background:rgba(16,185,129,0.18);color:#6ee7b7;animation:buddyPulse 1.4s infinite;}
@@ -119,7 +118,6 @@
     .ask-input{flex:1;background:transparent;border:none;outline:none;color:var(--text-main);font-size:15px;font-family:inherit;min-width:0;}.ask-input::placeholder{color:var(--text-dim);}
     .live-send-circle{width:40px;height:40px;border-radius:50%;border:none;background:var(--rainbow);color:#020617;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
     @media(max-width:600px){.topbar{padding:0 12px;}.sx-context-bar{padding:5px 12px 7px;}.workspace{padding:10px 12px;}.ai-body{padding:14px 15px;border-radius:14px;}.bottom-dock{padding:6px 12px 14px;gap:7px;}.mode-tab{padding:6px 10px;font-size:12px;}.ask-capsule{height:52px;padding:0 8px 0 10px;gap:5px;}.ask-input{font-size:14.5px;}.live-send-circle{width:36px;height:36px;}.right-fab-stack{right:12px;top:108px;gap:8px;}.fab-circle{width:32px;height:32px;}}
-    /* Onboarding Master Table Modal */
     .welcome-modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);backdrop-filter:blur(6px);z-index:10020;align-items:center;justify-content:center;padding:14px;}
     .welcome-modal-bg.open{display:flex;}
     .welcome-shell{width:min(900px,100%);max-height:90vh;border-radius:22px;padding:2.5px;background:var(--rainbow-ring);display:flex;box-shadow:0 20px 60px rgba(0,0,0,0.75);}
@@ -135,7 +133,6 @@
     .welcome-table td b{color:#1d4ed8;}
     .welcome-tips{font-size:12.2px;color:#bae6fd;background:rgba(30,58,138,0.35);border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:9px 12px;line-height:1.45;}
     .welcome-ok-btn{width:100%;padding:12px;border-radius:999px;border:none;background:var(--rainbow);color:#020617;font-size:14.5px;font-weight:800;cursor:pointer;letter-spacing:0.3px;}
-    .welcome-ok-btn:hover{filter:brightness(1.06);}
     .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:999;align-items:center;justify-content:center;padding:14px;}
     .modal-box{background-color:#111524;background-image:radial-gradient(ellipse 130% 60% at 50% 100%,#1c2963 0%,#111524 75%);border:1px solid var(--border-subtle);border-radius:24px;padding:22px;width:380px;max-width:100%;}
     .modal-box.notes-wide{width:560px;max-height:88vh;display:flex;flex-direction:column;}
@@ -195,64 +192,21 @@
   </style>
 </head>
 <body>
-  <!-- Onboarding Master Setup Table Modal (Shows on App Open -> Disappears on Okay) -->
   <div class="welcome-modal-bg" id="welcomeTableModal">
     <div class="welcome-shell">
       <div class="welcome-inner">
-        <div class="welcome-head">
-          <h3>🚀 Welcome to StudentX — Quick Setup Guide</h3>
-        </div>
+        <div class="welcome-head"><h3>🚀 Welcome to StudentX — Quick Setup Guide</h3></div>
         <p class="welcome-sub">App top bar lo mee stage select cheskoni question adagandi. Answers <b>pure white exam sheet</b> lo ChatGPT kanna chala simple ga, easy ga artham ayye laaga vasthayi.</p>
         <div class="welcome-table-wrap">
           <table class="welcome-table">
             <thead>
-              <tr>
-                <th>#</th>
-                <th>Stage Pill</th>
-                <th>Board / University</th>
-                <th>Class / Stream / Branch</th>
-                <th>Year / Sem</th>
-                <th>Subject</th>
-                <th>Unit / Topic (Ex)</th>
-              </tr>
+              <tr><th>#</th><th>Stage Pill</th><th>Board / University</th><th>Class / Stream / Branch</th><th>Year / Sem</th><th>Subject</th><th>Unit / Topic (Ex)</th></tr>
             </thead>
             <tbody>
-              <tr>
-                <td>1</td>
-                <td><b>School</b></td>
-                <td>AP / TS / CBSE / ICSE</td>
-                <td>Class 10 (or 1–9)</td>
-                <td>—</td>
-                <td>Maths / Physics / Chem / Bio / Social</td>
-                <td>Quadratic Eq, Ohm's Law</td>
-              </tr>
-              <tr>
-                <td>2</td>
-                <td><b>Inter</b></td>
-                <td>BIEAP / TSBIE / CBSE / ISC</td>
-                <td>MPC / BiPC / MEC / CEC</td>
-                <td>1st / 2nd Year</td>
-                <td>Maths / Physics / Chem / Botany / Zoology</td>
-                <td>Integration, Hybridization</td>
-              </tr>
-              <tr>
-                <td>3</td>
-                <td><b>Exams</b></td>
-                <td>EAMCET / EAPCET / JEE / NEET</td>
-                <td>—</td>
-                <td>—</td>
-                <td>Maths / Physics / Chem / Bio / Aptitude</td>
-                <td>30s Shortcuts, Mock Tests</td>
-              </tr>
-              <tr>
-                <td>4</td>
-                <td><b>B.Tech</b></td>
-                <td>VIT-AP / AICTE / JNTUK / JNTUH</td>
-                <td>AIML / CSE / ECE / EEE / Mech / Civil / IT</td>
-                <td>Sem 1 – Sem 8</td>
-                <td>Engg Maths / DSA / DBMS / OS / AI &amp; ML</td>
-                <td>SQL Joins, Laplace, Trees</td>
-              </tr>
+              <tr><td>1</td><td><b>School</b></td><td>AP / TS / CBSE / ICSE</td><td>Class 10 (or 1–9)</td><td>—</td><td>Maths / Physics / Chem / Bio / Social</td><td>Quadratic Eq, Ohm's Law</td></tr>
+              <tr><td>2</td><td><b>Inter</b></td><td>BIEAP / TSBIE / CBSE / ISC</td><td>MPC / BiPC / MEC / CEC</td><td>1st / 2nd Year</td><td>Maths / Physics / Chem / Botany / Zoology</td><td>Integration, Hybridization</td></tr>
+              <tr><td>3</td><td><b>Exams</b></td><td>EAMCET / EAPCET / JEE / NEET</td><td>—</td><td>—</td><td>Maths / Physics / Chem / Bio / Aptitude</td><td>30s Shortcuts, Mock Tests</td></tr>
+              <tr><td>4</td><td><b>B.Tech</b></td><td>VIT-AP / AICTE / JNTUK / JNTUH</td><td>AIML / CSE / ECE / EEE / Mech / Civil / IT</td><td>Sem 1 – Sem 8</td><td>Engg Maths / DSA / DBMS / OS / AI &amp; ML</td><td>SQL Joins, Laplace, Trees</td></tr>
             </tbody>
           </table>
         </div>
@@ -395,7 +349,7 @@
     <div class="ask-capsule">
       <input type="file" id="imgInput" accept="image/*" style="display:none;" onchange="handleImage(this)" />
       <button class="plus-btn" type="button" title="Upload Question Photo" onclick="document.getElementById('imgInput').click()">＋</button>
-      <input type="text" class="ask-input" id="msgInput" autocomplete="off" placeholder="Ask StudentX any subject doubt (or upload photo / PDF)..." oninput="updateSendIcon()" onkeydown="if(event.key==='Enter')sendMessage()" />
+      <input type="text" class="ask-input" id="msgInput" autocomplete="off" placeholder="Ask StudentX any doubt or topic (or upload photo / PDF)..." oninput="updateSendIcon()" onkeydown="if(event.key==='Enter')sendMessage()" />
       <button class="mic-btn" type="button" title="Voice Dictation" onclick="startVoice()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/></svg></button>
       <button class="live-send-circle" id="actionCircle" type="button" title="Send" onclick="sendMessage()">
         <svg id="liveWaveIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6"/><path d="M13 15V9"/><path d="M17 19V5"/><path d="M5 14v-4"/></svg>
@@ -465,11 +419,11 @@
       <div class="guide-scroll" id="guidePaneFeatures">
         <div class="guide-item"><strong>📄 Pure White Answer Sheet</strong>Outer dark-glow rainbow UI with crisp pure white answer cards for easy reading.</div>
         <div class="guide-item"><strong>🧠 Unified AI Tutor &amp; Doubt Solver</strong>One button gives the direct answer first, then simple intuition &amp; exam points.</div>
-        <div class="guide-item"><strong>🎙️ Personal &amp; Friendly Voice</strong>Tap to speak, tap ✅ Send for instant Telugu voice + live text reply card.</div>
+        <div class="guide-item"><strong>🎙️ Personal &amp; Friendly Voice</strong>Full continuous capture + live transcript + sweet Telugu voice reply.</div>
         <div class="guide-item"><strong>∫ MathGPT Module</strong>Auto-triggers for Maths with stacked fractions, formula table &amp; Plotly graphs.</div>
       </div>
       <div class="guide-scroll" id="guidePaneErrors" style="display:none;">
-        <div class="guide-item err"><strong>Mic Not Recording</strong>Allow Microphone permission in the address bar lock icon, speak clearly 2+ seconds, then tap ✅ Send.</div>
+        <div class="guide-item err"><strong>Mic Not Recording</strong>Allow Microphone permission in the address bar lock icon, speak clearly, then tap ✅ Send.</div>
         <div class="guide-item err"><strong>No Voice Sound</strong>Check device volume and tap 🔊 Replay on the Voice Reply Card if browser blocked autoplay.</div>
       </div>
       <button class="m-btn-alt" style="width:100%;" onclick="closeGuideModal()">Close</button>
@@ -562,10 +516,10 @@
     function escapeHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
     function showToast(m){const t=$("mxToast");if(!t)return;t.textContent=m;t.style.display="block";clearTimeout(showToast._t);showToast._t=setTimeout(()=>t.style.display="none",2800);}
 
-    /* Welcome Table Popup (Shows on open, hides on Okay) */
-    function showWelcomeTableIfNeeded(){if(localStorage.getItem("sx_welcome_table_ok")!=="1")$("welcomeTableModal")?.classList.add("open");}
+    /* Welcome Table Popup: Always opens on app open/reload, closes on Okay */
+    function showWelcomeTableIfNeeded(){$("welcomeTableModal")?.classList.add("open");}
     function openWelcomeTable(){toggleDrawer(false);$("welcomeTableModal")?.classList.add("open");}
-    function dismissWelcomeTable(){localStorage.setItem("sx_welcome_table_ok","1");$("welcomeTableModal")?.classList.remove("open");}
+    function dismissWelcomeTable(){$("welcomeTableModal")?.classList.remove("open");}
 
     function isPureMathsQuery(q){const s=(q||"").toLowerCase();return/(\b(solve|integrate|differentiate|dy\/dx|d\/dx|det|eigen|matrix|laplace|limit)\b|[=+\-*/^∫√∑])/.test(s)&&!/\b(explain ai|what is ai|theory|difference between)\b/.test(s);}
 
@@ -597,9 +551,9 @@
     function sxPayload(extra={}){return{stage:sxState.stage,level:sxState.stage,board_or_university:sxState.board_or_university,class_or_year:sxState.class_or_year,stream_or_branch:sxState.stream_or_branch,semester:sxState.semester,target_exam:sxState.target_exam,subject:sxState.subject,topic:sxState.topic,language:teluguMode?"Telugu-English":"English",...extra};}
     function keepAwake(){fetch("/health",{headers:authHeaders()}).catch(()=>{});}keepAwake();setInterval(keepAwake,600000);
 
+    // Personal & Friendly Voice (Full Capture + Live Transcript + Sweet Female TTS Only)
     let buddyRec=null,buddyChunks=[],buddyStream=null,buddyAbort=null,buddySR=null,buddyAudio=null,buddyMime="";
-    let buddyLang="te-IN",buddyFinalTxt="",buddyInterimTxt="",buddyLastReply="",buddyLastUserTxt="",buddyTtsQueue=[],buddyTtsPlaying=false,buddyStreamDone=true,cachedVoices=[];
-    if("speechSynthesis" in window){cachedVoices=speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{cachedVoices=speechSynthesis.getVoices();};}
+    let buddyLang="te-IN",buddyFinalTxt="",buddyInterimTxt="",buddyLastReply="",buddyLastUserTxt="",buddyTtsQueue=[],buddyTtsPlaying=false,buddyStreamDone=true,buddyKeepListening=false;
     function cleanVoiceText(t){return String(t||"").replace(/```[\s\S]*?```/g," ").replace(/[#*_`~|>\[\]{}()\\/^=+\-×÷∫√∑±≤≥⇒→]/g," ").replace(/\s+/g," ").trim();}
     function pickAudioMime(){const list=["audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/mp4"];for(const t of list){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(t))return t;}catch(e){}}return "";}
     function toggleVoiceLang(){buddyLang=buddyLang==="te-IN"?"en-IN":"te-IN";$("voiceLangBtn").textContent=buddyLang==="te-IN"?"TE":"EN";showToast("Voice caption: "+buddyLang);}
@@ -609,15 +563,14 @@
     function sendBuddyToChat(){if(!buddyLastReply)return;if(buddyLastUserTxt)appendUserMsg(buddyLastUserTxt,null,"VOICE • "+(sxState.subject||"StudentX"));appendAiMsg(buddyLastReply,"🎙️ Personal & Friendly Voice",false);hideVoiceReplyCard();}
     function setBuddyUI(state,txt=""){const btn=$("voiceBuddyBtn"),lbl=$("voiceBuddyLabel"),sbBtn=$("voiceBuddySendBtn"),cb=$("voiceBuddyCancelBtn");if(!btn)return;if(state==="listening"){btn.classList.add("listening");lbl.textContent=txt||"వింటున్నాను... (Send nokku)";sbBtn.style.display="inline-flex";cb.style.display="inline-flex";}else if(state==="thinking"){btn.classList.add("listening");lbl.textContent=txt||"ఆలోచిస్తున్నాను...";sbBtn.style.display="none";cb.style.display="inline-flex";}else if(state==="speaking"){btn.classList.add("listening");lbl.textContent=txt||"మాట్లాడుతున్నాను...";sbBtn.style.display="none";cb.style.display="inline-flex";}else{btn.classList.remove("listening");lbl.textContent="Personal & Friendly Voice";sbBtn.style.display="none";cb.style.display="none";}}
     function unlockAudio(){try{if(!buddyAudio){buddyAudio=new Audio();buddyAudio.preload="auto";}const ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume().catch(()=>{});}catch(e){}}
-    function fallbackSpeak(clean,onDone){if(!("speechSynthesis" in window)){onDone?.();return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cleanVoiceText(clean)),vs=cachedVoices.length?cachedVoices:speechSynthesis.getVoices();const v=vs.find(x=>/te(-|_)?in/i.test(x.lang)&&/shruti|female|woman|neural|natural/i.test(x.name))||vs.find(x=>/te(-|_)?in/i.test(x.lang))||vs.find(x=>/female|woman|zira|aria|neerja/i.test(x.name))||vs[0];if(v)u.voice=v;u.lang="te-IN";u.rate=1.03;u.pitch=1.12;u.onend=()=>onDone?.();u.onerror=()=>onDone?.();speechSynthesis.speak(u);}catch(e){onDone?.();}}
     function enqueueBuddyTTS(text){const clean=cleanVoiceText(text);if(!clean)return;buddyTtsQueue.push(clean);if(!buddyTtsPlaying)playNextTTS();}
-    async function playNextTTS(){if(!buddyTtsQueue.length){buddyTtsPlaying=false;if(buddyStreamDone)setBuddyUI("idle");return;}buddyTtsPlaying=true;setBuddyUI("speaking");const chunk=buddyTtsQueue.shift();try{const res=await fetch("/tts",{method:"POST",headers:{"Content-Type":"application/json"},signal:buddyAbort?.signal,body:JSON.stringify({text:chunk.slice(0,650),voice:"te-IN-ShrutiNeural",rate:"+4%",pitch:"+6Hz"})});if(!res.ok)throw new Error("TTS");const url=URL.createObjectURL(await res.blob());if(buddyAbort?.signal.aborted){URL.revokeObjectURL(url);return;}buddyAudio=buddyAudio||new Audio();buddyAudio.src=url;buddyAudio.onended=()=>{URL.revokeObjectURL(url);playNextTTS();};buddyAudio.onerror=()=>{URL.revokeObjectURL(url);fallbackSpeak(chunk,playNextTTS);};await buddyAudio.play();}catch(err){if(err.name==="AbortError"){buddyTtsPlaying=false;return;}if(err.name==="NotAllowedError"){buddyTtsPlaying=false;setBuddyUI("idle");showToast("Tap 🔊 Replay to hear voice!");return;}fallbackSpeak(chunk,playNextTTS);}}
-    function toggleVoiceBuddy(){if(buddyRec&&buddyRec.state==="recording")sendVoiceBuddy();else if(buddySR&&!buddyRec)sendVoiceBuddy();else startVoiceBuddy();}
-    function stopSRCapture(){if(buddyInterimTxt){buddyFinalTxt=(buddyFinalTxt+" "+buddyInterimTxt).trim();buddyInterimTxt="";}if(buddySR){try{buddySR.onend=null;buddySR.stop();}catch(e){}buddySR=null;}}
-    async function startVoiceBuddy(){unlockAudio();cancelVoiceBuddy(false);buddyFinalTxt="";buddyInterimTxt="";buddyChunks=[];buddyMime=pickAudioMime();let startedAny=false;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){try{buddySR=new SR();buddySR.lang=buddyLang;buddySR.continuous=true;buddySR.interimResults=true;buddySR.onresult=e=>{let fin="",intr="";for(let i=0;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t+" ";else intr+=t;}buddyFinalTxt=fin.trim();buddyInterimTxt=intr.trim();showVoiceCard("🎙️ Listening...",(buddyFinalTxt+" "+buddyInterimTxt).trim()||"Speak now — I'm listening!");};buddySR.onerror=()=>{};buddySR.start();startedAny=true;}catch(e){buddySR=null;}}if(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder){try{buddyStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});buddyRec=buddyMime?new MediaRecorder(buddyStream,{mimeType:buddyMime}):new MediaRecorder(buddyStream);buddyRec.ondataavailable=e=>{if(e.data&&e.data.size>0)buddyChunks.push(e.data);};buddyRec.start(250);startedAny=true;}catch(err){buddyRec=null;if(!startedAny){showVoiceCard("⚠️ Mic Permission Needed","Allow Microphone permission in your browser lock icon and try again.");return showToast("Mic permission denied!");}}}if(!startedAny){showVoiceCard("⚠️ Mic Not Supported","Use Chrome/Edge/Mobile browser with Mic enabled.");return showToast("Mic not supported.");}setBuddyUI("listening");showVoiceCard("🎙️ Listening...","Speak your question or chat casually, then tap ✅ Send.");}
-    async function _dispatchVoicePayload(blob,transcript){const cleanT=cleanVoiceText(transcript);if((!blob||blob.size<100)&&!cleanT){setBuddyUI("idle");showVoiceCard("⚠️ No Voice Heard","No clear audio captured. Speak for 2+ seconds and tap ✅ Send.");return;}buddyLastUserTxt=cleanT;buddyAbort=new AbortController();buddyTtsQueue=[];buddyTtsPlaying=false;buddyStreamDone=false;setBuddyUI("thinking");showVoiceCard("⏳ Thinking...","Preparing your friendly Telugu reply...",cleanT||"[Audio message]");try{let res;if(blob&&blob.size>=100){const mime=(buddyRec?.mimeType||buddyMime||blob.type||"audio/webm").split(";")[0];const ext=mime.includes("mp4")?"mp4":(mime.includes("ogg")?"ogg":"webm");const fd=new FormData();fd.append("audio",blob,"voice."+ext);fd.append("mime",mime);fd.append("transcript",cleanT);res=await fetch("/voice_buddy",{method:"POST",headers:authHeaders(),signal:buddyAbort.signal,body:fd});}else{res=await fetch("/voice_buddy",{method:"POST",headers:authHeaders({"Content-Type":"application/json"}),signal:buddyAbort.signal,body:JSON.stringify({transcript:cleanT})});}const d=await res.json();buddyStreamDone=true;if(res.ok&&d.reply){buddyLastReply=cleanVoiceText(d.reply);showVoiceCard("🎙️ Personal & Friendly Voice",buddyLastReply,d.transcript||cleanT);enqueueBuddyTTS(buddyLastReply);}else{setBuddyUI("idle");showVoiceCard("⚠️ Voice Error",d.error||"Could not get reply. Please retry in 5s.",cleanT);}}catch(err){buddyStreamDone=true;if(err.name!=="AbortError"){setBuddyUI("idle");showVoiceCard("⚠️ Connection Error","Server unreachable or timed out. Retry.",cleanT);}}}
+    async function playNextTTS(){if(!buddyTtsQueue.length){buddyTtsPlaying=false;if(buddyStreamDone)setBuddyUI("idle");return;}buddyTtsPlaying=true;setBuddyUI("speaking");const chunk=buddyTtsQueue.shift();try{const res=await fetch("/tts",{method:"POST",headers:{"Content-Type":"application/json"},signal:buddyAbort?.signal,body:JSON.stringify({text:chunk.slice(0,650),voice:"te-IN-ShrutiNeural",rate:"-2%",pitch:"+9Hz"})});if(!res.ok)throw new Error("TTS");const url=URL.createObjectURL(await res.blob());if(buddyAbort?.signal.aborted){URL.revokeObjectURL(url);return;}buddyAudio=buddyAudio||new Audio();buddyAudio.src=url;buddyAudio.onended=()=>{URL.revokeObjectURL(url);playNextTTS();};buddyAudio.onerror=()=>{URL.revokeObjectURL(url);buddyTtsPlaying=false;setBuddyUI("idle");};await buddyAudio.play();}catch(err){buddyTtsPlaying=false;setBuddyUI("idle");if(err.name!=="AbortError")showToast("Tap 🔊 Replay to hear voice!");}}
+    function toggleVoiceBuddy(){if(buddyKeepListening||(buddyRec&&buddyRec.state==="recording")||buddySR)sendVoiceBuddy();else startVoiceBuddy();}
+    function stopSRCapture(){buddyKeepListening=false;if(buddyInterimTxt){buddyFinalTxt=(buddyFinalTxt+" "+buddyInterimTxt).replace(/\s+/g," ").trim();buddyInterimTxt="";}if(buddySR){try{buddySR.onend=null;buddySR.stop();}catch(e){}buddySR=null;}}
+    async function startVoiceBuddy(){unlockAudio();cancelVoiceBuddy(false);buddyFinalTxt="";buddyInterimTxt="";buddyChunks=[];buddyMime=pickAudioMime();buddyKeepListening=true;let startedAny=false;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){const attachSR=()=>{if(!buddyKeepListening)return;try{const sr=new SR();sr.lang=buddyLang;sr.continuous=true;sr.interimResults=true;sr.onresult=e=>{let fin="",intr="";for(let i=0;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t+" ";else intr+=t;}if(fin.trim())buddyFinalTxt=(buddyFinalTxt+" "+fin).replace(/\s+/g," ").trim();buddyInterimTxt=intr.trim();const live=(buddyFinalTxt+" "+buddyInterimTxt).trim();showVoiceCard("🎙️ Listening (Full Capture)...",live||"Speak completely — nothing will be cut.");};sr.onend=()=>{if(buddyKeepListening){try{sr.start();}catch(_){}}};sr.onerror=()=>{};buddySR=sr;sr.start();startedAny=true;}catch(e){buddySR=null;}};attachSR();}if(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder){try{buddyStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});buddyRec=buddyMime?new MediaRecorder(buddyStream,{mimeType:buddyMime}):new MediaRecorder(buddyStream);buddyRec.ondataavailable=e=>{if(e.data&&e.data.size>0)buddyChunks.push(e.data);};buddyRec.start(250);startedAny=true;}catch(err){buddyRec=null;if(!startedAny){buddyKeepListening=false;showVoiceCard("⚠️ Mic Permission Needed","Allow Microphone permission in your browser lock icon and try again.");return showToast("Mic permission denied!");}}}if(!startedAny){buddyKeepListening=false;showVoiceCard("⚠️ Mic Not Supported","Use Chrome/Edge/Mobile browser with Mic enabled.");return showToast("Mic not supported.");}setBuddyUI("listening");showVoiceCard("🎙️ Listening...","Nuvvu cheppedhi antha record avthundhi. Ayyaka ✅ Send nokku.");}
+    async function _dispatchVoicePayload(blob,transcript){const cleanT=cleanVoiceText(transcript);if((!blob||blob.size<100)&&!cleanT){setBuddyUI("idle");showVoiceCard("⚠️ No Voice Heard","No clear audio captured. Speak clearly and tap ✅ Send.");return;}buddyLastUserTxt=cleanT;buddyAbort=new AbortController();buddyTtsQueue=[];buddyTtsPlaying=false;buddyStreamDone=false;setBuddyUI("thinking");showVoiceCard("⏳ Thinking...","Preparing your sweet Telugu friend reply...",cleanT||"[Recording full audio...]");try{let res;if(blob&&blob.size>=100){const mime=(buddyRec?.mimeType||buddyMime||blob.type||"audio/webm").split(";")[0];const ext=mime.includes("mp4")?"mp4":(mime.includes("ogg")?"ogg":"webm");const fd=new FormData();fd.append("audio",blob,"voice."+ext);fd.append("mime",mime);fd.append("transcript",cleanT);res=await fetch("/voice_buddy",{method:"POST",headers:authHeaders(),signal:buddyAbort.signal,body:fd});}else{res=await fetch("/voice_buddy",{method:"POST",headers:authHeaders({"Content-Type":"application/json"}),signal:buddyAbort.signal,body:JSON.stringify({transcript:cleanT})});}const d=await res.json();buddyStreamDone=true;if(res.ok&&d.reply){const finalTr=cleanVoiceText(d.transcript||cleanT);buddyLastUserTxt=finalTr;buddyLastReply=cleanVoiceText(d.reply);showVoiceCard("🎙️ Personal & Friendly Voice",buddyLastReply,finalTr);enqueueBuddyTTS(buddyLastReply);}else{setBuddyUI("idle");showVoiceCard("⚠️ Voice Error",d.error||"Could not get reply. Please retry in 5s.",cleanT);}}catch(err){buddyStreamDone=true;if(err.name!=="AbortError"){setBuddyUI("idle");showVoiceCard("⚠️ Connection Error","Server unreachable or timed out. Retry.",cleanT);}}}
     function sendVoiceBuddy(){unlockAudio();stopSRCapture();const captured=buddyFinalTxt.trim();if(buddyRec&&buddyRec.state!=="inactive"){const rec=buddyRec;let done=false;const finish=()=>{if(done)return;done=true;const mime=rec.mimeType||buddyMime||"audio/webm";const blob=new Blob(buddyChunks,{type:mime});if(buddyStream){buddyStream.getTracks().forEach(t=>t.stop());buddyStream=null;}buddyRec=null;_dispatchVoicePayload(blob,captured);};rec.onstop=finish;try{rec.stop();}catch(e){finish();}setTimeout(finish,700);}else{if(buddyStream){buddyStream.getTracks().forEach(t=>t.stop());buddyStream=null;}buddyRec=null;_dispatchVoicePayload(null,captured);}}
-    function cancelVoiceBuddy(msg=true){stopSRCapture();if(buddyRec){buddyRec.onstop=null;if(buddyRec.state!=="inactive"){try{buddyRec.stop();}catch(e){}}buddyRec=null;}if(buddyStream){buddyStream.getTracks().forEach(t=>t.stop());buddyStream=null;}if(buddyAbort){buddyAbort.abort();buddyAbort=null;}if(buddyAudio){try{buddyAudio.pause();}catch(e){}}if("speechSynthesis" in window){try{speechSynthesis.cancel();}catch(e){}}buddyChunks=[];buddyTtsQueue=[];buddyTtsPlaying=false;buddyStreamDone=true;setBuddyUI("idle");if(msg)showToast("Cancelled");}
+    function cancelVoiceBuddy(msg=true){stopSRCapture();if(buddyRec){buddyRec.onstop=null;if(buddyRec.state!=="inactive"){try{buddyRec.stop();}catch(e){}}buddyRec=null;}if(buddyStream){buddyStream.getTracks().forEach(t=>t.stop());buddyStream=null;}if(buddyAbort){buddyAbort.abort();buddyAbort=null;}if(buddyAudio){try{buddyAudio.pause();}catch(e){}}buddyChunks=[];buddyTtsQueue=[];buddyTtsPlaying=false;buddyStreamDone=true;setBuddyUI("idle");if(msg)showToast("Cancelled");}
 
     function openPhaseModal(tab="profile"){toggleDrawer(false);switchPhaseTab(tab);$("phaseModal").style.display="flex";updateBadge();if(tab==="profile")refreshAnalytics();if(tab==="planner")runLoadPlans();if(tab==="board")runLoadBoard();}
     function closePhaseModal(){$("phaseModal").style.display="none";}
