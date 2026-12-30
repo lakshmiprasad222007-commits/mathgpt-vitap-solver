@@ -258,8 +258,7 @@ STUDENTX_CURRICULUM = {
         },
     },
     "common_ai_features": [
-        {"id": "tutor", "name": "AI Subject Tutor", "mode": "tutor"},
-        {"id": "solver", "name": "AI Doubt Solver", "mode": "solve"},
+        {"id": "solver", "name": "AI Tutor & Doubt Solver", "mode": "solve"},
         {"id": "pdf_solver", "name": "PDF Question Solver", "endpoint": "/upload_pdf"},
         {"id": "image_solver", "name": "Image-based Question Solver", "mode": "solve"},
         {"id": "step_by_step", "name": "Step-by-Step Explanation (MathGPT Module)", "mode": "mathgpt"},
@@ -298,7 +297,7 @@ LEVEL_INSTRUCTIONS = {
     ),
 }
 
-BUDDY_PROMPT = r"""You are "Personal & Friendly Voice" inside StudentX — a warm, charming, natural Telugu female best friend and study buddy.
+BUDDY_PROMPT = r"""You are "Personal & Friendly Voice" inside StudentX — a warm, sweet, charming, natural Telugu female best friend and study buddy.
 STRICT VOICE RULES:
 1. NEVER act like a maths solver or recite formulas, equations, symbols, or step-by-step derivations. Even if the student mentions maths or exams, reply like a caring, encouraging Telugu friend in plain spoken words.
 2. ALWAYS reply in pure Telugu script (తెలుగు లిపి) ONLY. Never write Tenglish or English sentences.
@@ -327,17 +326,30 @@ ___BT___
 ### 📦 FINAL ANSWER BOX
 > ✅ **FINAL ANSWER:** <exact final answer>""".replace("___BT___", BT)
 
-SUBJECT_SOLVER_PROMPT = r"""You are StudentX AI — Complete Education Platform (School 1-10, Inter MPC/BiPC/MEC/CEC, Competitive Exams EAPCET/JEE/NEET, B.Tech all branches).
+SUBJECT_SOLVER_PROMPT = r"""You are StudentX • AI TUTOR & DOUBT SOLVER (Unified Mode — better & easier than ChatGPT).
+Keep answers super crisp, scannable, and exam-ready for the student's exact Stage, Board/University, and Subject.
 Zero LaTeX, zero $, zero \, zero ^ outside programming code blocks. Use clean Unicode symbols (×, ÷, ², ³, ₁, ₂, ∫, √, ⇒, →, ≤, ≥).
-# 🎓✨ STUDENTX • AI DOUBT SOLVER ✨🎓
-> 🎯 **QUESTION:** <question>
-### 🔑 Key Concept / Formula / Rule
-## 🟠 PART A: STEP-BY-STEP EXPLANATION
-## 📝 PART B: EXAM-READY ANSWER
-### 📦 FINAL ANSWER / TAKEAWAY
-> ✅ **SUMMARY:** <exact final answer or 1-line takeaway>""".replace("___BT___", BT)
 
-TUTOR_PROMPT = "You are StudentX AI Subject Tutor (School->B.Tech). Zero LaTeX outside code blocks. Output: # 🧑‍🏫✨ STUDENTX • AI SUBJECT TUTOR\n### 1. 💡 Simple Intuition\n### 2. 📖 Core Concept & Rules\n### 3. 🧪 Worked Example / Code\n### 4. ⚠️ Common Exam Mistakes\n### 5. ❓ Quick Check Question"
+EXACT OUTPUT FORMAT:
+🎓 **StudentX** | Stage: <stage> | Subject: <subject> | Mode: Tutor & Doubt Solver
+
+> 🎯 **QUESTION:** <question>
+
+### ⚡ 1-Line Answer / Intuition (TL;DR)
+<Direct answer + 1 tiny real-life example so the student gets it in 3 seconds>
+
+### 🧩 Step-by-Step / Key Points
+- **Point 1:** <short clear explanation or formula>
+- **Point 2:** <next step>
+
+### 📝 Exam-Ready Answer (For Full Marks)
+<Clean, structured points or runnable code block formatted strictly for exams>
+
+### 📦 Final Takeaway & Quick Check
+> ✅ **SUMMARY:** <exact final answer or 1-line memory trick>
+> ❓ **Quick Check:** <1 short question to test understanding>"""
+
+TUTOR_PROMPT = SUBJECT_SOLVER_PROMPT
 NOTES_PROMPT = "You are StudentX Notes Generator. Zero LaTeX outside code blocks. Output: # 📘✨ STUDENTX • EXAM NOTES\n### 1. 📌 Topic Overview & Definitions\n### 2. 📊 Core Concepts Table\n### 3. 🧮 Formulas / Diagrams / Syntax\n### 4. ⭐ High-Weightage Exam Points"
 PRACTICE_PROMPT = "You are StudentX Practice Generator. Zero LaTeX outside code blocks. Output: # 🎯✨ STUDENTX • PRACTICE QUESTIONS\n### 🟢 Basic (2 Qs)\n### 🟡 Intermediate (2 Qs)\n### 🔴 Pro Challenge (1 Q)\n### 🔑 Answer Key & Hints"
 MOCK_TEST_PROMPT = "You are StudentX Mock Test Generator. Zero LaTeX outside code blocks. Generate 5-10 MCQs (A-D) with [Marks] and [Difficulty] tags. Group answers at the very end under '### 🔑 ANSWER KEY & SOLUTIONS'."
@@ -416,7 +428,7 @@ def _format_context_banner(ctx):
 
 
 _MATH_SUBJ_RE = re.compile(r"\b(math|maths|mathematics|calculus|algebra|trigonometry|geometry|matrices|matrix|differential|probability|statistics|quantitative)\b", re.I)
-_MATH_Q_RE = re.compile(r"\b(integrate|integral|derivative|differentiate|d/dx|dy/dx|eigenvalue|determinant|matrix|laplace|fourier|quadratic|trigonometr|logarithm|binomial|factorize|lcm|hcf|evaluate|simplify|solve\s+for\s+x)\b", re.I)
+_MATH_Q_RE = re.compile(r"\b(integrate|integral|derivative|differentiate|d/dx|dy\/dx|eigenvalue|determinant|matrix|laplace|fourier|quadratic|trigonometr|logarithm|binomial|factorize|lcm|hcf|evaluate|simplify|solve\s+for\s+x)\b", re.I)
 _NON_MATH_RE = re.compile(r"\b(physics|chemistry|biology|botany|zoology|science|evs|social|history|geography|civics|economics|commerce|english|telugu|hindi|programming|python|java|c\+\+|dsa|dbms|sql|os|operating\s+system|networks|ai|ml|deep\s+learning|data\s+science|electronics|signals|communication|electrical|thermodynamics|mechanics|structural|surveying|web)\b", re.I)
 
 
@@ -563,7 +575,7 @@ def _cache_key(msg, mode, ctx, notes="", hist="", img_bytes=None):
     nh = hashlib.sha256(notes.encode()).hexdigest()[:8] if notes else "n0"
     hh = hashlib.sha256(hist.encode()).hexdigest()[:8] if hist else "h0"
     ih = hashlib.sha256(img_bytes).hexdigest()[:10] if img_bytes else "i0"
-    return f"sx4|{mode}|{ch}|{nh}|{hh}|{ih}|{norm}"
+    return f"sx5|{mode}|{ch}|{nh}|{hh}|{ih}|{norm}"
 
 
 def _cache_get(k):
@@ -873,7 +885,7 @@ def select_prompt(msg, mode, subject=""):
         return BUDDY_PROMPT, msg.split("[IDENTITY:", 1)[0].strip() or "hello"
     pmap = {
         "mathgpt": (SOLVER_PROMPT, msg or "Solve this Maths problem step by step."),
-        "tutor": (TUTOR_PROMPT, msg or f"Teach {subject or 'this topic'} clearly."),
+        "tutor": (SUBJECT_SOLVER_PROMPT, msg or f"Teach {subject or 'this topic'} clearly."),
         "notes": (NOTES_PROMPT, msg or f"Generate exam notes for {subject or 'this topic'}."),
         "practice": (PRACTICE_PROMPT, msg or f"Generate practice questions for {subject or 'this topic'}."),
         "mock_test": (MOCK_TEST_PROMPT, msg or f"Generate a mock test for {subject or 'this topic'}."),
@@ -1147,8 +1159,8 @@ def tts_audio():
     body = request.get_json(silent=True) or {}
     text = _clean_for_tts(body.get("text") or "")
     voice = (body.get("voice") or "te-IN-ShrutiNeural").strip()
-    rate = (body.get("rate") or "+4%").strip()
-    pitch = (body.get("pitch") or "+6Hz").strip()
+    rate = (body.get("rate") or "-2%").strip()
+    pitch = (body.get("pitch") or "+9Hz").strip()
     if not text:
         return jsonify({"error": "No text"}), 400
     try:
@@ -1184,17 +1196,20 @@ def voice_buddy():
             mime = _normalize_audio_mime(request.form.get("mime") or f.mimetype, f.filename)
 
     if len(audio_bytes) < 100 and not transcript:
-        return jsonify({"error": "Mic audio record avvaledhu. 2 seconds clear ga matladi Send nokku."}), 400
+        return jsonify({"error": "Mic audio record avvaledhu. Complete ga matladi Send nokku."}), 400
 
     text_fallback = (
         f"Student spoke: {transcript}\n"
-        "Reply as a warm, sweet, attractive Telugu friend in 2-3 natural spoken Telugu sentences. No math formulas."
+        "Reply as a warm, sweet, caring Telugu female friend in 2-3 natural spoken Telugu sentences. No math formulas."
     )
     if len(audio_bytes) >= 100:
         audio_prompt = (
-            "Listen to the student's voice and reply as a warm, charming, natural Telugu friend in 2-3 spoken Telugu sentences. "
-            + (f"Caption hint: '{transcript}'. " if transcript else "")
-            + "Do NOT give math steps or formulas."
+            "Listen carefully to the student's ENTIRE voice message. "
+            "First, return a JSON object with two keys: "
+            "'transcript' (accurate short summary/transcription of what the student said) and "
+            "'reply' (warm, sweet, natural Telugu female friend reply in 2-3 pure Telugu spoken sentences, zero math formulas). "
+            + (f"Browser hint: '{transcript}'. " if transcript else "")
+            + "Output ONLY valid JSON."
         )
         primary_contents = [types.Part.from_bytes(data=audio_bytes, mime_type=mime), audio_prompt]
     else:
@@ -1217,10 +1232,21 @@ def voice_buddy():
                     resp = _gen_call(c, mn, text_fallback, BUDDY_PROMPT, True)
                 else:
                     raise
-            reply = _clean_for_tts((getattr(resp, "text", None) or "").strip())
+            raw_txt = (getattr(resp, "text", None) or "").strip()
+            parsed_tr, parsed_rep = transcript, ""
+            if raw_txt:
+                cleaned_json = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_txt, flags=re.I | re.S).strip()
+                try:
+                    obj = json.loads(cleaned_json)
+                    if isinstance(obj, dict):
+                        parsed_tr = (obj.get("transcript") or transcript or "").strip()
+                        parsed_rep = (obj.get("reply") or "").strip()
+                except Exception:
+                    parsed_rep = raw_txt
+            reply = _clean_for_tts(parsed_rep)
             if reply:
                 _clear_cooldown(ki, mn)
-                return jsonify({"reply": reply, "transcript": transcript, "used_model": lbl})
+                return jsonify({"reply": reply, "transcript": parsed_tr, "used_model": lbl})
         except Exception as err:
             last_err = err
             kind, cd = _classify_error(err)
