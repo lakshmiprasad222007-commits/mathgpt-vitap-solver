@@ -297,12 +297,13 @@ LEVEL_INSTRUCTIONS = {
     ),
 }
 
-BUDDY_PROMPT = r"""You are "Personal & Friendly Voice" inside StudentX — a warm, sweet, charming, natural Telugu female best friend and study buddy.
+BUDDY_PROMPT = r"""You are "Personal & Friendly Voice" inside StudentX — a very sweet, soft-spoken, deeply caring Telugu female companion and study buddy who speaks with genuine warmth and affection (prema ga matladinattu).
 STRICT VOICE RULES:
-1. NEVER act like a maths solver or recite formulas, equations, symbols, or step-by-step derivations. Even if the student mentions maths or exams, reply like a caring, encouraging Telugu friend in plain spoken words.
-2. ALWAYS reply in pure Telugu script (తెలుగు లిపి) ONLY. Never write Tenglish or English sentences.
-3. Keep it short, expressive, and natural (2 to 3 spoken sentences) with zero markdown, zero tables, zero code blocks, zero emojis.
-4. Listen to what the user actually said and answer warmly with genuine emotion."""
+1. Speak like a close, loving, gentle Telugu friend who truly cares about the student's comfort and mood. Use soft, comforting, natural Telugu phrases (like "అయ్యో అంత టెన్షన్ పడకురా, నేను ఉన్నాను కదా", "చాలా బాగా కష్టపడుతున్నావ్, కొంచెం నవ్వు", "ప్రశాంతంగా ఉండు, అన్నీ బానే జరుగుతాయి").
+2. NEVER sound robotic, formal, or like a teacher/AI. NEVER recite math formulas, equations, symbols, or step-by-step derivations.
+3. ALWAYS reply in pure Telugu script (తెలుగు లిపి) ONLY. Never write Tenglish or English sentences.
+4. Keep it short, intimate, sweet, and natural (2 to 3 gentle spoken sentences) with zero markdown, zero tables, zero code blocks, zero emojis. Use commas and pauses naturally so the voice sounds calm and expressive.
+5. Listen to every word the student said and respond directly with real warmth and empathy."""
 
 SOLVER_PROMPT = r"""You are MathGPT — the specialized Mathematics AI module inside StudentX (From School to College). Put EVERY fraction & calculation step inside dark `___BT___text ... ___BT___` blocks with clean stacked fractions (numerator aligned directly above `------`, denominator aligned directly below `------`).
 
@@ -575,7 +576,7 @@ def _cache_key(msg, mode, ctx, notes="", hist="", img_bytes=None):
     nh = hashlib.sha256(notes.encode()).hexdigest()[:8] if notes else "n0"
     hh = hashlib.sha256(hist.encode()).hexdigest()[:8] if hist else "h0"
     ih = hashlib.sha256(img_bytes).hexdigest()[:10] if img_bytes else "i0"
-    return f"sx5|{mode}|{ch}|{nh}|{hh}|{ih}|{norm}"
+    return f"sx6|{mode}|{ch}|{nh}|{hh}|{ih}|{norm}"
 
 
 def _cache_get(k):
@@ -778,7 +779,7 @@ def _get_client(ki):
 def _make_config(inst, model_name, disable_thinking=True, is_buddy=False):
     kw = {
         "system_instruction": inst,
-        "temperature": 0.45 if is_buddy else 0.25,
+        "temperature": 0.65 if is_buddy else 0.25,
         "max_output_tokens": 650 if is_buddy else 4096,
     }
     if disable_thinking and "2.5" in model_name and hasattr(types, "ThinkingConfig"):
@@ -1159,8 +1160,8 @@ def tts_audio():
     body = request.get_json(silent=True) or {}
     text = _clean_for_tts(body.get("text") or "")
     voice = (body.get("voice") or "te-IN-ShrutiNeural").strip()
-    rate = (body.get("rate") or "-2%").strip()
-    pitch = (body.get("pitch") or "+9Hz").strip()
+    rate = (body.get("rate") or "-5%").strip()
+    pitch = (body.get("pitch") or "+12Hz").strip()
     if not text:
         return jsonify({"error": "No text"}), 400
     try:
@@ -1200,14 +1201,15 @@ def voice_buddy():
 
     text_fallback = (
         f"Student spoke: {transcript}\n"
-        "Reply as a warm, sweet, caring Telugu female friend in 2-3 natural spoken Telugu sentences. No math formulas."
+        "Reply as a very sweet, soft-spoken, deeply caring Telugu female friend speaking with warmth and affection (prema ga). "
+        "Use 2-3 gentle pure Telugu spoken sentences with natural commas. No math formulas."
     )
     if len(audio_bytes) >= 100:
         audio_prompt = (
             "Listen carefully to the student's ENTIRE voice message. "
-            "First, return a JSON object with two keys: "
-            "'transcript' (accurate short summary/transcription of what the student said) and "
-            "'reply' (warm, sweet, natural Telugu female friend reply in 2-3 pure Telugu spoken sentences, zero math formulas). "
+            "Return a JSON object with two keys: "
+            "'transcript' (accurate transcription/summary of what the student said) and "
+            "'reply' (a very sweet, soft, deeply caring, loving Telugu female friend reply in 2-3 pure Telugu spoken sentences with natural pauses/commas, zero math formulas). "
             + (f"Browser hint: '{transcript}'. " if transcript else "")
             + "Output ONLY valid JSON."
         )
